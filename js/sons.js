@@ -1,0 +1,213 @@
+// GOTY Club : les petits sons du site.
+// Il n'y a aucun fichier son : chaque son est une courte suite de notes que le navigateur fabrique lui-même.
+// Le bouton de l'en-tête les coupe ou les remet, et ce choix est gardé d'une visite à l'autre.
+
+/** Sous quel nom le réglage du son est gardé dans le navigateur. */
+export const CLE_DU_SON = 'goty-club.son';
+
+/** Le volume général, de 0 à 1. Les sons sont pensés pour rester discrets : baisse ce nombre s'ils gênent. */
+const VOLUME = 1;
+
+// Les notes utilisées, en hertz. Elles viennent toutes de la même gamme (do, mi, sol, la) :
+// deux sons qui se chevauchent sonnent toujours juste ensemble.
+const SOL3 = 196;
+const DO4 = 261.63;
+const MI4 = 329.63;
+const DO5 = 523.25;
+const MI5 = 659.25;
+const SOL5 = 783.99;
+const LA5 = 880;
+const DO6 = 1046.5;
+const MI6 = 1318.51;
+const SOL6 = 1567.98;
+const DO7 = 2093;
+const MI7 = 2637.02;
+const SOL7 = 3135.96;
+
+/** Une note de clochette : la note, plus la même une octave au-dessus, en sourdine, pour le brillant. */
+function clochette(f, t, d, v) {
+  return [
+    { f, t, d, v, onde: 'sine' },
+    { f: f * 2, t, d: d * 0.6, v: v * 0.25, onde: 'sine' },
+  ];
+}
+
+/**
+ * Les partitions, une par son. Une note s'écrit :
+ * { f: sa hauteur en hertz, t: son départ en secondes, d: sa durée en secondes, v: son volume de 0 à 1,
+ *   onde: son timbre ('sine' est rond, 'triangle' un peu plus boisé), vers: la hauteur où elle glisse, s'il y en a une }.
+ */
+export const PARTITIONS = {
+  // Un bouton ordinaire : un petit « toc ».
+  clic: [{ f: 740, vers: 520, t: 0, d: 0.06, v: 0.09, onde: 'triangle' }],
+
+  // On passe à l'année suivante : deux notes qui montent. À l'année précédente : les mêmes, qui descendent.
+  suivant: [
+    { f: MI5, t: 0, d: 0.1, v: 0.08, onde: 'triangle' },
+    { f: LA5, t: 0.07, d: 0.16, v: 0.08, onde: 'triangle' },
+  ],
+  precedent: [
+    { f: LA5, t: 0, d: 0.1, v: 0.08, onde: 'triangle' },
+    { f: MI5, t: 0.07, d: 0.16, v: 0.08, onde: 'triangle' },
+  ],
+
+  // « Et le gagnant est… » : un coup sourd, puis quatre clochettes qui montent, la dernière qui résonne.
+  election: [
+    { f: SOL3, vers: 98, t: 0, d: 0.16, v: 0.14, onde: 'sine' },
+    ...clochette(DO6, 0, 0.3, 0.1),
+    ...clochette(MI6, 0.07, 0.3, 0.1),
+    ...clochette(SOL6, 0.14, 0.3, 0.1),
+    ...clochette(DO7, 0.21, 0.7, 0.11),
+  ],
+
+  // Tournoi du GOAT, un duel est tranché : deux clochettes rapides.
+  duel: [...clochette(MI6, 0, 0.12, 0.08), ...clochette(SOL6, 0.07, 0.3, 0.08)],
+
+  // Tournoi du GOAT, un nouveau tour commence : trois notes qui montent.
+  tour: [
+    { f: DO5, t: 0, d: 0.12, v: 0.08, onde: 'triangle' },
+    { f: MI5, t: 0.09, d: 0.12, v: 0.08, onde: 'triangle' },
+    { f: SOL5, t: 0.18, d: 0.3, v: 0.08, onde: 'triangle' },
+  ],
+
+  // La liste est complète, ou le GOAT est sacré : une petite fanfare, un accord tenu, quelques étincelles tout en haut.
+  complet: [
+    { f: SOL3, vers: 98, t: 0, d: 0.16, v: 0.14, onde: 'sine' },
+    ...clochette(DO5, 0, 0.22, 0.1),
+    ...clochette(MI5, 0.12, 0.22, 0.1),
+    ...clochette(SOL5, 0.24, 0.22, 0.1),
+    ...clochette(DO6, 0.38, 1.1, 0.1),
+    ...clochette(MI6, 0.38, 1.1, 0.08),
+    ...clochette(SOL6, 0.38, 1.1, 0.08),
+    { f: DO7, t: 0.8, d: 0.3, v: 0.04, onde: 'sine' },
+    { f: MI7, t: 0.9, d: 0.3, v: 0.035, onde: 'sine' },
+    { f: SOL7, t: 1, d: 0.5, v: 0.03, onde: 'sine' },
+  ],
+
+  // Le nom du jeu manque dans le formulaire : deux notes graves qui descendent, sans agressivité.
+  erreur: [
+    { f: MI4, t: 0, d: 0.12, v: 0.09, onde: 'triangle' },
+    { f: DO4, t: 0.1, d: 0.2, v: 0.09, onde: 'triangle' },
+  ],
+
+  // La liste est copiée : deux clochettes rapides.
+  copie: [...clochette(SOL5, 0, 0.12, 0.09), ...clochette(DO6, 0.08, 0.35, 0.09)],
+
+  // On vient de remettre le son : deux notes pour l'entendre tout de suite.
+  son: [...clochette(MI5, 0, 0.12, 0.08), ...clochette(DO6, 0.09, 0.3, 0.08)],
+};
+
+/** La durée d'un son, en secondes : la fin de sa dernière note. */
+export function dureeDe(notes) {
+  return Math.max(...notes.map((note) => note.t + note.d));
+}
+
+/**
+ * Joue une partition dans un « contexte audio » du navigateur, à partir de l'instant « depart ».
+ * Chaque note démarre presque d'un coup (8 millièmes de seconde) puis s'éteint en douceur, comme une clochette.
+ */
+export function jouerPartition(contexte, sortie, notes, depart) {
+  for (const note of notes) {
+    const debut = depart + note.t;
+    const fin = debut + note.d;
+    const oscillateur = contexte.createOscillator();
+    const volume = contexte.createGain();
+    oscillateur.type = note.onde;
+    oscillateur.frequency.setValueAtTime(note.f, debut);
+    if (note.vers) oscillateur.frequency.exponentialRampToValueAtTime(note.vers, fin);
+    volume.gain.setValueAtTime(0.0001, debut);
+    volume.gain.linearRampToValueAtTime(note.v, debut + 0.008);
+    volume.gain.exponentialRampToValueAtTime(0.0001, fin);
+    oscillateur.connect(volume);
+    volume.connect(sortie);
+    oscillateur.start(debut);
+    oscillateur.stop(fin + 0.02);
+  }
+}
+
+/** Lit le réglage gardé dans le navigateur. Le son est allumé tant qu'on ne l'a pas coupé. */
+export function lireLeReglage(stockage) {
+  try {
+    return !stockage || stockage.getItem(CLE_DU_SON) !== 'non';
+  } catch {
+    return true;
+  }
+}
+
+/** Garde le réglage dans le navigateur. Renvoie false si le navigateur refuse. */
+export function ecrireLeReglage(stockage, actif) {
+  try {
+    if (!stockage) return false;
+    stockage.setItem(CLE_DU_SON, actif ? 'oui' : 'non');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Prépare les sons du site. « stockage » est le stockage du navigateur, ou null s'il est indisponible. */
+export function creerSons(stockage) {
+  let actif = lireLeReglage(stockage);
+  let contexte = null; // créé au premier son : les navigateurs n'autorisent le son qu'après un clic
+  let sortie = null;
+  let unSonPendantCeClic = false;
+
+  function preparer() {
+    if (contexte) return true;
+    const Fabrique = window.AudioContext || window.webkitAudioContext;
+    if (!Fabrique) return false;
+    try {
+      contexte = new Fabrique();
+      sortie = contexte.createGain();
+      sortie.gain.value = VOLUME;
+      sortie.connect(contexte.destination);
+      return true;
+    } catch {
+      contexte = null;
+      return false;
+    }
+  }
+
+  /** Joue un son par son nom (voir PARTITIONS). Ne fait rien si le son est coupé. */
+  function jouer(nom) {
+    unSonPendantCeClic = true;
+    if (!actif || !PARTITIONS[nom] || !preparer()) return;
+    const lancer = () => jouerPartition(contexte, sortie, PARTITIONS[nom], contexte.currentTime + 0.01);
+    if (contexte.state === 'running') {
+      lancer();
+      return;
+    }
+    // Le navigateur garde le son en veille jusqu'au premier clic. On le réveille ; s'il met trop de temps
+    // (pas de clic, onglet en arrière-plan), on laisse tomber plutôt que de jouer le son en retard.
+    const demande = Date.now();
+    contexte.resume().then(
+      () => {
+        if (Date.now() - demande < 400) lancer();
+      },
+      () => {},
+    );
+  }
+
+  return {
+    jouer,
+    estActif: () => actif,
+
+    /** Coupe le son, ou le remet. Renvoie le nouvel état. */
+    basculer() {
+      actif = !actif;
+      ecrireLeReglage(stockage, actif);
+      if (actif) jouer('son');
+      return actif;
+    },
+
+    /** À appeler au tout début de chaque clic sur la page. */
+    debutDeClic() {
+      unSonPendantCeClic = false;
+    },
+
+    /** À appeler à la toute fin d'un clic sur un bouton : le petit « toc », sauf si ce clic a déjà son propre son. */
+    toc() {
+      if (!unSonPendantCeClic) jouer('clic');
+    },
+  };
+}

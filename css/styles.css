@@ -1,0 +1,3623 @@
+/* GOTY Club : la feuille de style du site.
+   Deux couches. La mise en page (les tailles, les positions, les grilles) vient de la maquette
+   (maquette/Main.dc.html) : avant d'en changer une, regarde la maquette.
+   L'habillage, lui, n'en vient plus : depuis le 29 novembre 2026, c'est la DA
+   « Nuit bleue », inspirée des menus de console. Un fond de nuit, des blocs en verre aux coins arrondis,
+   l'orange comme lumière. Ses couleurs sont juste dessous ; ses arrondis et son relief sont réunis
+   plus bas, dans la section « Nuit bleue : les formes et le relief ».
+   Ce qui est marqué « hors maquette » a été ajouté ensuite : le fond animé, les petits
+   mouvements, les confettis, le bouton du son, la section GOAT. */
+
+/* ---------- Polices (copiées dans polices/, licence OFL) ---------- */
+
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('../polices/montserrat-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('../polices/montserrat-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../polices/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../polices/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- Couleurs et réglages : la DA « Nuit bleue » ---------- */
+
+:root {
+  /* La nuit : le fond de la page. */
+  --nuit: #0B1033;            /* fond de page, en haut */
+  --nuit-claire: #141C52;     /* le milieu du dégradé du fond */
+  --nuit-profonde: #070A26;   /* fond plein très sombre : derrière les jaquettes, bandeau d'alerte */
+
+  /* Les textes. */
+  --clair: #F3F5FF;           /* texte sur la nuit et sur le verre ; fond de ce qui est choisi (GOTY élu, case cochée) */
+  --doux: #B9C2F0;            /* texte secondaire sur la nuit et sur le verre */
+  --bleu: #AFC3FF;            /* surtitres et petites étiquettes */
+  --encre: #0E143F;           /* texte sur un fond clair */
+  --encre-douce: #3C4580;     /* texte secondaire sur un fond clair */
+
+  /* L'orange : la lumière du site. */
+  --orange: #FFB170;          /* accent sur la nuit : chiffres, étoiles, étiquettes */
+  --orange-vif: #FF8E44;      /* le bas du dégradé des boutons principaux, les halos */
+  --orange-sombre: #B4530F;   /* accent sur un fond clair */
+  --sur-orange: #2A1202;      /* texte sur l'orange */
+  --degrade-orange: linear-gradient(180deg, #FFC08A 0%, #FF8E44 100%);  /* boutons principaux, barre de progression */
+
+  /* Le verre : les blocs. Un voile de nuit, pour que le texte reste lisible devant les lueurs du fond,
+     et par-dessus un reflet plus clair en haut qu'en bas. */
+  --verre: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%), rgba(13, 19, 66, 0.62);
+  --tuile: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(9, 13, 50, 0.72);  /* carte d'un nommé, carte du palmarès */
+  --creux: rgba(6, 9, 38, 0.5);          /* case en creux dans un bloc : tailles, catégories, champ de recherche */
+  --barre: rgba(8, 12, 44, 0.78);        /* en-tête et barre du bas */
+  --bord: rgba(255, 255, 255, 0.16);     /* bordure fine d'un bloc ou d'une case */
+  --bord-fort: rgba(255, 255, 255, 0.34);  /* bordure d'un bouton secondaire, pointillés */
+  --lueur: rgba(140, 165, 255, 0.16);    /* la grande étoile derrière les cartes de l'accueil */
+
+  /* Les formes et le relief. */
+  --rayon-bloc: 24px;         /* un bloc, une grande carte */
+  --rayon-tuile: 16px;        /* une carte de jeu, une case */
+  --rayon-bouton: 14px;
+  --rayon-rond: 999px;        /* pastilles et étiquettes */
+  --ombre-bloc: 0 24px 48px rgba(3, 6, 32, 0.45);
+  --ombre-tuile: 0 10px 22px rgba(2, 4, 26, 0.5);
+  --reflet: inset 0 1px 0 rgba(255, 255, 255, 0.18);  /* le fil de lumière en haut d'un bloc */
+  /* L'anneau autour de ce qu'on vise, comme dans un menu de console : blanc, puis bleu qui rayonne. */
+  --halo: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(130, 165, 255, 0.5), 0 0 30px rgba(130, 165, 255, 0.85);
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(255, 160, 90, 0.55), 0 0 32px rgba(255, 142, 68, 0.8);  /* autour de ce qu'on a élu */
+
+  --police-titre: Montserrat, system-ui, sans-serif;  /* 800 et 900, capitales */
+  --police-texte: Inter, system-ui, sans-serif;       /* 400 et 700 */
+
+  --ombre-survol: var(--halo), 0 18px 36px rgba(2, 4, 26, 0.55);       /* carte survolée, avec translateY(-4px) */
+  --ombre-elue: var(--halo-orange), 0 18px 36px rgba(2, 4, 26, 0.55);  /* carte élue, avec translateY(-4px) scale(1.02) */
+  --largeur-max: 1280px;                              /* conteneur de page */
+  --marge-page: clamp(20px, 4vw, 40px);               /* marge à gauche et à droite */
+
+  --glisse: cubic-bezier(0.2, 0.7, 0.2, 1);           /* une arrivée en douceur (animations hors maquette) */
+  --ressort: cubic-bezier(0.2, 0.9, 0.3, 1.3);        /* la même, avec un petit rebond à la fin */
+}
+
+/* ---------- Base ---------- */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Au clavier, l'élément qui reçoit le focus ne passe pas sous la barre du bas. */
+  scroll-padding-bottom: calc(var(--hauteur-barre-bas, 0px) + 12px);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--nuit);
+  color: var(--clair);
+  font-family: var(--police-texte);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+textarea {
+  border-radius: 0;
+}
+
+/* Texte lu par les lecteurs d'écran, invisible à l'œil. */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Le fond de la page : une nuit bleue (hors maquette) ----------
+   Des couches posées derrière tout le reste, qui ne bougent pas quand on fait défiler la page :
+   le dégradé de nuit, trois lueurs qui respirent, des rubans de lumière qui glissent, un semis
+   d'étincelles qui dérive, et un grain très léger qui évite les marches dans le dégradé.
+   Les lueurs restent sombres : le texte posé directement sur le fond garde son contraste (4,5:1 au moins). */
+
+.fond {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--nuit) 0%, var(--nuit-claire) 48%, #0B0F2E 100%);
+}
+
+/* Trois lueurs : bleue en haut à droite, violette à gauche, orange en bas. Le bloc dépasse de l'écran
+   de tous les côtés et gonfle un peu en se déplaçant : on ne voit jamais son bord. */
+.fond__lueurs {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(52% 48% at 84% 10%, rgba(86, 110, 255, 0.45) 0%, transparent 70%),
+    radial-gradient(46% 42% at 8% 40%, rgba(150, 70, 220, 0.34) 0%, transparent 70%),
+    radial-gradient(42% 38% at 58% 96%, rgba(255, 140, 70, 0.18) 0%, transparent 70%);
+  animation: lueurs-respirent 26s ease-in-out infinite alternate;
+}
+
+@keyframes lueurs-respirent {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(-3%, 2%, 0) scale(1.08);
+  }
+}
+
+/* Les rubans : trois lignes ondulées, dessinées deux fois côte à côte. Le bloc fait deux écrans de large
+   et glisse d'un écran vers la gauche, puis recommence : comme les deux moitiés sont les mêmes, on ne voit
+   pas le raccord. */
+.fond__rubans {
+  position: absolute;
+  top: 14%;
+  left: 0;
+  width: 200%;
+  height: 64%;
+  background: url('../images/fond-rubans.svg') 0 0 / 50% 100% repeat-x;
+  opacity: 0.55;
+  animation: rubans-glissent 80s linear infinite;
+}
+
+@keyframes rubans-glissent {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Le semis d'étincelles : un motif de 260 px répété, qui glisse d'un motif entier puis recommence.
+   Le bloc dépasse de 260 px à gauche et en bas : on ne voit jamais son bord. */
+.fond__etoiles {
+  position: absolute;
+  inset: 0 0 -260px -260px;
+  background: url('../images/fond-etoiles.svg') 0 0 / 260px 260px;
+  animation: etoiles-derivent 120s linear infinite;
+}
+
+@keyframes etoiles-derivent {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(260px, -260px, 0);
+  }
+}
+
+.fond__grain {
+  position: absolute;
+  inset: 0;
+  background: url('../images/grain.svg') 0 0 / 300px 300px;
+  opacity: 0.22;
+}
+
+/* ---------- Clavier : contour de focus ---------- */
+
+:focus-visible {
+  outline: 3px solid var(--clair);
+  outline-offset: 3px;
+}
+
+/* À l'intérieur d'un bloc, le contour passe en orange. */
+:is(.entete, .programme, .ajout, .barre-bas, .repli, .tournoi, .goat-liste) :focus-visible {
+  outline-color: var(--orange);
+}
+
+/* L'en-tête fait la hauteur de ses boutons : le contour se dessine à l'intérieur. */
+.entete :focus-visible {
+  outline-offset: -4px;
+}
+
+/* Un titre qui reçoit le focus après un changement d'écran n'a pas besoin de contour. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+.evitement {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  margin: 0;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  background: var(--clair);
+  color: var(--encre);
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: translateY(-200%);
+}
+
+.evitement:focus {
+  transform: none;
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+/* ---------- En-tête ---------- */
+
+.entete {
+  background: var(--barre);
+  color: var(--clair);
+}
+
+.entete__contenu {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 0 var(--marge-page);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--clair);
+  cursor: pointer;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo__etoile {
+  color: var(--orange);
+  display: flex;
+}
+
+/* Le logo et le bouton du son (hors maquette) se partagent le début de l'en-tête. Sur un petit écran,
+   le menu passe à la ligne et le bouton du son reste en haut à droite. */
+.entete__marque {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.son {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  width: 48px;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--clair);
+}
+
+.son[aria-pressed='false'] {
+  color: var(--doux);
+}
+
+.son[aria-pressed='true'] .son__coupe,
+.son[aria-pressed='false'] .son__ondes {
+  display: none;
+}
+
+.logo__nom {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.nav__lien {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  min-height: 72px;
+  padding: 0 16px;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--doux);
+}
+
+.nav__lien[aria-current='page'] {
+  color: var(--clair);
+  box-shadow: inset 0 -4px 0 var(--orange);
+}
+
+/* Avec « GOAT », le menu compte quatre entrées (la maquette en a trois). Sur un écran moyen, elles se
+   resserrent un peu pour que l'en-tête tienne encore sur une seule ligne. */
+@media (max-width: 900px) {
+  .entete__contenu {
+    gap: 0 16px;
+  }
+
+  .nav__lien {
+    padding: 0 10px;
+  }
+}
+
+/* ---------- Messages (sauvegarde impossible, nommés introuvables) ---------- */
+
+.bandeau {
+  margin: 0;
+  background: var(--nuit-profonde);
+  color: var(--orange);
+  border-top: 4px solid var(--orange);
+  font-weight: 700;
+}
+
+.bandeau__contenu {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 14px var(--marge-page);
+}
+
+.panne {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 56px var(--marge-page) 96px;
+}
+
+.panne__message {
+  margin: 0;
+  padding: 24px;
+  border: 3px dashed var(--bord-fort);
+  font-size: 18px;
+  line-height: 28px;
+}
+
+/* ---------- Accueil ---------- */
+
+.hero {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 88px var(--marge-page) 96px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 56px;
+}
+
+.hero__texte {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.surtitre {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.surtitre__trait {
+  width: 32px;
+  height: 3px;
+  background: var(--bleu);
+}
+
+.hero__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(48px, 6vw, 84px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.hero__titre > span {
+  display: block;
+}
+
+.hero__titre > .contour {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--orange);
+}
+
+.hero__chapo {
+  margin: 0;
+  max-width: 560px;
+  font-size: 20px;
+  line-height: 30px;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.cta {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  min-height: 64px;
+  padding: 0 32px;
+  background: var(--degrade-orange);
+  color: var(--sur-orange);
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cta__fleche {
+  color: var(--sur-orange);
+  display: flex;
+}
+
+.voir-liste {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 64px;
+  padding: 0 28px;
+  border: 3px solid var(--bord-fort);
+  background: transparent;
+  color: var(--clair);
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Les trois cartes penchées, purement décoratives. */
+.hero__decor {
+  flex: 1 1 380px;
+  min-width: 0;
+  position: relative;
+  height: 420px;
+}
+
+.decor {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.decor--gauche,
+.decor--droite {
+  width: 62%;
+  min-height: 168px;
+  padding: 18px;
+  background: var(--tuile);
+  color: var(--clair);
+  box-shadow: 0 18px 40px rgba(2, 4, 26, 0.3);
+  gap: 8px;
+}
+
+.decor--gauche {
+  top: 28px;
+  left: 0;
+  transform: rotate(-6deg);
+}
+
+.decor--droite {
+  top: 0;
+  right: 0;
+  transform: rotate(5deg);
+}
+
+.decor--elue {
+  bottom: 8px;
+  left: 12%;
+  width: 76%;
+  padding: 22px;
+  background: var(--clair);
+  color: var(--encre);
+  transform: rotate(-2deg);
+  box-shadow: 0 24px 48px rgba(2, 4, 26, 0.4);
+  gap: 10px;
+}
+
+.decor__numero {
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.decor__titre {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.decor--elue .decor__titre {
+  font-size: 26px;
+  line-height: 30px;
+}
+
+.decor__studio {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.decor--elue .decor__studio {
+  color: var(--encre-douce);
+}
+
+/* L'étiquette « Ton GOTY 2007 » : sur la carte élue et sur la carte décorative. */
+.etiquette-goty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  background: var(--orange);
+  color: var(--sur-orange);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.decor .etiquette-goty {
+  align-self: flex-start;
+}
+
+/* Le programme : toutes les années, cliquables. */
+.programme {
+  background: var(--verre);
+  color: var(--clair);
+}
+
+.programme__contenu {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 56px var(--marge-page);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.programme__entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.programme__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 38px;
+  text-transform: uppercase;
+}
+
+.programme__aide {
+  margin: 0;
+  color: var(--doux);
+}
+
+.programme__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.case-annee {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 0;
+  border: 2px solid var(--bord);
+  background: transparent;
+  color: var(--clair);
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 20px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, translate 0.15s var(--glisse);
+}
+
+.case-annee.est-faite {
+  background: var(--orange);
+  color: var(--sur-orange);
+  border-color: var(--orange);
+}
+
+/* ---------- Création ---------- */
+
+.creation {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 40px var(--marge-page) 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.avancee__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.avancee__elus {
+  color: var(--doux);
+}
+
+/* La barre de progression. */
+.jauge {
+  height: 8px;
+  background: var(--creux);
+}
+
+.avancee .jauge {
+  margin-top: 10px;
+}
+
+.jauge__plein {
+  height: 100%;
+  background: var(--degrade-orange);
+}
+
+.avancee .jauge__plein {
+  transition: width 0.5s var(--glisse);
+}
+
+/* La frise des années. */
+.frise {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+
+.frise__annee {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid var(--bord);
+  background: transparent;
+  color: var(--clair);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.frise__annee:not(.est-faite) svg {
+  display: none;
+}
+
+.frise__annee.est-faite {
+  background: var(--clair);
+  color: var(--encre);
+  border-color: var(--clair);
+}
+
+.frise__annee[aria-current='step'] {
+  background: var(--degrade-orange);
+  color: var(--sur-orange);
+  border-color: var(--orange);
+}
+
+/* Le grand titre de l'année et la recherche. */
+.annee-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.annee-titre {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.annee-titre__sur {
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.annee-titre__annee {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(88px, 12vw, 168px);
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+}
+
+.recherche {
+  flex: 0 1 360px;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recherche__label {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.recherche__champ {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: var(--creux);
+  color: var(--orange);
+}
+
+.recherche__champ:focus-within {
+  outline: 3px solid var(--clair);
+  outline-offset: 3px;
+}
+
+.recherche__entree {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--clair);
+  font-family: var(--police-texte);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.recherche__entree:focus {
+  outline: none;
+}
+
+.consigne {
+  margin: 0;
+  max-width: 760px;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+/* « Aucun nommé ne correspond à … » */
+.aucun {
+  padding: 24px;
+  border: 3px dashed var(--bord-fort);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.aucun__texte {
+  margin: 0;
+  min-width: 0;
+  font-size: 18px;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+/* Bouton principal : « Ajouter ce jeu », « Partager ma liste ». */
+.bouton-plein {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  background: var(--degrade-orange);
+  color: var(--sur-orange);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.bouton-plein__icone {
+  color: var(--sur-orange);
+  display: flex;
+}
+
+/* Les plaques des nommés. */
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 16px;
+}
+
+/* La jaquette d'un jeu, toujours au format 3 sur 4. Tant que l'image n'est pas là
+   (ou s'il n'y en a pas), on voit l'étoile du site sur fond sombre. */
+.jaquette {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  background: var(--nuit-profonde);
+  overflow: hidden;
+}
+
+.jaquette__vide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bord);
+}
+
+.jaquette__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.plaque {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--tuile);
+  color: var(--clair);
+  font-family: var(--police-texte);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.plaque[aria-pressed='true'] {
+  background: var(--clair);
+  color: var(--encre);
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: var(--ombre-elue);
+}
+
+/* Le texte de la plaque, sous la jaquette : mêmes marges et mêmes tailles que dans la maquette. */
+.plaque__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 148px;
+  box-sizing: border-box;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plaque__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.plaque[aria-pressed='true'] .plaque__entete {
+  color: var(--orange-sombre);
+}
+
+.plaque__titre {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 24px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.plaque__studio {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.plaque[aria-pressed='true'] .plaque__studio {
+  color: var(--encre-douce);
+}
+
+.plaque__pied {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+}
+
+.plaque__elire {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.plaque[aria-pressed='true'] .plaque__elire,
+.plaque[aria-pressed='false'] .etiquette-goty {
+  display: none;
+}
+
+/* « Jeu absent ? Rajoute le tien » */
+.absent {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  width: 100%;
+  min-height: 72px;
+  padding: 16px 20px;
+  border: 3px dashed var(--bord-fort);
+  background: transparent;
+  color: var(--clair);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.absent__plus {
+  width: 36px;
+  height: 36px;
+  background: var(--creux);
+  color: var(--orange);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Le formulaire d'ajout. */
+.ajout {
+  margin: 0;
+  padding: 24px;
+  background: var(--verre);
+  color: var(--clair);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ajout__entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.ajout__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 30px;
+  text-transform: uppercase;
+}
+
+.ajout__aide {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ajout__champs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.champ {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.champ--titre {
+  flex: 2 1 280px;
+}
+
+.champ--studio {
+  flex: 1 1 200px;
+}
+
+.champ__label {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.champ__entree {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--orange);
+  background: var(--clair);
+  color: var(--encre);
+  font-family: var(--police-texte);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ajout__erreur {
+  margin: 0;
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.ajout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.bouton-orange {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  background: var(--degrade-orange);
+  color: var(--sur-orange);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Bouton secondaire : « Annuler », « Précédent », « Passer ». */
+.bouton-discret {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 2px solid var(--bord-fort);
+  background: transparent;
+  color: var(--clair);
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* La barre du bas, toujours visible. */
+.barre-bas {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: var(--barre);
+  color: var(--clair);
+  border-top: 4px solid var(--orange);
+}
+
+.barre-bas__contenu {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 14px var(--marge-page);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.statut {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.statut__annee {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 28px;
+  line-height: 32px;
+  color: var(--orange);
+}
+
+.statut__libelle {
+  color: var(--doux);
+}
+
+.statut__titre {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.barre-bas__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.barre-bas .bouton-discret {
+  min-height: 48px;
+  padding: 0 18px;
+}
+
+.barre-bas .bouton-discret--icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.barre-bas .bouton-discret:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.barre-bas .bouton-orange {
+  min-height: 48px;
+  padding: 0 22px;
+}
+
+/* ---------- Ma liste ---------- */
+
+.liste {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 56px var(--marge-page) 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.liste__entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.liste__titres {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.liste__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(44px, 6vw, 80px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.liste__compte {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.liste__point {
+  color: var(--doux);
+}
+
+.liste__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.liste__actions .bouton-plein {
+  min-height: 56px;
+  padding: 0 24px;
+}
+
+.modifier {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 3px solid var(--bord-fort);
+  background: transparent;
+  color: var(--clair);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.copie-ok {
+  margin: 0;
+  padding: 14px 18px;
+  background: var(--nuit-profonde);
+  color: var(--orange);
+  font-weight: 700;
+}
+
+/* Si la copie automatique est refusée : le texte à copier à la main. */
+.repli {
+  padding: 18px;
+  background: var(--verre);
+  color: var(--clair);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.repli__label {
+  font-weight: 700;
+}
+
+.repli__texte {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 2px solid var(--orange);
+  background: var(--clair);
+  color: var(--encre);
+  font-family: var(--police-texte);
+  font-size: 14px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+/* Sur un écran tactile, un champ de moins de 16 px fait zoomer la page au toucher. */
+@media (pointer: coarse) {
+  .repli__texte {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
+.palmares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+
+.carte {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  min-height: 168px;
+  padding: 20px;
+  background: var(--tuile);
+  color: var(--clair);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--police-texte);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Une année élue : la jaquette à gauche, sur toute la hauteur de la carte, le texte à droite. */
+.carte--pleine {
+  flex-direction: row;
+  gap: 0;
+  padding: 0;
+}
+
+.carte__jaquette {
+  flex: 0 0 126px;
+  aspect-ratio: auto;
+  align-self: stretch;
+}
+
+.carte__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.carte__haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.carte__annee {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 36px;
+  line-height: 36px;
+  color: var(--orange);
+}
+
+.carte__etoile {
+  color: var(--orange);
+  display: flex;
+}
+
+.carte__titre {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 24px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.carte__studio {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.carte--vide {
+  border: 3px dashed var(--bord-fort);
+  background: transparent;
+  color: var(--clair);
+  transition: transform 0.18s ease;
+}
+
+.carte--vide .carte__annee {
+  color: inherit;
+}
+
+.carte__attente {
+  color: var(--doux);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* D'où viennent les jaquettes : une ligne discrète en bas de l'écran. */
+.credit {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.credit a {
+  color: inherit;
+}
+
+.carte__choisir {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------- GOAT : le tournoi du jeu de tous les temps (hors maquette) ----------
+   Mêmes couleurs, mêmes polices et mêmes formes que le reste du site : les blocs
+   reprennent le formulaire d'ajout, les deux jeux d'un duel reprennent la plaque d'un nommé. */
+
+/* --- Accueil : l'invitation au tournoi, sous le programme --- */
+
+.appel__contenu {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 56px var(--marge-page) 72px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+}
+
+.appel__texte {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.appel__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(32px, 4.5vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.appel__aide {
+  margin: 0;
+  max-width: 560px;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+/* --- Le hall : on y choisit son tournoi --- */
+
+.goat {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 72px var(--marge-page) 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.goat__entete {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.goat__entete .surtitre {
+  animation: monte 0.6s var(--glisse) backwards;
+}
+
+.goat .hero__chapo {
+  max-width: 680px;
+}
+
+/* Un tournoi commencé et pas fini : on propose de le reprendre. */
+.reprise {
+  padding: 20px 24px;
+  background: var(--clair);
+  color: var(--encre);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  animation: monte 0.4s var(--glisse) backwards;
+}
+
+.reprise__texte {
+  margin: 0;
+  min-width: 0;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+/* Deux blocs côte à côte au plus : chaque colonne fait au moins la moitié de la place, donc il n'y en a
+   jamais trois. Le troisième bloc (les tournois par catégorie) prend toute la largeur, sous les deux autres. */
+.tournois {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(380px, (100% - 18px) / 2)), 1fr));
+  gap: 16px;
+}
+
+.tournoi {
+  padding: 28px;
+  background: var(--verre);
+  color: var(--clair);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: monte 0.5s var(--glisse) 0.4s backwards;
+}
+
+.tournoi + .tournoi {
+  animation-delay: 0.48s;
+}
+
+.tournoi--large {
+  grid-column: 1 / -1;
+}
+
+.tournoi + .tournoi--large {
+  animation-delay: 0.56s;
+}
+
+.tournoi__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 28px;
+  line-height: 34px;
+  text-transform: uppercase;
+}
+
+.tournoi__aide {
+  margin: 0;
+  color: var(--doux);
+}
+
+.tournoi__note {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.tournoi__actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Les jeux de la liste, en petites jaquettes, dans le bloc « Le tournoi de tes GOTY ». */
+.tournoi__jeux {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vignette {
+  flex: 0 0 52px;
+}
+
+/* Les tailles du grand tournoi : 32, 64, 128, 256 jeux. */
+.tailles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.taille {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  min-height: 112px;
+  padding: 14px 16px;
+  border: 2px solid var(--bord);
+  background: transparent;
+  color: var(--clair);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  font-family: var(--police-texte);
+  transition: border-color 0.15s ease, translate 0.15s var(--glisse);
+}
+
+.taille__nombre {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 40px;
+  color: var(--orange);
+}
+
+.taille__jeux {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.taille__duels {
+  margin-top: auto;
+  padding-top: 10px;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Les deux tirages du grand tournoi (« Les favoris », « Au hasard ») : deux boutons côte à côte,
+   habillés comme les catégories. */
+.tirages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Les catégories : un bouton par catégorie (RPG, FPS…), avec son nombre de jeux. Celle qu'on a ouverte
+   passe en clair, comme un GOTY élu. */
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+  gap: 8px;
+}
+
+.categorie {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 2px solid var(--bord);
+  background: transparent;
+  color: var(--clair);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  font-family: var(--police-texte);
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, translate 0.15s var(--glisse);
+}
+
+.categorie__nom {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.categorie__nombre {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* L'étoile d'une catégorie qui a déjà son GOAT : en bas à droite, sur la ligne du nombre de jeux. */
+.categorie__sacre {
+  position: absolute;
+  bottom: 15px;
+  right: 12px;
+  display: flex;
+  color: var(--orange);
+}
+
+.categorie[aria-pressed='true'] {
+  border-color: var(--clair);
+  background: var(--clair);
+  color: var(--encre);
+}
+
+.categorie[aria-pressed='true'] .categorie__nombre {
+  color: var(--encre-douce);
+}
+
+.categorie[aria-pressed='true'] .categorie__sacre {
+  color: var(--orange-sombre);
+}
+
+/* La catégorie ouverte : son nom, quelques-uns de ses jeux, ses tailles de tournoi. */
+.categorie-choisie {
+  padding-top: 20px;
+  border-top: 2px solid var(--bord);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.categorie-choisie__titre {
+  margin: 0;
+  color: var(--doux);
+}
+
+.categorie-choisie__titre strong {
+  color: var(--clair);
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 20px;
+  text-transform: uppercase;
+}
+
+/* Dans le grand bloc, les tailles ne s'étirent pas sur toute la largeur. */
+.tournoi--large .tailles {
+  max-width: 720px;
+}
+
+.goat__avertissement {
+  margin: -24px 0 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Les GOAT déjà sacrés. */
+.sacres {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sacres__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 38px;
+  text-transform: uppercase;
+}
+
+/* Un bloc par tournoi. Chacun fait sa propre hauteur : un long palmarès n'étire pas ses voisins. */
+.sacres__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+/* Le palmarès d'un tournoi : son GOAT en titre en grande carte, les éditions précédentes dessous, en petit.
+   (Ce bloc ne s'appelle pas « palmares » tout court : c'est le nom de la grille de « Ma liste ».) */
+.palmares-goat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.palmares-goat__precedentes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edition {
+  min-height: 72px;
+  background: var(--verre);
+  color: var(--clair);
+  display: flex;
+}
+
+.edition__jaquette {
+  flex: 0 0 54px;
+  aspect-ratio: auto;
+  align-self: stretch;
+}
+
+.edition__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.edition__numero {
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.edition__titre {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.edition__details {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.sacre {
+  min-height: 168px;
+  background: var(--verre);
+  color: var(--clair);
+  display: flex;
+}
+
+.sacre__jaquette {
+  flex: 0 0 126px;
+  aspect-ratio: auto;
+  align-self: stretch;
+}
+
+.sacre__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sacre__titre {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 28px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.sacre__details,
+.sacre__parmi {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* --- Le duel : deux jeux côte à côte, on en garde un --- */
+
+.duel {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 32px var(--marge-page) 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.duel__titre {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.duel__numero {
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.duel__nom {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(32px, 4.5vw, 56px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.duel .consigne {
+  max-width: none;
+}
+
+.duel__clavier {
+  color: var(--doux);
+}
+
+/* Sur un écran tactile, pas de clavier : l'aide ne sert à rien. */
+@media (hover: none) {
+  .duel__clavier {
+    display: none;
+  }
+}
+
+/* Les deux jeux tiennent à l'écran sans faire défiler : leur taille suit la hauteur de la fenêtre.
+   « --hauteur-jaquette » est la hauteur voulue pour l'image ; sur un écran étroit, c'est la largeur
+   disponible qui décide. */
+.ring {
+  --hauteur-jaquette: clamp(200px, 100vh - 590px, 440px);
+  --ecart: clamp(12px, 3vw, 48px);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--ecart);
+}
+
+.combattant {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  flex: 0 1 calc(var(--hauteur-jaquette) * 0.75);
+  min-width: 0;
+  display: flex;
+  text-align: left;
+  background: var(--tuile);
+  color: var(--clair);
+  font-family: var(--police-texte);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, opacity 0.25s ease, filter 0.25s ease;
+}
+
+.combattant__contenu {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.combattant__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.combattant__annee {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 28px;
+  color: var(--orange);
+}
+
+.combattant__titre {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: clamp(16px, 2vw, 22px);
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.combattant__studio {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.combattant__pied {
+  margin-top: auto;
+  padding-top: 8px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.combattant__garder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.combattant__garder svg {
+  transition: rotate 0.35s var(--ressort), fill 0.2s ease;
+}
+
+.combattant:not(.combattant--garde) .etiquette-goty,
+.combattant--garde .combattant__garder {
+  display: none;
+}
+
+/* Le jeu qu'on vient de garder prend l'allure d'un GOTY élu. L'autre s'efface. */
+.combattant--garde {
+  background: var(--clair);
+  color: var(--encre);
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: var(--ombre-elue);
+}
+
+.combattant--garde .combattant__annee {
+  color: var(--orange-sombre);
+}
+
+.combattant--garde .combattant__studio {
+  color: var(--encre-douce);
+}
+
+.combattant--elimine {
+  opacity: 0.3;
+  filter: grayscale(1);
+  transform: translateY(14px) scale(0.96);
+}
+
+/* « VS », posé entre les deux jaquettes, à mi-hauteur. */
+.versus {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: 1;
+  width: 56px;
+  height: 56px;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--degrade-orange);
+  color: var(--sur-orange);
+  border: 4px solid var(--nuit);
+  box-sizing: border-box;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+/* Si le navigateur sait mesurer le ring, « VS » se place exactement au milieu des jaquettes :
+   une jaquette fait 4/3 de la largeur de sa carte, donc son milieu est aux 2/3 de cette largeur. */
+@supports (width: 1cqw) {
+  .ring {
+    container-type: inline-size;
+  }
+
+  .versus {
+    top: calc(min(var(--hauteur-jaquette) * 0.75, (100cqw - var(--ecart)) / 2) * 2 / 3);
+  }
+}
+
+/* La barre du bas du tournoi garde la même hauteur d'un duel à l'autre : le titre du jeu qualifié
+   est coupé par des points de suspension s'il est trop long, au lieu de passer à la ligne. */
+#duel-barre .statut {
+  flex: 1 1 220px;
+  flex-wrap: nowrap;
+}
+
+#duel-barre .statut__annee,
+#duel-barre .statut__libelle {
+  flex: none;
+  white-space: nowrap;
+}
+
+#duel-barre .statut__titre {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* --- Le sacre : il ne reste qu'un jeu --- */
+
+/* Sur un écran large : la jaquette à gauche, le texte à droite. Sur un écran étroit, le texte passe
+   au-dessus, pour que le titre du GOAT se lise tout de suite. D'où l'ordre inversé (« row-reverse ») :
+   dans la page, le texte est écrit avant la jaquette. */
+.couronnement {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 56px var(--marge-page) 72px;
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 40px 48px;
+}
+
+/* La jaquette du GOAT dans un cadre clair, penché comme les cartes de l'accueil. */
+.couronnement__cadre {
+  flex: 0 1 280px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 14px 14px 16px;
+  background: var(--clair);
+  color: var(--encre);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  transform: rotate(-3deg);
+  box-shadow: 0 24px 48px rgba(2, 4, 26, 0.4);
+  animation: decor-arrive 0.7s var(--ressort) backwards, flotte 7s ease-in-out -2s infinite;
+}
+
+.couronnement__place {
+  align-self: stretch;
+  display: block;
+}
+
+.couronnement__texte {
+  flex: 999 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.couronnement__texte > * {
+  animation: monte 0.6s var(--glisse) backwards;
+}
+
+.couronnement__texte > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.couronnement__texte > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.couronnement__texte > :nth-child(n + 4) {
+  animation-delay: 0.3s;
+}
+
+.couronnement__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(40px, 6vw, 84px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.couronnement__details {
+  margin: 0;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 30px;
+}
+
+.couronnement__parmi,
+.couronnement__podium {
+  margin: 0;
+  max-width: 640px;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.couronnement__podium {
+  color: var(--doux);
+}
+
+.couronnement__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.couronnement__actions .bouton-plein {
+  min-height: 56px;
+  padding: 0 24px;
+}
+
+/* --- Le tableau du tournoi : l'organigramme de tous les duels, sous le sacre ---
+   Une colonne par tour, de gauche à droite. Chaque colonne est une grille de rangées de même hauteur ;
+   le JavaScript dit à chaque duel sur quelles rangées se poser (voir tableauDuTournoi dans js/tournoi.js).
+   Un duel est une petite plaque à deux lignes : le jeu gardé sur fond clair, l'autre sur fond sombre. */
+
+.tableau {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 0 var(--marge-page) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tableau__entete {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: monte 0.5s var(--glisse) 0.35s backwards;
+}
+
+.tableau__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 38px;
+  text-transform: uppercase;
+}
+
+.tableau__aide {
+  margin: 0;
+  max-width: 760px;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+/* Si le tableau est plus large que l'écran, il se fait glisser de droite à gauche dans cette zone. */
+.tableau__defilement {
+  margin: 0 -6px;
+  padding: 6px 6px 18px;
+  overflow-x: auto;
+}
+
+.tableau__colonnes {
+  --rangee: 52px; /* la hauteur d'une rangée : une plaque de 45 px et un peu d'air */
+  --ecart: 28px; /* l'espace entre deux colonnes, où passent les traits */
+  --colonne: clamp(150px, 14vw, 190px);
+  display: flex;
+  gap: var(--ecart);
+  width: max-content;
+}
+
+.tableau__tour {
+  flex: 0 0 var(--colonne);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: monte 0.45s var(--glisse) backwards;
+  animation-delay: calc(0.45s + var(--i, 0) * 90ms);
+}
+
+.tableau__nom {
+  margin: 0;
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tableau__duels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* La case d'un duel prend toute la hauteur de ses rangées ; la plaque se pose au milieu. */
+.tableau__duel {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.tableau__plaque {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: transparent;
+}
+
+.tableau__jeu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 22px;
+  padding: 0 8px;
+  background: var(--tuile);
+  color: var(--doux);
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.tableau__jeu--garde {
+  background: var(--clair);
+  color: var(--encre);
+  font-weight: 700;
+}
+
+.tableau__jeu-titre {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tableau__jeu-annee {
+  flex: none;
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.tableau__jeu--garde .tableau__jeu-annee {
+  color: var(--encre-douce);
+}
+
+/* Les traits. Chaque plaque en lance un vers la droite, jusqu'au milieu de l'espace entre deux colonnes. */
+.tableau__plaque::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: calc(var(--ecart) / 2);
+  height: 2px;
+  margin-top: -1px;
+  background: var(--bord-fort);
+}
+
+/* Un duel alimenté par le tour d'avant en reçoit un à gauche, et une barre verticale relie ses arrivées
+   (« --lien-haut » et « --lien-bas », posés par le JavaScript : 25 % et 75 % pour un duel ordinaire). */
+.tableau__duel--relie .tableau__plaque::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: calc(var(--ecart) / 2);
+  height: 2px;
+  margin-top: -1px;
+  background: var(--bord-fort);
+}
+
+.tableau__duel--relie::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--lien-haut) - 1px);
+  bottom: calc(100% - var(--lien-bas) - 1px);
+  left: calc(var(--ecart) / -2 - 1px);
+  width: 2px;
+  background: var(--bord-fort);
+}
+
+/* La dernière colonne : le GOAT, au bout du trait de la finale. */
+.tableau__plaque--goat {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--degrade-orange);
+  color: var(--sur-orange);
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.tableau__plaque--goat::after {
+  content: none;
+}
+
+.tableau__etoile {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.sacres__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* --- Ma liste : le GOAT de la liste --- */
+
+.goat-liste {
+  background: var(--verre);
+  color: var(--clair);
+  display: flex;
+  animation: monte 0.5s var(--glisse) 0.25s backwards;
+}
+
+.goat-liste__place {
+  flex: 0 0 96px;
+  display: flex;
+}
+
+.goat-liste__place .jaquette {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+  min-height: 128px;
+}
+
+.goat-liste__corps {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 20px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.goat-liste__texte {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.goat-liste__sur {
+  margin: 0;
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.goat-liste__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 28px;
+  line-height: 34px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.goat-liste__aide {
+  margin: 0;
+  color: var(--doux);
+}
+
+/* Sur un petit écran, les deux jeux d'un duel gardent toute la largeur : le texte se resserre. */
+@media (max-width: 600px) {
+  .duel {
+    padding-top: 24px;
+    gap: 16px;
+  }
+
+  .combattant__texte {
+    padding: 12px 12px 14px;
+  }
+
+  .combattant__annee {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .versus {
+    width: 44px;
+    height: 44px;
+    border-width: 3px;
+    font-size: 15px;
+  }
+
+  .tournoi {
+    padding: 24px 20px;
+  }
+}
+
+/* ---------- La vie du site : petits détails animés (hors maquette) ----------
+   Rien ici ne change une taille, une couleur ou une position de la maquette : ce sont des mouvements.
+   Ils passent par « translate », « rotate » et « scale », qui s'ajoutent au « transform » de la maquette
+   (cartes penchées, plaque élue agrandie) au lieu de le remplacer.
+   Les animations d'arrivée se rejouent toutes seules chaque fois qu'un écran s'affiche. */
+
+/* Un bloc qui arrive : il monte de quelques pixels en apparaissant. */
+@keyframes monte {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
+
+::selection {
+  background: var(--orange);
+  color: var(--sur-orange);
+}
+
+:is(.entete, .programme, .ajout, .barre-bas, .repli, .plaque, .carte--pleine, .decor, .tournoi, .goat-liste, .combattant) ::selection {
+  background: var(--orange);
+  color: var(--sur-orange);
+}
+
+/* --- Accueil --- */
+
+/* Le texte arrive ligne par ligne. */
+.hero .surtitre,
+.hero__titre > span,
+.hero__chapo,
+.hero__actions {
+  animation: monte 0.6s var(--glisse) backwards;
+}
+
+.hero__titre > span:nth-child(1) {
+  animation-delay: 0.06s;
+}
+
+.hero__titre > span:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.hero__titre > span:nth-child(3) {
+  animation-delay: 0.22s;
+}
+
+.hero__chapo {
+  animation-delay: 0.32s;
+}
+
+.hero__actions {
+  animation-delay: 0.4s;
+}
+
+/* La flèche du grand bouton donne un petit coup vers la droite de temps en temps. */
+.cta__fleche {
+  transition: translate 0.2s var(--glisse);
+  animation: fleche-pousse 3.2s ease-in-out 1.4s infinite;
+}
+
+@keyframes fleche-pousse {
+  0%,
+  78%,
+  100% {
+    translate: 0 0;
+  }
+
+  88% {
+    translate: 6px 0;
+  }
+}
+
+.logo__etoile svg {
+  transition: rotate 0.6s var(--ressort);
+}
+
+/* La grande étoile derrière les trois cartes : elle fait un tour en un peu plus de deux minutes. */
+.grande-etoile {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100%, 460px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  color: var(--lueur);
+  animation: decor-arrive 0.9s var(--glisse) 0.1s backwards, tourne 140s linear infinite;
+}
+
+@keyframes tourne {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* Les trois cartes arrivent l'une après l'autre, puis flottent doucement, chacune à son rythme. */
+.decor {
+  animation: decor-arrive 0.7s var(--ressort) backwards, flotte 7s ease-in-out infinite;
+}
+
+.decor--gauche {
+  animation-delay: 0.25s, -1s;
+}
+
+.decor--droite {
+  animation-name: decor-arrive, flotte-autrement;
+  animation-duration: 0.7s, 8.5s;
+  animation-delay: 0.35s, -4s;
+}
+
+.decor--elue {
+  animation-duration: 0.7s, 6s;
+  animation-delay: 0.5s, -2.5s;
+}
+
+@keyframes decor-arrive {
+  from {
+    opacity: 0;
+    scale: 0.84;
+  }
+}
+
+@keyframes flotte {
+  50% {
+    translate: 0 -9px;
+    rotate: 1deg;
+  }
+}
+
+@keyframes flotte-autrement {
+  50% {
+    translate: 0 -7px;
+    rotate: -1.2deg;
+  }
+}
+
+/* Les éclats qui scintillent autour des cartes. */
+.eclat {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  color: var(--clair);
+  animation: scintille 3.4s ease-in-out infinite;
+}
+
+.eclat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.eclat--1 {
+  top: -20px;
+  left: 36%;
+}
+
+.eclat--2 {
+  top: 50%;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  color: var(--bleu);
+  animation-delay: -1.2s;
+}
+
+.eclat--3 {
+  right: 2%;
+  bottom: 2%;
+  width: 20px;
+  height: 20px;
+  animation-delay: -2.1s;
+}
+
+.eclat--4 {
+  bottom: 18%;
+  left: 1%;
+  width: 22px;
+  height: 22px;
+  color: var(--orange);
+  animation-delay: -0.7s;
+}
+
+.eclat--5 {
+  top: 3%;
+  left: -12px;
+  width: 14px;
+  height: 14px;
+  animation-delay: -2.7s;
+}
+
+@keyframes scintille {
+  0%,
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+
+  50% {
+    scale: 0.3;
+    rotate: 45deg;
+  }
+}
+
+/* Le ruban qui défile entre le titre et le programme. Il contient deux fois la même suite de mots :
+   quand la première est sortie de l'écran, la seconde a pris sa place et on recommence. */
+.ruban {
+  overflow: hidden;
+  background: var(--creux);
+  color: var(--clair);
+}
+
+.ruban__piste {
+  display: flex;
+  width: max-content;
+  animation: ruban-defile 90s linear infinite;
+}
+
+.ruban__lot {
+  flex: none;
+  display: flex;
+}
+
+.ruban__mot {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 48px;
+  padding-left: 22px;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Une petite étoile entre deux mots. */
+.ruban__mot::after {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--orange);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+@keyframes ruban-defile {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Les cases du programme arrivent en vague. Le rang de chaque case (--i) est posé par le JavaScript. */
+.case-annee {
+  animation: monte 0.4s var(--glisse) backwards;
+  animation-delay: calc(0.15s + var(--i, 0) * 14ms);
+}
+
+/* --- Création --- */
+
+/* Le grand chiffre de l'année roule comme un compteur : seuls les chiffres qui changent bougent.
+   Le temps du mouvement, le chiffre a sa fenêtre : le nouveau y entre par le bas pendant que l'ancien
+   (écrit dans « data-avant ») en sort par le haut. En revenant en arrière, c'est l'inverse.
+   Une fois arrivé, le JavaScript retire la classe : le chiffre redevient du texte ordinaire,
+   dessiné exactement comme dans la maquette. */
+/* La fenêtre s'arrête juste au ras des chiffres, en haut et en bas (mesuré sur la police Montserrat :
+   un chiffre occupe la ligne de 0,068 em sous son bord haut à 0,05 em au-dessus de son bord bas). */
+.chiffre--monte,
+.chiffre--descend {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0.055em -0.3em 0.038em);
+}
+
+.chiffre--monte .chiffre__valeur,
+.chiffre--descend .chiffre__valeur {
+  display: inline-block;
+}
+
+.chiffre--monte::before,
+.chiffre--descend::before {
+  content: attr(data-avant);
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: chiffre-part 0.5s var(--glisse) backwards;
+}
+
+.chiffre--monte::before {
+  translate: 0 -110%;
+}
+
+.chiffre--descend::before {
+  translate: 0 110%;
+}
+
+.chiffre--monte .chiffre__valeur {
+  animation: chiffre-arrive-du-bas 0.5s var(--glisse) backwards;
+}
+
+.chiffre--descend .chiffre__valeur {
+  animation: chiffre-arrive-du-haut 0.5s var(--glisse) backwards;
+}
+
+/* Les chiffres partent l'un après l'autre, de gauche à droite. */
+.chiffre--monte::before,
+.chiffre--descend::before,
+.chiffre--monte .chiffre__valeur,
+.chiffre--descend .chiffre__valeur {
+  animation-delay: calc(var(--rang, 0) * 45ms);
+}
+
+@keyframes chiffre-part {
+  from {
+    translate: 0 0;
+  }
+}
+
+@keyframes chiffre-arrive-du-bas {
+  from {
+    translate: 0 110%;
+  }
+}
+
+@keyframes chiffre-arrive-du-haut {
+  from {
+    translate: 0 -110%;
+  }
+}
+
+/* Les plaques d'une nouvelle année arrivent en cascade. La classe est posée par le JavaScript
+   quand on change d'année, pas quand on tape dans la recherche. */
+.plaque--arrive {
+  animation: monte 0.36s var(--glisse) backwards;
+  animation-delay: calc(var(--i, 0) * 16ms);
+}
+
+/* Dans la frise, l'année affichée se pose avec un petit rebond, et l'étoile d'une année élue éclot. */
+.frise__annee[aria-current='step'] {
+  animation: frise-pose 0.32s var(--ressort);
+}
+
+@keyframes frise-pose {
+  from {
+    scale: 0.84;
+  }
+}
+
+.frise__annee.est-faite svg {
+  animation: etoile-eclot 0.45s var(--ressort) backwards;
+}
+
+@keyframes etoile-eclot {
+  from {
+    scale: 0;
+    rotate: -72deg;
+  }
+}
+
+/* Le compteur « 3 GOTY élus » grossit un instant quand il change (lancé par le JavaScript). */
+.avancee__elus {
+  transform-origin: 100% 50%;
+}
+
+/* La jaquette apparaît en fondu une fois chargée, au lieu de surgir d'un coup. */
+.jaquette__image {
+  opacity: 0;
+  transition: opacity 0.35s ease, scale 0.35s var(--glisse);
+}
+
+.jaquette__image.est-chargee {
+  opacity: 1;
+}
+
+.plaque__elire svg,
+.carte__etoile svg,
+.absent__plus svg {
+  transition: rotate 0.35s var(--ressort), fill 0.2s ease;
+}
+
+.carte__choisir svg {
+  transition: translate 0.2s var(--glisse);
+}
+
+/* Ce qui s'ouvre sous les plaques ou sous le compteur : le formulaire d'ajout, les messages. */
+.ajout,
+.aucun,
+.copie-ok,
+.repli {
+  animation: monte 0.3s var(--glisse) backwards;
+}
+
+/* --- Ma liste --- */
+
+.liste .surtitre,
+.liste__titre,
+.liste__compte,
+.liste__actions {
+  animation: monte 0.5s var(--glisse) backwards;
+}
+
+.liste__titre {
+  animation-delay: 0.06s;
+}
+
+.liste__compte {
+  animation-delay: 0.14s;
+}
+
+.liste__actions {
+  animation-delay: 0.2s;
+}
+
+/* La barre se remplit en arrivant sur l'écran. */
+.liste .jauge__plein {
+  transform-origin: 0 50%;
+  animation: jauge-se-remplit 0.9s var(--glisse) 0.2s backwards;
+}
+
+@keyframes jauge-se-remplit {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Les cartes du palmarès arrivent en cascade. Le rang (--i) est posé par le JavaScript. */
+.palmares .carte {
+  animation: monte 0.45s var(--glisse) backwards;
+  animation-delay: calc(0.15s + var(--i, 0) * 28ms);
+}
+
+/* --- Partout : les boutons bougent en douceur au survol et à l'appui (voir plus bas) --- */
+
+.voir-liste,
+.modifier,
+.bouton-plein,
+.bouton-orange,
+.bouton-discret,
+.frise__annee,
+.absent {
+  transition: translate 0.15s var(--glisse), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* ---------- La fête : les confettis d'une élection (hors maquette) ----------
+   Le JavaScript (js/fete.js) crée chaque confetti ici, le fait voler, puis le retire. */
+
+.fete {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+}
+
+.confetti--bande {
+  width: 7px;
+  height: 15px;
+}
+
+.confetti--etoile {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+/* ---------- Téléphone : la jaquette passe à gauche du texte, la plaque reste compacte ---------- */
+
+@media (max-width: 475px) {
+  .plaque {
+    flex-direction: row;
+  }
+
+  .plaque__jaquette {
+    flex: 0 0 108px;
+    align-self: flex-start;
+  }
+
+  .plaque__texte {
+    min-height: 144px;
+    padding: 14px 16px;
+  }
+}
+
+/* ---------- Nuit bleue : les formes et le relief (hors maquette) ----------
+   L'habillage du site depuis le 29 novembre 2026 : les blocs paraissaient « trop carrés », sans fond
+   ni relief, et le noir sur l'orange dur pour les yeux. Cette piste a été choisie parmi trois, inspirée
+   des menus de console : des coins arrondis, des blocs en verre, un fil de lumière en haut de chaque
+   bloc, et un anneau lumineux autour de ce qu'on vise.
+   Tout ce qui suit s'ajoute à la mise en page écrite plus haut, sans changer une taille ni une position
+   (sauf deux exceptions, signalées). Les couleurs sont en haut du fichier.
+   Rien n'est repris d'une console : ni logo, ni symbole de manette, ni écran. */
+
+/* --- L'en-tête : le menu en pastilles, la rubrique ouverte en clair --- */
+
+.entete {
+  border-bottom: 1px solid var(--bord);
+}
+
+.nav {
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+/* Exception à la mise en page : un lien du menu fait 40 px de haut au lieu de 72, pour former une pastille. */
+.nav__lien {
+  min-height: 40px;
+  border-radius: var(--rayon-rond);
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nav__lien[aria-current='page'] {
+  color: var(--encre);
+  background: var(--clair);
+  box-shadow: 0 0 18px rgba(170, 190, 255, 0.55);
+}
+
+.entete .nav__lien:focus-visible {
+  outline-offset: 2px;
+}
+
+/* --- Accueil --- */
+
+/* La troisième ligne du grand titre : en orange plein. (Avant : des lettres en contour.) */
+.hero__titre > .contour {
+  color: var(--orange);
+  -webkit-text-stroke: 0;
+}
+
+.cta {
+  border-radius: 18px;
+  box-shadow: 0 12px 28px rgba(255, 140, 68, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.voir-liste,
+.modifier {
+  border-width: 1px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: background-color 0.15s ease, color 0.15s ease, translate 0.15s var(--glisse);
+}
+
+.decor--gauche,
+.decor--droite {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+}
+
+.decor--elue {
+  border-radius: 20px;
+  box-shadow: var(--halo-orange), 0 24px 48px rgba(2, 4, 26, 0.5);
+}
+
+.etiquette-goty {
+  border-radius: var(--rayon-rond);
+}
+
+/* Le programme : la bande devient un bloc de verre, posé dans la largeur de la page. */
+.programme {
+  padding: 0 var(--marge-page);
+  background: none;
+}
+
+.programme__contenu {
+  box-sizing: border-box;
+  max-width: calc(var(--largeur-max) - 2 * var(--marge-page));
+  padding: clamp(24px, 4vw, 44px);
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--ombre-bloc), var(--reflet);
+}
+
+.case-annee {
+  border-width: 1px;
+  border-radius: 12px;
+  background: var(--creux);
+}
+
+.case-annee.est-faite {
+  background: var(--degrade-orange);
+  border-color: transparent;
+}
+
+/* Le ruban : une bande de nuit entre deux fils de lumière, avec un peu d'air avant le programme. */
+.ruban {
+  border-top: 1px solid var(--bord);
+  border-bottom: 1px solid var(--bord);
+  margin-bottom: 40px;
+}
+
+/* --- Les boutons, partout --- */
+
+/* Un bouton principal : l'orange, avec un reflet en haut et une lueur dessous. */
+.bouton-plein,
+.bouton-orange {
+  border-radius: var(--rayon-bouton);
+  box-shadow: 0 10px 22px rgba(255, 140, 68, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: translate 0.15s var(--glisse), box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+/* Un bouton secondaire : du verre. */
+.bouton-discret {
+  border-width: 1px;
+  border-radius: var(--rayon-bouton);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.evitement {
+  border-radius: var(--rayon-bouton);
+}
+
+/* --- Création --- */
+
+.jauge {
+  border-radius: var(--rayon-rond);
+  box-shadow: inset 0 0 0 1px var(--bord);
+  overflow: hidden;
+}
+
+.jauge__plein {
+  border-radius: var(--rayon-rond);
+}
+
+.frise__annee {
+  border-width: 1px;
+  border-radius: 12px;
+  background: var(--creux);
+}
+
+.frise__annee[aria-current='step'] {
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(255, 140, 68, 0.35);
+}
+
+.recherche__champ {
+  border-radius: var(--rayon-bouton);
+  box-shadow: inset 0 0 0 1px var(--bord);
+}
+
+/* Les cadres en pointillés : « aucun nommé », « jeu absent », une année sans GOTY. */
+.aucun,
+.absent,
+.carte--vide,
+.panne__message {
+  border-width: 2px;
+  border-radius: var(--rayon-tuile);
+}
+
+.absent__plus {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--bord);
+}
+
+/* La plaque d'un nommé : une carte de jeu arrondie. Quand on la vise, l'anneau bleu ; quand elle est élue,
+   elle passe en clair avec un anneau orange (voir « --ombre-survol » et « --ombre-elue »). */
+.plaque {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  overflow: hidden;
+  box-shadow: var(--ombre-tuile);
+}
+
+.plaque[aria-pressed='true'] {
+  border-color: transparent;
+}
+
+.ajout,
+.repli {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--ombre-bloc), var(--reflet);
+}
+
+.champ__entree,
+.repli__texte {
+  border-radius: 12px;
+}
+
+/* La barre du bas : du verre dépoli, ce qui défile dessous se devine. */
+.barre-bas {
+  border-top: 1px solid var(--bord);
+  box-shadow: 0 -12px 30px rgba(2, 4, 26, 0.45);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* --- Ma liste --- */
+
+.carte {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  overflow: hidden;
+  box-shadow: var(--ombre-tuile);
+}
+
+.carte--vide {
+  border: 2px dashed var(--bord-fort);
+  box-shadow: none;
+}
+
+.copie-ok {
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+}
+
+/* --- GOAT : le hall --- */
+
+.reprise {
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--ombre-bloc);
+}
+
+.tournoi,
+.goat-liste {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--ombre-bloc), var(--reflet);
+}
+
+.taille,
+.categorie {
+  border-width: 1px;
+  border-radius: var(--rayon-tuile);
+  background: var(--creux);
+}
+
+.categorie[aria-pressed='true'] {
+  box-shadow: 0 0 20px rgba(170, 190, 255, 0.5);
+}
+
+/* Les petites jaquettes d'un bloc : arrondies, et elles grossissent quand on les vise. */
+.vignette .jaquette {
+  border-radius: 10px;
+  box-shadow: 0 6px 14px rgba(2, 4, 26, 0.5);
+  transition: scale 0.18s var(--glisse), box-shadow 0.18s ease;
+}
+
+.sacre {
+  border: 1px solid var(--bord);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--ombre-bloc), var(--reflet);
+}
+
+.edition {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  overflow: hidden;
+}
+
+/* --- GOAT : le duel, le sacre, le tableau --- */
+
+.combattant {
+  border: 1px solid var(--bord);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--ombre-tuile);
+}
+
+.combattant--garde {
+  border-color: transparent;
+}
+
+.versus {
+  border-radius: 50%;
+  box-shadow: 0 0 24px rgba(255, 142, 68, 0.6);
+}
+
+.couronnement__cadre {
+  border-radius: 20px;
+  box-shadow: var(--halo-orange), 0 24px 48px rgba(2, 4, 26, 0.5);
+}
+
+.couronnement__place .jaquette {
+  border-radius: 10px;
+}
+
+/* Une plaque du tableau garde ses traits, qui dépassent d'elle : ce sont donc ses deux lignes qu'on arrondit. */
+.tableau__jeu:first-child {
+  border-radius: 8px 8px 0 0;
+}
+
+.tableau__jeu:last-child {
+  border-radius: 0 0 8px 8px;
+}
+
+.tableau__plaque--goat {
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(255, 140, 68, 0.35);
+}
+
+/* ---------- Survol : seulement sur les appareils qui ont une souris ---------- */
+
+@media (hover: hover) {
+  .cta:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 36px rgba(255, 140, 68, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  .bouton-plein:hover,
+  .bouton-orange:hover {
+    filter: brightness(1.07);
+    box-shadow: 0 14px 28px rgba(255, 140, 68, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  /* Une petite jaquette qu'on vise grossit, avec l'anneau. */
+  .vignette:hover .jaquette {
+    scale: 1.16;
+    box-shadow: var(--halo);
+  }
+
+  .case-annee:not(.est-faite):hover {
+    border-color: var(--orange);
+  }
+
+  .plaque[aria-pressed='false']:hover,
+  .carte:hover,
+  .combattant:not(.combattant--garde, .combattant--elimine):hover {
+    transform: translateY(-4px);
+    box-shadow: var(--ombre-survol);
+  }
+
+  .taille:hover,
+  .categorie[aria-pressed='false']:hover {
+    border-color: var(--orange);
+    translate: 0 -2px;
+    box-shadow: 0 10px 22px rgba(255, 140, 68, 0.22);
+  }
+
+  .combattant:hover .jaquette__image {
+    scale: 1.05;
+  }
+
+  .combattant:hover .combattant__garder svg {
+    fill: currentColor;
+    rotate: 72deg;
+  }
+
+  /* Les petits détails au survol (hors maquette). */
+  .nav__lien:not([aria-current='page']):hover {
+    color: var(--clair);
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .son:hover {
+    color: var(--orange);
+  }
+
+  .logo:hover .logo__etoile svg {
+    rotate: 144deg;
+  }
+
+  .cta:hover .cta__fleche {
+    animation: none;
+    translate: 6px 0;
+  }
+
+  .voir-liste:hover,
+  .modifier:hover {
+    background: var(--clair);
+    color: var(--encre);
+  }
+
+  :is(.voir-liste, .modifier, .bouton-plein, .bouton-orange, .frise__annee, .case-annee):hover,
+  .bouton-discret:hover:not(:disabled) {
+    translate: 0 -2px;
+  }
+
+  .bouton-discret:hover:not(:disabled) {
+    border-color: var(--orange);
+  }
+
+  .plaque:hover .jaquette__image,
+  .carte:hover .jaquette__image {
+    scale: 1.05;
+  }
+
+  .plaque[aria-pressed='false']:hover .plaque__elire svg {
+    fill: currentColor;
+    rotate: 72deg;
+  }
+
+  .absent:hover .absent__plus svg {
+    rotate: 90deg;
+  }
+
+  .carte:hover .carte__etoile svg {
+    rotate: 72deg;
+  }
+
+  .carte--vide:hover .carte__choisir svg {
+    translate: 4px 0;
+  }
+}
+
+/* ---------- Appui : un bouton s'enfonce d'un pixel, une carte se tasse à peine (hors maquette) ----------
+   Écrit après le survol pour l'emporter sur lui pendant le clic. */
+
+:is(.cta, .voir-liste, .modifier, .bouton-plein, .bouton-orange, .bouton-discret, .frise__annee, .case-annee, .absent):active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.plaque:active,
+.carte:active,
+.combattant:active {
+  scale: 0.985;
+}
+
+.taille:active,
+.categorie:active {
+  translate: 0 1px;
+}
+
+/* ---------- Préférences de la personne ---------- */
+
+/* Moins d'animations si la personne l'a demandé dans ses réglages. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}
+
+/* Mode « contraste élevé » de Windows : les fonds disparaissent, on garde un repère. */
+@media (forced-colors: active) {
+  /* Le décor du fond et les confettis n'ont plus de sens quand le système impose ses couleurs. */
+  .fond,
+  .fete {
+    display: none;
+  }
+
+  .nav__lien[aria-current='page'] {
+    text-decoration: underline;
+  }
+
+  .plaque[aria-pressed='true'],
+  .combattant--garde {
+    outline: 3px solid;
+  }
+
+  /* La catégorie ouverte se repérait à son fond clair : elle reçoit un cadre épais. */
+  .categorie[aria-pressed='true'] {
+    border-width: 4px;
+  }
+
+  /* Le tableau du tournoi : ses traits sont des fonds de couleur, que ce mode efface. On les redessine
+     dans la couleur du texte, et le jeu gardé (repéré par son fond clair) reçoit un cadre. */
+  .tableau__plaque::after,
+  .tableau__duel--relie .tableau__plaque::before,
+  .tableau__duel--relie::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .tableau__jeu--garde {
+    outline: 2px solid;
+    outline-offset: -2px;
+  }
+
+  .hero__titre > .contour {
+    color: CanvasText;
+    -webkit-text-stroke: 0;
+  }
+}

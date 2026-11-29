@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOTY Club · Accueil</title>
+<meta name="description" content="60 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.">
+<meta name="theme-color" content="#0B1033">
+<link rel="icon" href="icones/favicon.png" type="image/png" sizes="64x64">
+<link rel="icon" href="icones/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="preload" href="polices/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<!-- Les textes et les styles de cette page reprennent la maquette (maquette/Main.dc.html) mot pour mot. -->
+
+<!-- Le fond de la page : des rayons de scène qui tournent lentement, des étoiles qui dérivent,
+     un grain d'affiche. Pur décor, absent de la maquette. -->
+<div class="fond" aria-hidden="true">
+  <div class="fond__lueurs"></div>
+  <div class="fond__rubans"></div>
+  <div class="fond__etoiles"></div>
+  <div class="fond__grain"></div>
+</div>
+
+<button type="button" class="evitement" id="evitement">Aller au contenu</button>
+
+<header class="entete">
+  <div class="entete__contenu">
+    <div class="entete__marque">
+      <button type="button" class="logo" id="logo">
+        <span class="logo__etoile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+        <span class="logo__nom">GOTY Club</span>
+      </button>
+      <!-- Les petits sons du site : ce bouton les coupe ou les remet. Le choix est gardé d'une visite à l'autre.
+           Le haut-parleur montre des ondes quand le son est allumé, une croix quand il est coupé. -->
+      <button type="button" class="son" id="son" aria-pressed="true" aria-label="Son" title="Couper le son">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
+          <path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z"></path>
+          <g class="son__ondes"><path d="M16.5 9a4.5 4.5 0 010 6"></path><path d="M19 6.5a8 8 0 010 11"></path></g>
+          <g class="son__coupe"><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"></path></g>
+        </svg>
+      </button>
+    </div>
+    <nav class="nav" aria-label="Navigation principale">
+      <button type="button" class="nav__lien" data-ecran="accueil">Accueil</button>
+      <button type="button" class="nav__lien" data-ecran="creation">Créer ma liste</button>
+      <button type="button" class="nav__lien" data-ecran="liste">Ma liste</button>
+      <button type="button" class="nav__lien" data-ecran="goat">GOAT</button>
+    </nav>
+  </div>
+</header>
+
+<!-- Affiché seulement si le navigateur refuse d'enregistrer la liste. -->
+<div class="bandeau" id="alerte-sauvegarde" role="alert" hidden><p class="bandeau__contenu"></p></div>
+
+<!-- ============ Écran 1 : Accueil ============ -->
+<main id="ecran-accueil" hidden>
+  <section class="hero">
+    <div class="hero__texte">
+      <p class="surtitre">
+        <span class="surtitre__trait" aria-hidden="true"></span>
+        <span id="accueil-surtitre"></span>
+      </p>
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span>Ton GOTY.</span>
+        <span>Chaque année.</span>
+        <span class="contour" id="accueil-depuis"></span>
+      </h1>
+      <p class="hero__chapo" id="accueil-chapo">60 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.</p>
+      <div class="hero__actions">
+        <button type="button" class="cta" id="accueil-cta">
+          <span id="accueil-cta-texte">Créer ma liste de GOTY</span>
+          <span class="cta__fleche" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+        </button>
+        <button type="button" class="voir-liste" id="accueil-voir-liste" hidden>Voir ma liste</button>
+      </div>
+    </div>
+
+    <!-- Trois cartes penchées, pour le décor : leur contenu ne change jamais.
+         Derrière elles, une grande étoile qui tourne lentement. Devant, quelques éclats qui scintillent. -->
+    <div class="hero__decor" aria-hidden="true">
+      <svg class="grande-etoile" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+      <div class="decor decor--gauche">
+        <span class="decor__numero">N°02</span>
+        <span class="decor__titre">Half-Life</span>
+        <span class="decor__studio">Valve</span>
+      </div>
+      <div class="decor decor--droite">
+        <span class="decor__numero">N°03</span>
+        <span class="decor__titre">Metal Gear Solid</span>
+        <span class="decor__studio">Konami</span>
+      </div>
+      <div class="decor decor--elue">
+        <span class="etiquette-goty">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+          <span>Ton GOTY 1998</span>
+        </span>
+        <span class="decor__titre">The Legend of Zelda: Ocarina of Time</span>
+        <span class="decor__studio">Nintendo</span>
+      </div>
+      <span class="eclat eclat--1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"></path></svg></span>
+      <span class="eclat eclat--2"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"></path></svg></span>
+      <span class="eclat eclat--3"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"></path></svg></span>
+      <span class="eclat eclat--4"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"></path></svg></span>
+      <span class="eclat eclat--5"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"></path></svg></span>
+    </div>
+  </section>
+
+  <!-- Le ruban qui défile entre le titre et le programme : quelques mots du site, répétés. Pur décor,
+       rempli par le JavaScript à partir des années du fichier des nommés. -->
+  <div class="ruban" aria-hidden="true">
+    <div class="ruban__piste" id="accueil-ruban"></div>
+  </div>
+
+  <section class="programme" aria-labelledby="gc-programme">
+    <div class="programme__contenu">
+      <div class="programme__entete">
+        <h2 class="programme__titre" id="gc-programme">Le programme</h2>
+        <p class="programme__aide">Commence par l'année de ton choix.</p>
+      </div>
+      <div class="programme__grille" id="accueil-programme"></div>
+    </div>
+  </section>
+
+  <!-- L'invitation au tournoi du GOAT (hors maquette). -->
+  <section class="appel" aria-labelledby="gc-appel">
+    <div class="appel__contenu">
+      <div class="appel__texte">
+        <h2 class="appel__titre" id="gc-appel">Et ton GOAT&nbsp;?</h2>
+        <p class="appel__aide">Le jeu de tous les temps. Deux jeux s'affrontent, tu en gardes un, jusqu'au dernier.</p>
+      </div>
+      <button type="button" class="cta" id="accueil-goat">
+        <span>Lancer le tournoi</span>
+        <span class="cta__fleche" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+      </button>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Écran 2 : Création ============ -->
+<main id="ecran-creation" hidden>
+  <section class="creation">
+    <div class="avancee">
+      <div class="avancee__ligne">
+        <span>Cérémonie <span id="creation-numero"></span> sur <span id="creation-total"></span></span>
+        <span class="avancee__elus" id="creation-elus"></span>
+      </div>
+      <div class="jauge" id="creation-jauge" role="progressbar" aria-label="GOTY élus" aria-valuemin="0">
+        <div class="jauge__plein"></div>
+      </div>
+    </div>
+
+    <nav class="frise" id="creation-frise" aria-label="Années"></nav>
+
+    <div class="annee-entete">
+      <h1 class="annee-titre" tabindex="-1" data-titre-ecran>
+        <span class="annee-titre__sur">Les nommés de</span>
+        <!-- L'année est écrite deux fois : une fois pour les lecteurs d'écran, une fois chiffre par chiffre
+             pour l'œil, parce que les chiffres roulent comme un compteur quand on change d'année. -->
+        <span class="annee-titre__annee">
+          <span class="visuellement-cache" id="creation-annee"></span>
+          <span class="chiffres" id="creation-chiffres" aria-hidden="true"></span>
+        </span>
+      </h1>
+      <div class="recherche" role="search">
+        <label class="recherche__label" for="gc-cherche">Chercher un nommé</label>
+        <div class="recherche__champ">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M20 20l-4.6-4.6"></path></svg>
+          <input class="recherche__entree" id="gc-cherche" type="search" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+
+    <p class="consigne"><span id="creation-consigne"></span><span class="visuellement-cache"> Après ton choix, l'année suivante s'affiche.</span></p>
+
+    <div class="aucun" id="creation-aucun" hidden>
+      <p class="aucun__texte">Aucun nommé ne correspond à «&nbsp;<span id="creation-aucun-recherche"></span>&nbsp;».</p>
+      <button type="button" class="bouton-plein" id="creation-ajouter-recherche">
+        <span class="bouton-plein__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" aria-hidden="true"><path d="M12 4v16M4 12h16"></path></svg></span>
+        <span>Ajouter ce jeu</span>
+      </button>
+    </div>
+
+    <div class="grille" id="creation-grille"></div>
+
+    <button type="button" class="absent" id="creation-absent">
+      <span class="absent__plus" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" aria-hidden="true"><path d="M12 4v16M4 12h16"></path></svg></span>
+      <span>Jeu absent&nbsp;? Rajoute le tien</span>
+    </button>
+
+    <form class="ajout" id="creation-ajout" novalidate hidden>
+      <div class="ajout__entete">
+        <h2 class="ajout__titre">Ajoute ton jeu de <span id="ajout-annee"></span></h2>
+        <p class="ajout__aide">Il rejoint les nommés et devient ton GOTY.</p>
+      </div>
+      <div class="ajout__champs">
+        <div class="champ champ--titre">
+          <label class="champ__label" for="gc-titre">Nom du jeu</label>
+          <input class="champ__entree" id="gc-titre" type="text" aria-required="true" maxlength="80" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="champ champ--studio">
+          <label class="champ__label" for="gc-studio">Studio (facultatif)</label>
+          <input class="champ__entree" id="gc-studio" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <p class="ajout__erreur" id="ajout-erreur" role="alert" hidden></p>
+      <div class="ajout__actions">
+        <button type="submit" class="bouton-orange">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+          <span>Ajouter et élire</span>
+        </button>
+        <button type="button" class="bouton-discret" id="ajout-annuler">Annuler</button>
+      </div>
+    </form>
+
+    <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+
+  <div class="barre-bas" id="creation-barre">
+    <div class="barre-bas__contenu">
+      <p class="statut" role="status" aria-atomic="true">
+        <span class="statut__annee" id="statut-annee"></span>
+        <span class="statut__libelle" id="statut-libelle"></span>
+        <strong class="statut__titre" id="statut-titre"></strong>
+      </p>
+      <div class="barre-bas__boutons">
+        <button type="button" class="bouton-discret bouton-discret--icone" id="creation-precedent">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"></path></svg>
+          <span>Précédent</span>
+        </button>
+        <button type="button" class="bouton-discret" id="creation-passer">Passer</button>
+        <button type="button" class="bouton-orange" id="creation-suivant">
+          <span id="creation-suivant-texte"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ Écran 3 : Ma liste ============ -->
+<main id="ecran-liste" hidden>
+  <section class="liste">
+    <div class="liste__entete">
+      <div class="liste__titres">
+        <p class="surtitre">
+          <span class="surtitre__trait" aria-hidden="true"></span>
+          <span>Le palmarès</span>
+        </p>
+        <h1 class="liste__titre" tabindex="-1" data-titre-ecran>Ma liste de GOTY</h1>
+        <p class="liste__compte"><strong id="liste-compte"></strong><span class="liste__point"> · </span><span id="liste-indice"></span></p>
+      </div>
+      <div class="liste__actions">
+        <button type="button" class="bouton-plein" id="liste-partager">
+          <span class="bouton-plein__icone" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v8h14v-8"></path></svg></span>
+          <span>Partager ma liste</span>
+        </button>
+        <button type="button" class="modifier" id="liste-modifier">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16z"></path></svg>
+          <span>Modifier ma liste</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="jauge" id="liste-jauge" role="progressbar" aria-label="GOTY élus" aria-valuemin="0">
+      <div class="jauge__plein"></div>
+    </div>
+
+    <p class="copie-ok" id="liste-copie-ok" hidden>Ta liste est copiée. Colle-la où tu veux&nbsp;!</p>
+    <div class="repli" id="liste-repli" hidden>
+      <label class="repli__label" for="gc-texte">Copie automatique impossible ici. Sélectionne le texte et copie-le&nbsp;:</label>
+      <textarea class="repli__texte" id="gc-texte" rows="8" readonly></textarea>
+    </div>
+
+    <!-- Le GOAT de la liste (hors maquette) : le tournoi entre ses GOTY. Caché tant qu'il n'y a pas deux GOTY. -->
+    <div class="goat-liste" id="liste-goat" hidden>
+      <span class="goat-liste__place" id="liste-goat-jaquette" hidden></span>
+      <div class="goat-liste__corps">
+        <div class="goat-liste__texte">
+          <p class="goat-liste__sur" id="liste-goat-sur"></p>
+          <h2 class="goat-liste__titre" id="liste-goat-titre"></h2>
+          <p class="goat-liste__aide" id="liste-goat-aide"></p>
+        </div>
+        <button type="button" class="bouton-orange" id="liste-goat-lancer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+          <span id="liste-goat-bouton"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="palmares" id="liste-palmares"></div>
+
+    <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+</main>
+
+<!-- ============ Écran 4 : GOAT, le hall du tournoi (hors maquette) ============ -->
+<main id="ecran-goat" hidden>
+  <section class="goat">
+    <div class="goat__entete">
+      <p class="surtitre">
+        <span class="surtitre__trait" aria-hidden="true"></span>
+        <span>Le jeu de tous les temps</span>
+      </p>
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span>Deux jeux.</span>
+        <span>Un choix.</span>
+        <span class="contour">Un seul GOAT.</span>
+      </h1>
+      <p class="hero__chapo">GOAT veut dire «&nbsp;Game of All Time&nbsp;»&nbsp;: le jeu de tous les temps. Deux jeux s'affrontent, tu gardes ton préféré, l'autre est éliminé. À la fin, il n'en reste qu'un.</p>
+    </div>
+
+    <!-- Affiché seulement si un tournoi est commencé et pas fini. -->
+    <div class="reprise" id="goat-reprise" hidden>
+      <p class="reprise__texte"><strong>Un tournoi t'attend.</strong> <span id="goat-reprise-detail"></span></p>
+      <button type="button" class="bouton-plein" id="goat-reprendre">
+        <span>Reprendre mon tournoi</span>
+        <span class="bouton-plein__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+      </button>
+    </div>
+
+    <div class="tournois">
+      <section class="tournoi" aria-labelledby="gc-grand-tournoi">
+        <h2 class="tournoi__titre" id="gc-grand-tournoi">Le grand tournoi</h2>
+        <p class="tournoi__aide">Les nommés de toutes les années s'affrontent, toutes catégories confondues. Choisis quels jeux, puis combien prennent le départ.</p>
+        <!-- Deux tirages : les premiers nommés de chaque année, ou le sort parmi tous les jeux du site.
+             Le nombre de jeux et la phrase sous les tailles sont écrits par le JavaScript. -->
+        <div class="tirages" id="goat-tirages" role="group" aria-label="Les jeux du grand tournoi">
+          <button type="button" class="categorie" data-tirage="favoris" aria-pressed="true">
+            <span class="categorie__nom">Les favoris</span>
+            <span class="categorie__nombre">Les premiers nommés de chaque année</span>
+          </button>
+          <button type="button" class="categorie" data-tirage="hasard" aria-pressed="false">
+            <span class="categorie__nom">Au hasard</span>
+            <span class="categorie__nombre" id="goat-tirage-hasard">Parmi tous les jeux</span>
+          </button>
+        </div>
+        <div class="tailles" id="goat-tailles"></div>
+        <p class="tournoi__note" id="goat-tirage-note">On commence par les premiers nommés de chaque année.</p>
+      </section>
+
+      <section class="tournoi" aria-labelledby="gc-tournoi-liste">
+        <h2 class="tournoi__titre" id="gc-tournoi-liste">Le tournoi de tes GOTY</h2>
+        <p class="tournoi__aide" id="goat-liste-aide"></p>
+        <!-- Les jeux de sa liste, en petites jaquettes : on voit tout de suite qui va s'affronter. -->
+        <ul class="tournoi__jeux" id="goat-liste-jeux" hidden></ul>
+        <div class="tournoi__actions">
+          <button type="button" class="bouton-orange" id="goat-liste-lancer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+            <span>Lancer avec mes GOTY</span>
+          </button>
+          <button type="button" class="bouton-discret" id="goat-liste-voir">Voir ma liste</button>
+          <button type="button" class="bouton-discret" id="goat-liste-creer" hidden>Créer ma liste</button>
+        </div>
+      </section>
+
+      <!-- Les tournois par catégorie : on choisit une catégorie (RPG, FPS…), puis le nombre de jeux.
+           Les boutons sont créés par le JavaScript, d'après data/categories.json. Sans ce fichier, le bloc reste caché. -->
+      <section class="tournoi tournoi--large" id="goat-categories" aria-labelledby="gc-tournoi-categories" hidden>
+        <h2 class="tournoi__titre" id="gc-tournoi-categories">Les tournois par catégorie</h2>
+        <p class="tournoi__aide">RPG, FPS, plateforme, course… Choisis une catégorie, puis combien de jeux prennent le départ.</p>
+        <div class="categories" id="goat-categories-choix" role="group" aria-labelledby="gc-tournoi-categories"></div>
+        <!-- Affiché quand une catégorie est choisie : quelques-uns de ses jeux, et les tailles de tournoi qu'elle permet. -->
+        <div class="categorie-choisie" id="goat-categorie-zone" hidden>
+          <!-- Le nom et la suite de la phrase se touchent : pas d'espace entre les deux balises. -->
+          <p class="categorie-choisie__titre"><strong id="goat-categorie-nom"></strong><span id="goat-categorie-detail"></span></p>
+          <ul class="tournoi__jeux" id="goat-categorie-jeux"></ul>
+          <div class="tailles" id="goat-categorie-tailles"></div>
+          <p class="tournoi__note">On commence par les premiers nommés de chaque année dans cette catégorie.</p>
+        </div>
+      </section>
+    </div>
+
+    <p class="goat__avertissement" id="goat-avertissement" hidden>Lancer un nouveau tournoi remplace celui qui est en cours.</p>
+
+    <!-- Les vainqueurs des tournois déjà terminés. -->
+    <section class="sacres" id="goat-sacres" aria-labelledby="gc-sacres" hidden>
+      <h2 class="sacres__titre" id="gc-sacres">Tes GOAT</h2>
+      <div class="sacres__grille" id="goat-sacres-grille"></div>
+      <!-- Affiché tant que le dernier tournoi terminé est encore en mémoire : il ramène à son sacre et à son tableau. -->
+      <div class="sacres__actions" id="goat-revoir-zone" hidden>
+        <button type="button" class="modifier" id="goat-revoir">Revoir le dernier tournoi</button>
+      </div>
+    </section>
+
+    <p class="credit">Jaquettes et catégories : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+</main>
+
+<!-- ============ Écran 5 : le tournoi du GOAT, duel après duel (hors maquette) ============ -->
+<main id="ecran-duel" hidden>
+  <!-- Les duels : deux jeux, on en garde un. -->
+  <section class="duel" id="duel-arene">
+    <div class="avancee">
+      <div class="avancee__ligne">
+        <span id="duel-tour"></span>
+        <span class="avancee__elus" id="duel-en-course"></span>
+      </div>
+      <div class="jauge" id="duel-jauge" role="progressbar" aria-label="Duels joués" aria-valuemin="0">
+        <div class="jauge__plein"></div>
+      </div>
+    </div>
+
+    <h1 class="duel__titre" tabindex="-1" data-titre-ecran>
+      <span class="duel__numero" id="duel-numero"></span>
+      <span class="duel__nom" id="duel-nom"></span>
+    </h1>
+
+    <p class="consigne">Clique sur le jeu que tu gardes. L'autre est éliminé.<span class="duel__clavier"> Au clavier&nbsp;: flèche gauche ou flèche droite.</span></p>
+
+    <!-- Les deux boutons restent en place d'un duel à l'autre : seul leur contenu change (voir « gabarit-combattant »). -->
+    <div class="ring" id="duel-ring">
+      <button type="button" class="combattant" id="duel-gauche" data-cote="g"></button>
+      <span class="versus" id="duel-versus" aria-hidden="true">VS</span>
+      <button type="button" class="combattant" id="duel-droite" data-cote="d"></button>
+    </div>
+
+    <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+
+  <!-- Le sacre : il ne reste qu'un jeu. Le texte vient en premier dans la page ; sur un écran large,
+       la jaquette passe à sa gauche (voir « .couronnement » dans css/styles.css). -->
+  <section class="couronnement" id="duel-sacre" hidden>
+    <div class="couronnement__texte">
+      <p class="surtitre">
+        <span class="surtitre__trait" aria-hidden="true"></span>
+        <span id="sacre-surtitre">Et ton GOAT est…</span>
+      </p>
+      <h1 class="couronnement__titre" id="sacre-titre" tabindex="-1" data-titre-ecran></h1>
+      <p class="couronnement__details" id="sacre-details"></p>
+      <p class="couronnement__parmi" id="sacre-parmi"></p>
+      <p class="couronnement__podium" id="sacre-podium"></p>
+      <div class="couronnement__actions">
+        <button type="button" class="bouton-plein" id="sacre-rejouer">
+          <span class="bouton-plein__icone" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+          <span>Lancer un autre tournoi</span>
+        </button>
+        <button type="button" class="modifier" id="sacre-liste">Voir ma liste</button>
+      </div>
+      <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+    </div>
+    <div class="couronnement__cadre">
+      <span class="couronnement__place" id="sacre-jaquette"></span>
+      <span class="etiquette-goty">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+        <span>Ton GOAT</span>
+      </span>
+    </div>
+  </section>
+
+  <!-- Le tableau du tournoi, sous le sacre : tous les duels, tour par tour, reliés jusqu'au GOAT.
+       Les colonnes sont dessinées par le JavaScript (voir « dessinerLeTableau » dans js/ecran-duel.js).
+       Sur un écran étroit, le tableau se fait glisser de droite à gauche : d'où la zone qui défile,
+       qu'on peut aussi atteindre au clavier. -->
+  <section class="tableau" id="duel-tableau" aria-labelledby="gc-tableau" hidden>
+    <div class="tableau__entete">
+      <h2 class="tableau__titre" id="gc-tableau">Le tableau du tournoi</h2>
+      <p class="tableau__aide" id="tableau-aide"></p>
+    </div>
+    <div class="tableau__defilement" role="region" aria-labelledby="gc-tableau" tabindex="0">
+      <div class="tableau__colonnes" id="tableau-colonnes"></div>
+    </div>
+  </section>
+
+  <div class="barre-bas" id="duel-barre">
+    <div class="barre-bas__contenu">
+      <p class="statut" role="status" aria-atomic="true">
+        <span class="statut__annee" id="duel-statut-compte"></span>
+        <span class="statut__libelle" id="duel-statut-libelle"></span>
+        <strong class="statut__titre" id="duel-statut-titre"></strong>
+      </p>
+      <div class="barre-bas__boutons">
+        <button type="button" class="bouton-discret bouton-discret--icone" id="duel-annuler">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"></path></svg>
+          <span>Duel précédent</span>
+        </button>
+        <button type="button" class="bouton-discret" id="duel-pause">Pause</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Si les nommés n'arrivent pas (fichier introuvable, réseau coupé). -->
+<main id="ecran-panne" hidden>
+  <div class="panne">
+    <p class="panne__message" role="alert">Les nommés n'ont pas pu être chargés. Recharge la page.</p>
+  </div>
+</main>
+
+<noscript>
+  <div class="panne">
+    <p class="panne__message">GOTY Club a besoin de JavaScript pour fonctionner.</p>
+  </div>
+</noscript>
+
+<script>
+  // Page ouverte en double-cliquant sur le fichier : le navigateur refuse alors de charger le reste du site.
+  if (location.protocol === 'file:') {
+    var panne = document.getElementById('ecran-panne');
+    panne.querySelector('.panne__message').textContent =
+      "Le site ne s'ouvre pas en double-cliquant sur ce fichier. Lance npm start dans le Terminal, puis ouvre http://localhost:8000";
+    panne.hidden = false;
+  }
+</script>
+
+<!-- Les confettis apparaissent ici, par-dessus la page, le temps d'une élection. Pur décor. -->
+<div class="fete" id="fete" aria-hidden="true"></div>
+
+<!-- Messages lus à voix haute par les lecteurs d'écran, invisibles à l'œil. -->
+<div class="visuellement-cache" id="annonces" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<!-- ============ Gabarits : les blocs répétés, copiés par le JavaScript ============ -->
+
+<!-- Une case du programme (accueil). -->
+<template id="gabarit-case-annee">
+  <button type="button" class="case-annee"></button>
+</template>
+
+<!-- Une année de la frise (création). L'étoile ne se voit que si l'année a son GOTY. -->
+<template id="gabarit-frise-annee">
+  <button type="button" class="frise__annee">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+    <span></span>
+  </button>
+</template>
+
+<!-- La plaque d'un nommé (création) : sa jaquette, puis son numéro, son titre et son studio.
+     Sans jaquette (jeu ajouté à la main, image introuvable), l'étoile du site prend sa place. -->
+<template id="gabarit-plaque">
+  <button type="button" class="plaque" aria-pressed="false">
+    <span class="jaquette plaque__jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <span class="plaque__texte">
+    <span class="plaque__entete">
+      <span class="plaque__numero"></span>
+      <span class="plaque__ajoute" hidden>Ajouté par toi</span>
+    </span>
+    <span class="plaque__titre"></span>
+    <span class="plaque__studio"></span>
+    <span class="plaque__pied">
+      <span class="etiquette-goty">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+        <span class="plaque__goty"></span>
+      </span>
+      <span class="plaque__elire">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+        <span>Élire</span>
+      </span>
+    </span>
+    </span>
+  </button>
+</template>
+
+<!-- Une carte du palmarès, année élue (ma liste). -->
+<template id="gabarit-carte">
+  <button type="button" class="carte carte--pleine">
+    <span class="jaquette carte__jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <span class="carte__texte">
+      <span class="carte__haut">
+        <span class="carte__annee"></span>
+        <span class="carte__etoile" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      </span>
+      <span class="carte__titre"></span>
+      <span class="carte__studio"></span>
+    </span>
+  </button>
+</template>
+
+<!-- Une carte du palmarès, année sans GOTY (ma liste). -->
+<template id="gabarit-carte-vide">
+  <button type="button" class="carte carte--vide">
+    <span class="carte__annee"></span>
+    <span class="carte__attente">Pas encore de GOTY</span>
+    <span class="carte__choisir">
+      <span>Choisir</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg>
+    </span>
+  </button>
+</template>
+
+<!-- Une catégorie de jeux, dans le hall du GOAT : son nom, son nombre de jeux, et une étoile si son GOAT est élu. -->
+<template id="gabarit-categorie">
+  <button type="button" class="categorie" aria-pressed="false">
+    <span class="categorie__nom"></span>
+    <span class="categorie__nombre"></span>
+    <span class="categorie__sacre" hidden>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+      <span class="visuellement-cache">GOAT élu</span>
+    </span>
+  </button>
+</template>
+
+<!-- Une taille de tournoi (GOAT) : le nombre de jeux au départ, et le nombre de duels à jouer. -->
+<template id="gabarit-taille">
+  <button type="button" class="taille">
+    <span class="taille__nombre"></span>
+    <span class="taille__jeux">jeux</span>
+    <span class="taille__duels"></span>
+  </button>
+</template>
+
+<!-- Une jaquette seule, pour les endroits où elle change sans que le reste change. -->
+<template id="gabarit-jaquette">
+  <span class="jaquette">
+    <span class="jaquette__vide" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+    <img class="jaquette__image" alt="" width="264" height="352" decoding="async" referrerpolicy="no-referrer" hidden>
+  </span>
+</template>
+
+<!-- Un des deux jeux d'un duel (GOAT) : sa jaquette, son année, son titre, son studio.
+     « Garder » devient « Qualifié » sur le jeu qu'on vient de choisir. -->
+<template id="gabarit-combattant">
+  <span class="combattant__contenu">
+    <span class="jaquette combattant__jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <span class="combattant__texte">
+      <span class="combattant__annee"></span>
+      <span class="combattant__titre"></span>
+      <span class="combattant__studio"></span>
+      <span class="combattant__pied">
+        <span class="etiquette-goty">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+          <span class="combattant__qualifie">Qualifié</span>
+        </span>
+        <span class="combattant__garder">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+          <span>Garder</span>
+        </span>
+      </span>
+    </span>
+  </span>
+</template>
+
+<!-- Une édition précédente d'un tournoi, sous la carte de son GOAT en titre : « Première édition », le jeu, l'année. -->
+<template id="gabarit-edition">
+  <li class="edition">
+    <span class="jaquette edition__jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <span class="edition__texte">
+      <span class="edition__numero"></span>
+      <span class="edition__titre"></span>
+      <span class="edition__details"></span>
+    </span>
+  </li>
+</template>
+
+<!-- Un GOAT en titre, dans le hall du tournoi : le vainqueur de la dernière édition d'un tournoi. -->
+<template id="gabarit-sacre">
+  <div class="sacre">
+    <span class="jaquette sacre__jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <div class="sacre__texte">
+      <span class="etiquette-goty">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+        <span class="sacre__sorte"></span>
+      </span>
+      <span class="sacre__titre"></span>
+      <span class="sacre__details"></span>
+      <span class="sacre__parmi"></span>
+    </div>
+  </div>
+</template>
+
+</body>
+</html>

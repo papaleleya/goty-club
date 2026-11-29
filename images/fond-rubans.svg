@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" preserveAspectRatio="none">
+  <!-- Les rubans de lumière du fond. Chaque ligne repart du bord droit à la hauteur et avec la pente
+       qu'elle avait au bord gauche : le motif se répète sans raccord visible. -->
+  <g fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke">
+    <path d="M0 180 C 150 100, 450 100, 600 180 S 1050 260, 1200 180" stroke="#96B4FF" stroke-opacity="0.55" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <path d="M0 232 C 150 296, 450 296, 600 232 S 1050 168, 1200 232" stroke="#BE8CFF" stroke-opacity="0.4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <path d="M0 286 C 150 240, 450 240, 600 286 S 1050 332, 1200 286" stroke="#FFAA6E" stroke-opacity="0.35" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  </g>
+</svg>
