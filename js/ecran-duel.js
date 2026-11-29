@@ -137,6 +137,8 @@ export function creerDuel(app) {
     poserJaquette(contenu.querySelector('.jaquette'), app.jaquettes, jeu.id, LARGEUR_DES_JAQUETTES);
     bouton.classList.remove('combattant--garde', 'combattant--elimine');
     bouton.replaceChildren(contenu);
+    // Son bouton « Résumé », posé à côté de lui dans la page : il ouvre la fiche du jeu sans le choisir.
+    app.fiche.reglerLeBouton(bouton.parentElement.querySelector('.resume'), jeu);
   }
 
   function afficherLeSacre(tournoi, etat) {
@@ -433,6 +435,8 @@ export function creerDuel(app) {
   // Au clavier : flèche gauche pour garder le jeu de gauche, flèche droite pour celui de droite.
   document.addEventListener('keydown', (evenement) => {
     if (app.ecran !== 'duel' || arene.hidden) return;
+    // Une fenêtre ouverte par-dessus le duel (la fiche d'un jeu) : les flèches ne choisissent rien derrière elle.
+    if (document.querySelector('dialog[open]')) return;
     if (evenement.key !== 'ArrowLeft' && evenement.key !== 'ArrowRight') return;
     if (evenement.altKey || evenement.ctrlKey || evenement.metaKey || evenement.shiftKey) return;
     evenement.preventDefault();

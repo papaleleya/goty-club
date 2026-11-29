@@ -407,11 +407,19 @@
 
     <p class="consigne">Clique sur le jeu que tu gardes. L'autre est éliminé.<span class="duel__clavier"> Au clavier&nbsp;: flèche gauche ou flèche droite.</span></p>
 
-    <!-- Les deux boutons restent en place d'un duel à l'autre : seul leur contenu change (voir « gabarit-combattant »). -->
+    <!-- Les deux boutons restent en place d'un duel à l'autre : seul leur contenu change (voir « gabarit-combattant »).
+         Chaque jeu a aussi son bouton « Résumé », qui ouvre sa fiche sans le choisir : il est posé à côté du jeu dans
+         la page (un bouton ne peut pas en contenir un autre) et s'affiche par-dessus sa jaquette. -->
     <div class="ring" id="duel-ring">
-      <button type="button" class="combattant" id="duel-gauche" data-cote="g"></button>
+      <div class="ring__coin">
+        <button type="button" class="combattant" id="duel-gauche" data-cote="g"></button>
+        <button type="button" class="resume" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 11v6M12 7.2v.1"></path></svg><span class="resume__texte">Résumé</span></button>
+      </div>
       <span class="versus" id="duel-versus" aria-hidden="true">VS</span>
-      <button type="button" class="combattant" id="duel-droite" data-cote="d"></button>
+      <div class="ring__coin">
+        <button type="button" class="combattant" id="duel-droite" data-cote="d"></button>
+        <button type="button" class="resume" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 11v6M12 7.2v.1"></path></svg><span class="resume__texte">Résumé</span></button>
+      </div>
     </div>
 
     <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
@@ -516,6 +524,56 @@
     panne.hidden = false;
   }
 </script>
+
+<!-- La fiche d'un jeu (hors maquette) : elle s'ouvre avec le bouton « Résumé » d'une jaquette, sur le côté droit de
+     l'écran (du bas de l'écran sur un téléphone), et se ferme avec la croix, la touche Échap ou un clic à côté.
+     Le titre, la jaquette et les catégories sont connus tout de suite ; le résumé, la date, l'éditeur et les
+     plateformes arrivent avec le fichier de l'année (data/fiches/). Tout est écrit par js/fiche.js. -->
+<dialog class="fiche" id="fiche" aria-labelledby="fiche-titre">
+  <button type="button" class="partage__fermer fiche__fermer" id="fiche-fermer" aria-label="Fermer">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+  </button>
+  <div class="fiche__defile" id="fiche-defile">
+    <!-- Les captures d'écran du jeu, qui défilent doucement derrière sa jaquette. Un décor : rien à lire ici. -->
+    <div class="fiche__fond" id="fiche-fond" aria-hidden="true">
+      <img class="fiche__capture" alt="" decoding="async" referrerpolicy="no-referrer">
+      <img class="fiche__capture" alt="" decoding="async" referrerpolicy="no-referrer">
+    </div>
+    <!-- Un lien, pas un lecteur : la vidéo s'ouvre sur YouTube, dans un nouvel onglet. Caché si le jeu n'en a pas. -->
+    <a class="fiche__video" id="fiche-video" target="_blank" rel="noopener noreferrer" hidden>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l13-7.5a1 1 0 0 0 0-1.72l-13-7.5A1 1 0 0 0 7 4.5z"></path></svg>
+      <span>Voir une vidéo</span>
+    </a>
+    <div class="fiche__haut">
+      <span class="fiche__jaquette" id="fiche-jaquette"></span>
+      <div class="fiche__identite">
+        <p class="fiche__annee" id="fiche-annee"></p>
+        <h2 class="fiche__titre" id="fiche-titre" tabindex="-1"></h2>
+      </div>
+    </div>
+    <ul class="fiche__categories" id="fiche-categories" aria-label="Catégories"></ul>
+    <p class="fiche__resume" id="fiche-resume" hidden></p>
+    <dl class="fiche__faits">
+      <div class="fiche__fait" id="fiche-fait-studio" hidden>
+        <dt>Studio</dt>
+        <dd id="fiche-studio"></dd>
+      </div>
+      <div class="fiche__fait" id="fiche-fait-editeur" hidden>
+        <dt>Éditeur</dt>
+        <dd id="fiche-editeur"></dd>
+      </div>
+      <div class="fiche__fait" id="fiche-fait-sortie">
+        <dt>Sortie</dt>
+        <dd id="fiche-sortie"></dd>
+      </div>
+      <div class="fiche__fait fiche__fait--large" id="fiche-fait-plateformes" hidden>
+        <dt>Sorti sur</dt>
+        <dd id="fiche-plateformes"></dd>
+      </div>
+    </dl>
+    <p class="credit">Informations et images : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </div>
+</dialog>
 
 <!-- La fenêtre de partage (hors maquette) : l'image à partager et ce qu'on peut en faire. Une seule fenêtre pour
      les deux images, le récap d'un tournoi et la liste des GOTY. L'image est dessinée par le navigateur
@@ -701,6 +759,11 @@
       <span class="edition__details"></span>
     </span>
   </li>
+</template>
+
+<!-- Le bouton « Résumé » d'un jeu : il ouvre sa fiche. Il est posé à côté de la carte du jeu, pas dedans. -->
+<template id="gabarit-resume">
+  <button type="button" class="resume"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 11v6M12 7.2v.1"></path></svg><span class="resume__texte">Résumé</span></button>
 </template>
 
 <!-- Une étape du parcours du GOAT, sous le sacre : le tour, et le jeu battu avec sa jaquette. -->

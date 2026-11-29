@@ -15,7 +15,7 @@ import {
   trouverJeu,
   voisines,
 } from './logique.js';
-import { animationsReduites, animer, annoncer, attribut, copierGabarit, ecrire, poserJaquette, reglerJauge } from './dom.js';
+import { animationsReduites, animer, annoncer, attribut, copierGabarit, creer, ecrire, poserJaquette, reglerJauge } from './dom.js';
 
 /**
  * La largeur d'une jaquette à l'écran, dite au navigateur pour qu'il charge la bonne taille d'image :
@@ -209,6 +209,7 @@ export function creerCreation(app) {
     if (contenu !== contenuDeLaGrille) {
       contenuDeLaGrille = contenu;
       plaques.clear();
+      const cases = [];
       for (const jeu of montres) {
         const plaque = copierGabarit('gabarit-plaque');
         plaque.dataset.id = jeu.id;
@@ -219,8 +220,15 @@ export function creerCreation(app) {
         plaque.querySelector('.plaque__goty').textContent = `Ton GOTY ${app.annee}`;
         poserJaquette(plaque.querySelector('.jaquette'), app.jaquettes, jeu.id, LARGEUR_DES_JAQUETTES);
         plaques.set(jeu.id, plaque);
+        // La plaque et son bouton « Résumé » vont ensemble dans une case de la grille : le bouton ouvre la fiche
+        // du jeu sans l'élire. Un jeu ajouté à la main n'a pas de fiche : son bouton reste caché.
+        const resume = copierGabarit('gabarit-resume');
+        app.fiche.reglerLeBouton(resume, jeu.custom ? null : jeu);
+        const caseDuJeu = creer('div', 'nomme');
+        caseDuJeu.append(plaque, resume);
+        cases.push(caseDuJeu);
       }
-      grille.replaceChildren(...plaques.values());
+      grille.replaceChildren(...cases);
     }
     for (const [id, plaque] of plaques) {
       attribut(plaque, 'aria-pressed', id === idElu ? 'true' : 'false');
@@ -229,12 +237,13 @@ export function creerCreation(app) {
     // Nouvelle année, ou retour sur l'écran : les plaques arrivent en cascade (voir « .plaque--arrive »).
     // On retire la classe, on laisse le navigateur le constater, puis on la remet : l'animation repart.
     if (arrive) {
-      for (const plaque of plaques.values()) plaque.classList.remove('plaque--arrive');
+      // C'est la case entière qui arrive : la plaque et son bouton « Résumé » ensemble.
+      for (const plaque of plaques.values()) plaque.parentElement.classList.remove('plaque--arrive');
       void grille.offsetWidth;
       let rang = 0;
       for (const plaque of plaques.values()) {
-        plaque.style.setProperty('--i', Math.min(rang, 24));
-        plaque.classList.add('plaque--arrive');
+        plaque.parentElement.style.setProperty('--i', Math.min(rang, 24));
+        plaque.parentElement.classList.add('plaque--arrive');
         rang += 1;
       }
     }

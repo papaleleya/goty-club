@@ -2161,7 +2161,6 @@ button {
   padding: 0;
   border: 0;
   cursor: pointer;
-  flex: 0 1 calc(var(--hauteur-jaquette) * 0.75);
   min-width: 0;
   display: flex;
   text-align: left;
@@ -2763,6 +2762,421 @@ button {
 
   .tableau__plaque--goat::after {
     content: none;
+  }
+}
+
+/* --- Le bouton « Résumé » et la fiche d'un jeu (hors maquette) ---
+   Le bouton « Résumé » ouvre la fiche d'un jeu sans l'élire ni le choisir. Dans la page, il est posé à côté de
+   la carte du jeu, pas dedans (un bouton ne peut pas en contenir un autre) : une case les réunit, et le bouton
+   s'affiche par-dessus la jaquette, en haut à gauche. */
+
+.nomme,
+.ring__coin,
+.palmares__case {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+
+.nomme > .plaque,
+.ring__coin > .combattant,
+.palmares__case > .carte {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Dans un duel, c'est la case qui prend la largeur du jeu (avant, c'était le bouton du jeu lui-même). */
+.ring__coin {
+  flex: 0 1 calc(var(--hauteur-jaquette) * 0.75);
+}
+
+.resume {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  margin: 0;
+  min-height: 30px;
+  padding: 0 11px 0 8px;
+  border: 1px solid var(--bord-fort);
+  background: rgba(7, 10, 38, 0.8);
+  color: var(--clair);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease, color 0.15s ease, translate 0.18s ease;
+}
+
+.resume svg {
+  flex: none;
+}
+
+/* Le bouton suit sa carte quand elle se soulève : un GOTY élu reste soulevé. */
+.plaque[aria-pressed='true'] + .resume {
+  translate: 0 -4px;
+}
+
+/* La fiche : un panneau posé à droite de l'écran, un peu détaché du bord. En haut, les captures d'écran du jeu
+   défilent doucement derrière sa jaquette ; le texte, lui, est sur un fond uni, pour rester lisible. */
+.fiche {
+  --fond-fiche: #0E1442; /* le fond uni du panneau ; le voile posé sur les captures finit sur cette couleur */
+  --depart: 28px 0; /* d'où le panneau arrive, et où il repart : de la droite (du bas sur un téléphone) */
+  --haut-texte: 150px; /* la hauteur où commence le texte : au-dessus, on ne voit que les captures */
+  box-sizing: border-box;
+  position: fixed;
+  /* Téléphone couché : le bord droit laisse la place de l'encoche. */
+  inset: 12px max(12px, env(safe-area-inset-right, 0px)) 12px auto;
+  width: min(420px, calc(100vw - 24px));
+  max-width: none;
+  height: auto; /* du haut au bas de l'écran, moins les marges */
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--fond-fiche);
+  color: var(--clair);
+  overflow: hidden;
+}
+
+/* Fermée, la fiche ne s'affiche pas du tout : sa mise en page ne vaut que lorsqu'elle est ouverte. */
+.fiche[open] {
+  display: flex;
+  flex-direction: column;
+  animation: fiche-arrive 0.42s var(--glisse);
+}
+
+/* Un fil de lumière tout autour, par-dessus les captures. */
+.fiche::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.fiche::backdrop {
+  background: rgba(4, 6, 24, 0.56);
+}
+
+.fiche[open]::backdrop {
+  animation: fiche-voile 0.3s ease;
+}
+
+/* Le départ : la fiche repart d'où elle est venue, puis le site la ferme (voir js/fiche.js, qui attend 0,2 s). */
+.fiche.fiche--part {
+  animation: fiche-part 0.2s ease-in forwards;
+}
+
+.fiche.fiche--part::backdrop {
+  animation: fiche-voile-part 0.2s ease forwards;
+}
+
+@keyframes fiche-arrive {
+  from {
+    opacity: 0;
+    translate: var(--depart);
+  }
+}
+
+@keyframes fiche-part {
+  to {
+    opacity: 0;
+    translate: var(--depart);
+  }
+}
+
+@keyframes fiche-voile {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fiche-voile-part {
+  to {
+    opacity: 0;
+  }
+}
+
+/* La croix flotte en haut à droite, par-dessus les captures. */
+.fiche__fermer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(8, 12, 44, 0.62);
+}
+
+/* Tout le contenu défile ensemble, captures comprises, si la fiche est plus haute que l'écran. */
+.fiche__defile {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: var(--haut-texte) 24px 20px; /* le haut laisse voir les captures au-dessus de la jaquette */
+}
+
+/* Le texte passe toujours devant les captures. */
+.fiche__defile > :not(.fiche__fond) {
+  position: relative;
+}
+
+.fiche__fond {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--haut-texte) + 118px);
+  overflow: hidden;
+  pointer-events: none;
+  /* Le bas du décor s'efface pour de bon : aucun bord ne se voit, même sur un écran qui arrondit mal les pixels. */
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 64px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 64px), transparent 100%);
+}
+
+/* « Voir une vidéo » : une petite pastille posée sur les captures, en haut à gauche, en face de la croix.
+   Elle défile avec le reste. C'est un lien : la vidéo s'ouvre sur YouTube, dans un nouvel onglet. */
+.fiche__defile > .fiche__video {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(8, 12, 44, 0.62);
+  color: var(--clair);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease, translate 0.18s ease;
+}
+
+.fiche__video svg {
+  flex: none;
+}
+
+/* Le voile : presque rien en haut, puis de plus en plus de nuit, jusqu'au fond uni du panneau, sans cassure.
+   Là où le texte commence, il couvre déjà les quatre cinquièmes de l'image : même devant une capture toute
+   blanche, le titre garde un contraste de 8,7:1 et l'année, en orange, de 5,3:1. Si tu allèges le voile, refais
+   le calcul. */
+.fiche__fond::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(14, 20, 66, 0.16) 0,
+    rgba(14, 20, 66, 0.32) calc(var(--haut-texte) * 0.45),
+    rgba(14, 20, 66, 0.58) calc(var(--haut-texte) * 0.75),
+    rgba(14, 20, 66, 0.8) var(--haut-texte),
+    rgba(14, 20, 66, 0.92) calc(var(--haut-texte) + 40px),
+    rgba(14, 20, 66, 0.98) calc(var(--haut-texte) + 84px),
+    var(--fond-fiche) 100%
+  );
+}
+
+/* Deux images l'une sur l'autre : la suivante se charge cachée, puis elles se fondent. Toutes deux glissent
+   du même mouvement lent, pour que le fondu ne fasse pas d'à-coup. */
+.fiche__capture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  animation: fiche-plane 18s ease-in-out infinite alternate;
+}
+
+.fiche__capture.est-visible {
+  opacity: 1;
+}
+
+/* Un jeu sans capture d'écran : sa jaquette, agrandie et floutée, fait l'ambiance. */
+.fiche__capture.est-floue {
+  animation: none;
+  scale: 1.5;
+  filter: blur(26px) saturate(1.25) brightness(0.85);
+}
+
+@keyframes fiche-plane {
+  from {
+    scale: 1.02;
+    translate: 0 0;
+  }
+
+  to {
+    scale: 1.14;
+    translate: -2% -1.5%;
+  }
+}
+
+.fiche__haut {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.fiche__jaquette {
+  flex: 0 0 124px;
+  display: block;
+  overflow: hidden;
+}
+
+.fiche__identite {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+
+.fiche__annee {
+  margin: 0;
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+}
+
+.fiche__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 28px;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 14px rgba(4, 6, 24, 0.7);
+}
+
+.fiche__categories {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fiche__categorie {
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--doux);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fiche__resume {
+  margin: 0;
+  font-size: 16px;
+  line-height: 26px;
+}
+
+/* Les faits : deux colonnes, sans traits. Les plateformes, souvent nombreuses, prennent toute la largeur. */
+.fiche__faits {
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.fiche__fait {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fiche__fait--large {
+  grid-column: 1 / -1;
+}
+
+.fiche__fait dt {
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fiche__fait dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+/* Le crédit reste en bas du panneau, même quand la fiche est courte. */
+.fiche .credit {
+  margin: auto 0 0;
+  padding-top: 6px;
+  color: #8E97C5; /* plus discret que le texte secondaire ; 6:1 sur le fond du panneau */
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Le contenu arrive juste après le panneau, bloc après bloc. Un bloc qui n'arrive qu'avec le fichier de
+   l'année (le résumé) fait la même entrée à ce moment-là. */
+.fiche[open] .fiche__haut,
+.fiche[open] .fiche__categories,
+.fiche[open] .fiche__resume,
+.fiche[open] .fiche__faits {
+  animation: fiche-monte 0.5s var(--glisse) backwards;
+}
+
+.fiche[open] .fiche__haut {
+  animation-delay: 0.06s;
+}
+
+.fiche[open] .fiche__categories {
+  animation-delay: 0.11s;
+}
+
+.fiche[open] .fiche__resume {
+  animation-delay: 0.16s;
+}
+
+.fiche[open] .fiche__faits {
+  animation-delay: 0.21s;
+}
+
+@keyframes fiche-monte {
+  from {
+    opacity: 0;
+    translate: 0 10px;
   }
 }
 
@@ -3751,6 +4165,31 @@ button {
 
 .etape__jaquette {
   border-radius: 8px;
+}
+
+/* Le bouton « Résumé » : une pastille. La fiche : un bloc arrondi, posé devant la page. */
+.resume {
+  border-radius: var(--rayon-rond);
+  box-shadow: 0 4px 12px rgba(2, 4, 26, 0.45);
+}
+
+.fiche {
+  border-radius: var(--rayon-bloc);
+  box-shadow: 0 30px 80px rgba(2, 4, 26, 0.7);
+}
+
+.fiche__fermer,
+.fiche__video {
+  border-radius: var(--rayon-rond);
+}
+
+.fiche__jaquette {
+  border-radius: 12px;
+  box-shadow: 0 14px 30px rgba(2, 4, 26, 0.6);
+}
+
+.fiche__categorie {
+  border-radius: var(--rayon-rond);
 }
 
 /* La fenêtre de partage : un bloc, posé devant la page. */
@@ -4855,6 +5294,105 @@ button {
     flex: 1 1 100%;
     min-height: 48px;
   }
+
+  /* Le bouton « Résumé » n'est plus qu'un rond avec son « i » : le mot reste pour les lecteurs d'écran.
+     Sa zone sensible dépasse un peu du rond, pour qu'on le touche sans viser. */
+  .resume {
+    top: 5px;
+    left: 5px;
+    width: 30px;
+    min-height: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .resume::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  .resume__texte {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Le jeu élu n'est plus soulevé sur téléphone : son bouton non plus. */
+  .plaque[aria-pressed='true'] + .resume {
+    translate: none;
+  }
+
+  /* Dans « Ma liste », une année est une ligne : le bouton se pose au bout, à droite, et le texte lui laisse la place. */
+  .palmares__case > .resume {
+    top: 50%;
+    left: auto;
+    right: 10px;
+    translate: 0 -50%;
+  }
+
+  .palmares__case > .carte--pleine .carte__texte {
+    padding-right: 48px;
+  }
+
+  /* La fiche monte du bas de l'écran et prend toute la largeur, comme la fenêtre de partage. Elle n'est pas plus
+     haute que ce qu'elle contient. */
+  .fiche {
+    --depart: 0 40px;
+    --haut-texte: 104px;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 88vh;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .fiche__defile {
+    gap: 14px;
+    padding: var(--haut-texte) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .fiche__fermer {
+    top: 10px;
+    right: 10px;
+  }
+
+  .fiche__defile > .fiche__video {
+    top: 10px;
+    left: 10px;
+  }
+
+  .fiche__haut {
+    gap: 14px;
+  }
+
+  .fiche__jaquette {
+    flex-basis: 96px;
+  }
+
+  .fiche__titre {
+    font-size: 21px;
+    line-height: 25px;
+  }
+
+  .fiche__resume {
+    line-height: 25px;
+  }
+
+  /* Sur iPhone, « vh » compte la hauteur barres de Safari repliées : une fenêtre haute dépasserait en haut de
+     l'écran, croix comprise. « dvh » est la hauteur qu'on voit vraiment. */
+  @supports (height: 100dvh) {
+    .fiche {
+      max-height: 88dvh;
+    }
+
+    .partage {
+      max-height: 94dvh;
+    }
+  }
 }
 
 /* Une tablette tenue debout (entre 600 et 900 px de large) garde la mise en page d'un grand écran, mais avec
@@ -4947,9 +5485,14 @@ button {
     border-color: var(--orange);
   }
 
+  /* Le survol se lit aussi sur la case qui réunit une carte et son bouton « Résumé » : la carte reste soulevée
+     quand la souris passe sur le bouton, posé par-dessus elle. */
   .plaque[aria-pressed='false']:hover,
   .carte:hover,
-  .combattant:not(.combattant--garde, .combattant--elimine):hover {
+  .combattant:not(.combattant--garde, .combattant--elimine):hover,
+  .nomme:hover > .plaque[aria-pressed='false'],
+  .palmares__case:hover > .carte,
+  .ring__coin:hover > .combattant:not(.combattant--garde, .combattant--elimine) {
     transform: translateY(-4px);
     box-shadow: var(--ombre-survol);
   }
@@ -4991,9 +5534,18 @@ button {
 
   .voir-liste:hover,
   .modifier:hover:not(:disabled),
-  .partage__fermer:hover {
+  .partage__fermer:hover,
+  .resume:hover,
+  .fiche__defile > .fiche__video:hover {
     background: var(--clair);
     color: var(--encre);
+  }
+
+  /* Le bouton « Résumé » suit sa carte quand elle se soulève sous la souris. */
+  .nomme:hover > .plaque[aria-pressed='false'] + .resume,
+  .palmares__case:hover > .carte + .resume,
+  .ring__coin:hover > .combattant:not(.combattant--garde, .combattant--elimine) + .resume {
+    translate: 0 -4px;
   }
 
   /* Un bouton éteint (l'image à partager n'est pas encore prête) ne réagit pas au survol. */

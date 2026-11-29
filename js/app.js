@@ -9,6 +9,7 @@ import { creerListe } from './ecran-liste.js';
 import { creerGoat } from './ecran-goat.js';
 import { creerDuel } from './ecran-duel.js';
 import { creerFete } from './fete.js';
+import { creerFiche } from './fiche.js';
 import { creerPartage } from './partage.js';
 import { creerSons } from './sons.js';
 import { goatVide } from './tournoi.js';
@@ -49,6 +50,7 @@ const app = {
   fete: creerFete(document.getElementById('fete')), // les confettis
   sons: creerSons(stockageDuNavigateur()), // les petits sons
   partage: null, // la fenêtre de partage (voir js/partage.js), créée au démarrage
+  fiche: null, // la fiche d'un jeu, ouverte par les boutons « Résumé » (voir js/fiche.js), créée au démarrage
   aller,
   changerListe,
   relireLaListe,
@@ -129,6 +131,7 @@ function appliquerLAdresse() {
   if (sauvegardeEnPanne) enregistrer(); // nouvel essai : le navigateur accepte peut-être de nouveau
   for (const ecran of Object.values(ecrans)) ecran.reinitialiser();
   if (app.partage) app.partage.fermer(); // on change d'écran : la fenêtre de partage ne suit pas
+  if (app.fiche) app.fiche.fermer(); // la fiche d'un jeu non plus
   afficher();
   window.scrollTo(0, 0);
   if (ecrans[app.ecran].cadrer) ecrans[app.ecran].cadrer(); // l'écran peut descendre jusqu'à ce qui compte
@@ -363,6 +366,7 @@ async function demarrer() {
   }
 
   app.partage = creerPartage(app);
+  app.fiche = creerFiche(app);
   ecrans = {
     accueil: creerAccueil(app),
     creation: creerCreation(app),

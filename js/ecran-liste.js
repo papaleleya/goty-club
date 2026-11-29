@@ -13,7 +13,7 @@ import {
   tournoiEnCours,
 } from './tournoi.js';
 import { ADRESSE_DU_SITE, dessinerLAfficheDeLaListe } from './affiche.js';
-import { attribut, copierGabarit, ecrire, poserJaquette, reglerJauge } from './dom.js';
+import { attribut, copierGabarit, creer, ecrire, poserJaquette, reglerJauge } from './dom.js';
 
 export function creerListe(app) {
   const compte = document.getElementById('liste-compte');
@@ -45,17 +45,24 @@ export function creerListe(app) {
       const jeu = gotyDe(app.nommes, app.liste, annee);
       const carte = copierGabarit(jeu ? 'gabarit-carte' : 'gabarit-carte-vide');
       carte.dataset.annee = annee;
-      carte.style.setProperty('--i', Math.min(rang, 16)); // les cartes arrivent en cascade (voir css/styles.css)
+      // La carte et son bouton « Résumé » vont ensemble dans une case : ils arrivent en cascade (voir css/styles.css).
+      const caseDeLAnnee = creer('div', 'palmares__case');
+      caseDeLAnnee.style.setProperty('--i', Math.min(rang, 16));
+      caseDeLAnnee.append(carte);
       carte.querySelector('.carte__annee').textContent = annee;
       if (jeu) {
         carte.querySelector('.carte__titre').textContent = jeu.title;
         carte.querySelector('.carte__studio').textContent = jeu.studio || 'Ajouté par toi';
         poserJaquette(carte.querySelector('.jaquette'), app.jaquettes, jeu.id, '126px');
         attribut(carte, 'aria-label', `${annee}, ${jeu.title}. Modifier`);
+        // Le bouton « Résumé » ouvre la fiche du jeu sans quitter la liste. Un jeu ajouté à la main n'en a pas.
+        const resume = copierGabarit('gabarit-resume');
+        app.fiche.reglerLeBouton(resume, jeu.custom ? null : jeu);
+        caseDeLAnnee.append(resume);
       } else {
         attribut(carte, 'aria-label', `${annee}, pas encore de GOTY. Choisir`);
       }
-      return carte;
+      return caseDeLAnnee;
     });
     palmares.replaceChildren(...cartes);
   }
