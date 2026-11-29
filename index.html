@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GOTY Club · Accueil</title>
-<meta name="description" content="70 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.">
+<meta name="description" content="Choisis ton jeu de l'année parmi 70 jeux, pour chaque année depuis 1995, puis partage ta liste avec tes amis.">
 <meta name="theme-color" content="#0B1033">
 <link rel="icon" href="icones/favicon.png" type="image/png" sizes="64x64">
 <link rel="icon" href="icones/favicon.svg" type="image/svg+xml">
@@ -62,16 +62,12 @@
 <main id="ecran-accueil" hidden>
   <section class="hero">
     <div class="hero__texte">
-      <p class="surtitre">
-        <span class="surtitre__trait" aria-hidden="true"></span>
-        <span id="accueil-surtitre"></span>
-      </p>
       <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
-        <span>Ton GOTY.</span>
-        <span>Chaque année.</span>
+        <span>Tes jeux</span>
+        <span>de l'année,</span>
         <span class="contour" id="accueil-depuis"></span>
       </h1>
-      <p class="hero__chapo" id="accueil-chapo">70 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.</p>
+      <p class="hero__chapo" id="accueil-chapo">GOTY veut dire «&nbsp;Game of the Year&nbsp;»&nbsp;: le jeu de l'année. Pour chaque année, choisis ton préféré parmi 70 jeux, puis partage ta liste avec tes amis.</p>
       <div class="hero__actions">
         <button type="button" class="cta" id="accueil-cta">
           <span id="accueil-cta-texte">Créer ma liste de GOTY</span>
@@ -111,17 +107,11 @@
     </div>
   </section>
 
-  <!-- Le ruban qui défile entre le titre et le programme : quelques mots du site, répétés. Pur décor,
-       rempli par le JavaScript à partir des années du fichier des nommés. -->
-  <div class="ruban" aria-hidden="true">
-    <div class="ruban__piste" id="accueil-ruban"></div>
-  </div>
-
   <section class="programme" aria-labelledby="gc-programme">
     <div class="programme__contenu">
       <div class="programme__entete">
-        <h2 class="programme__titre" id="gc-programme">Le programme</h2>
-        <p class="programme__aide">Commence par l'année de ton choix.</p>
+        <h2 class="programme__titre" id="gc-programme">Les années</h2>
+        <p class="programme__aide">Clique sur une année pour commencer.</p>
       </div>
       <div class="programme__grille" id="accueil-programme"></div>
     </div>
@@ -131,11 +121,11 @@
   <section class="appel" aria-labelledby="gc-appel">
     <div class="appel__contenu">
       <div class="appel__texte">
-        <h2 class="appel__titre" id="gc-appel">Et ton GOAT&nbsp;?</h2>
-        <p class="appel__aide">Le jeu de tous les temps. Deux jeux s'affrontent, tu en gardes un, jusqu'au dernier.</p>
+        <h2 class="appel__titre" id="gc-appel">Le tournoi du GOAT</h2>
+        <p class="appel__aide">Élis aussi ton jeu préféré de tous les temps. À chaque duel, tu gardes un jeu sur deux, jusqu'au dernier.</p>
       </div>
       <button type="button" class="cta" id="accueil-goat">
-        <span>Lancer le tournoi</span>
+        <span>Voir les tournois</span>
         <span class="cta__fleche" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
       </button>
     </div>
@@ -147,7 +137,7 @@
   <section class="creation">
     <div class="avancee">
       <div class="avancee__ligne">
-        <span>Cérémonie <span id="creation-numero"></span> sur <span id="creation-total"></span></span>
+        <span>Année <span id="creation-numero"></span> sur <span id="creation-total"></span></span>
         <span class="avancee__elus" id="creation-elus"></span>
       </div>
       <div class="jauge" id="creation-jauge" role="progressbar" aria-label="GOTY élus" aria-valuemin="0">
@@ -248,10 +238,6 @@
   <section class="liste">
     <div class="liste__entete">
       <div class="liste__titres">
-        <p class="surtitre">
-          <span class="surtitre__trait" aria-hidden="true"></span>
-          <span>Le palmarès</span>
-        </p>
         <h1 class="liste__titre" tabindex="-1" data-titre-ecran>Ma liste de GOTY</h1>
         <p class="liste__compte"><strong id="liste-compte"></strong><span class="liste__point"> · </span><span id="liste-indice"></span></p>
       </div>
@@ -297,21 +283,16 @@
 <main id="ecran-goat" hidden>
   <section class="goat">
     <div class="goat__entete">
-      <p class="surtitre">
-        <span class="surtitre__trait" aria-hidden="true"></span>
-        <span>Le jeu de tous les temps</span>
-      </p>
       <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
-        <span>Deux jeux.</span>
-        <span>Un choix.</span>
-        <span class="contour">Un seul GOAT.</span>
+        <span>Le tournoi</span>
+        <span class="contour">du GOAT</span>
       </h1>
-      <p class="hero__chapo">GOAT veut dire «&nbsp;Game of All Time&nbsp;»&nbsp;: le jeu de tous les temps. Deux jeux s'affrontent, tu gardes ton préféré, l'autre est éliminé. À la fin, il n'en reste qu'un.</p>
+      <p class="hero__chapo">GOAT veut dire «&nbsp;Game of All Time&nbsp;»&nbsp;: le jeu de tous les temps. À chaque duel, deux jeux s'affrontent&nbsp;: tu gardes celui que tu préfères, l'autre est éliminé. Le dernier en lice est ton GOAT.</p>
     </div>
 
     <!-- Affiché seulement si un tournoi est commencé et pas fini. -->
     <div class="reprise" id="goat-reprise" hidden>
-      <p class="reprise__texte"><strong>Un tournoi t'attend.</strong> <span id="goat-reprise-detail"></span></p>
+      <p class="reprise__texte"><strong>Tu as un tournoi en cours.</strong> <span id="goat-reprise-detail"></span></p>
       <button type="button" class="bouton-plein" id="goat-reprendre">
         <span>Reprendre mon tournoi</span>
         <span class="bouton-plein__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
@@ -321,7 +302,7 @@
     <div class="tournois">
       <section class="tournoi" aria-labelledby="gc-grand-tournoi">
         <h2 class="tournoi__titre" id="gc-grand-tournoi">Le grand tournoi</h2>
-        <p class="tournoi__aide">Les nommés de toutes les années s'affrontent, toutes catégories confondues, sauf les jeux mobiles. Choisis quels jeux, puis combien prennent le départ.</p>
+        <p class="tournoi__aide">Des jeux de toutes les années et de toutes les catégories, sauf les jeux mobiles. Choisis les jeux, puis la taille du tournoi.</p>
         <!-- Deux tirages : les jeux les plus populaires de chaque année, ou le sort parmi tous les jeux du site.
              Le nombre de jeux et la phrase sous les tailles sont écrits par le JavaScript. -->
         <div class="tirages" id="goat-tirages" role="group" aria-label="Les jeux du grand tournoi">
@@ -335,7 +316,7 @@
           </button>
         </div>
         <div class="tailles" id="goat-tailles"></div>
-        <p class="tournoi__note" id="goat-tirage-note">Le sort choisit parmi les 20 jeux les plus populaires de chaque année. Jamais deux fois le même tournoi.</p>
+        <p class="tournoi__note" id="goat-tirage-note">Les jeux sont tirés au sort parmi les 20 jeux les plus populaires de chaque année. Le tirage change à chaque tournoi.</p>
       </section>
 
       <section class="tournoi" aria-labelledby="gc-tournoi-liste">
@@ -357,7 +338,7 @@
            Les boutons sont créés par le JavaScript, d'après data/categories.json. Sans ce fichier, le bloc reste caché. -->
       <section class="tournoi tournoi--large" id="goat-categories" aria-labelledby="gc-tournoi-categories" hidden>
         <h2 class="tournoi__titre" id="gc-tournoi-categories">Les tournois par catégorie</h2>
-        <p class="tournoi__aide">RPG, FPS, plateforme, course… Choisis une catégorie, puis combien de jeux prennent le départ.</p>
+        <p class="tournoi__aide">RPG, FPS, plateforme, course… Choisis une catégorie, puis la taille du tournoi.</p>
         <div class="categories" id="goat-categories-choix" role="group" aria-labelledby="gc-tournoi-categories"></div>
         <!-- Affiché quand une catégorie est choisie : quelques-uns de ses jeux, et les tailles de tournoi qu'elle permet. -->
         <div class="categorie-choisie" id="goat-categorie-zone" hidden>
@@ -365,7 +346,7 @@
           <p class="categorie-choisie__titre"><strong id="goat-categorie-nom"></strong><span id="goat-categorie-detail"></span></p>
           <ul class="tournoi__jeux" id="goat-categorie-jeux"></ul>
           <div class="tailles" id="goat-categorie-tailles"></div>
-          <p class="tournoi__note">Le sort choisit parmi les jeux les mieux placés de cette catégorie, avec un peu plus de chances pour les plus connus. Jamais deux fois le même tournoi.</p>
+          <p class="tournoi__note">Les jeux sont tirés au sort parmi les mieux placés de la catégorie, avec un peu plus de chances pour les plus connus. Le tirage change à chaque tournoi.</p>
         </div>
       </section>
     </div>
@@ -430,7 +411,6 @@
   <section class="couronnement" id="duel-sacre" hidden>
     <div class="couronnement__texte">
       <p class="surtitre">
-        <span class="surtitre__trait" aria-hidden="true"></span>
         <span id="sacre-surtitre">Et ton GOAT est…</span>
       </p>
       <h1 class="couronnement__titre" id="sacre-titre" tabindex="-1" data-titre-ecran></h1>

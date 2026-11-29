@@ -99,15 +99,15 @@ export function creerListe(app) {
 
     goatAffiche = '';
     ecrire(surtitreDuGoat, 'Le tournoi de tes GOTY');
-    ecrire(titreDuGoat, 'Et ton GOAT\u00a0?');
+    ecrire(titreDuGoat, 'Ton jeu de tous les temps');
     if (enCours) {
       const etat = etatDuTournoi(enCours);
-      ecrire(aideDuGoat, `Ton tournoi t'attend\u00a0: ${etat.nomDuTour.toLowerCase()}, duel ${etat.duel} sur ${etat.duels}.`);
+      ecrire(aideDuGoat, `Tournoi en cours\u00a0: ${etat.nomDuTour.toLowerCase()}, duel ${etat.duel} sur ${etat.duels}.`);
       ecrire(texteDuBoutonGoat, 'Reprendre le tournoi');
     } else {
       // Un autre tournoi en cours (le grand, ou celui d'une catégorie) serait remplacé : on prévient.
       const autreTournoi = tournoiEnCours(app.goat) ? ' Le tournoi en cours sera remplacé.' : '';
-      ecrire(aideDuGoat, `Fais s'affronter tes ${fait} GOTY\u00a0: il n'en restera qu'un.${autreTournoi}`);
+      ecrire(aideDuGoat, `Fais s'affronter tes ${fait} GOTY dans un tournoi\u00a0: le vainqueur devient ton GOAT.${autreTournoi}`);
       ecrire(texteDuBoutonGoat, 'Élire mon GOAT');
     }
   }

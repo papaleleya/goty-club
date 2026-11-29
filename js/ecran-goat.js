@@ -37,8 +37,8 @@ const enMilliers = (nombre) => String(nombre).replace(/\B(?=(\d{3})+$)/g, '\u00a
 
 /** Ce que le grand tournoi dit sous ses tailles, selon la façon dont ses jeux sont choisis. */
 const NOTES_DES_TIRAGES = {
-  favoris: `Le sort choisit parmi les ${FAVORIS_PAR_ANNEE} jeux les plus populaires de chaque année. Jamais deux fois le même tournoi.`,
-  hasard: 'Le sort choisit parmi tous les jeux, autant dans chaque année, avec un peu plus de chances pour les plus connus.',
+  favoris: `Les jeux sont tirés au sort parmi les ${FAVORIS_PAR_ANNEE} jeux les plus populaires de chaque année. Le tirage change à chaque tournoi.`,
+  hasard: 'Les jeux sont tirés au sort parmi tous les nommés, autant dans chaque année, avec un peu plus de chances pour les plus connus.',
 };
 
 export function creerGoat(app) {
@@ -173,7 +173,7 @@ export function creerGoat(app) {
     afficherLesCategories();
     if (!categorieChoisie) return;
     const ouverte = categories.get(categorieChoisie);
-    annoncer(`${ouverte.nom}\u00a0: ${enMilliers(ouverte.nombre)} jeux. Choisis combien prennent le départ.`); // pour les lecteurs d'écran
+    annoncer(`${ouverte.nom}\u00a0: ${enMilliers(ouverte.nombre)} jeux. Choisis la taille du tournoi.`); // pour les lecteurs d'écran
     animer(zoneDeLaCategorie, [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], {
       duration: 260,
       easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
@@ -200,7 +200,7 @@ export function creerGoat(app) {
     if (!categorie || categorieAffichee === categorieChoisie) return;
     categorieAffichee = categorieChoisie;
     ecrire(nomDeLaCategorie, categorie.nom);
-    ecrire(detailDeLaCategorie, `\u00a0: ${enMilliers(categorie.nombre)} jeux. Choisis combien prennent le départ.`);
+    ecrire(detailDeLaCategorie, `\u00a0: ${enMilliers(categorie.nombre)} jeux. Choisis la taille du tournoi.`);
     jeuxDeLaCategorie.replaceChildren(
       ...premiersNommes(app.catalogue, APERCU, categorie.filtre).map((jeu) => vignetteDe(jeu, jeu.annee)),
     );
@@ -289,7 +289,7 @@ export function creerGoat(app) {
     ecrire(
       aideDeLaListe,
       assez
-        ? `Les ${gotys.length} jeux que tu as élus dans «\u00a0Ma liste\u00a0» s'affrontent entre eux. Il n'en restera qu'un\u00a0: le GOAT de ta liste.`
+        ? `Les ${gotys.length} jeux que tu as élus dans «\u00a0Ma liste\u00a0» s'affrontent. Le vainqueur devient le GOAT de ta liste.`
         : "Ce tournoi fait s'affronter les jeux de ta liste. Élis d'abord au moins deux GOTY dans «\u00a0Créer ma liste\u00a0».",
     );
     lancerLaListe.hidden = !assez;

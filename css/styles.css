@@ -520,12 +520,6 @@ button {
   text-transform: uppercase;
 }
 
-.surtitre__trait {
-  width: 32px;
-  height: 3px;
-  background: var(--bleu);
-}
-
 .hero__titre {
   margin: 0;
   font-family: var(--police-titre);
@@ -1926,8 +1920,7 @@ button {
 
 /* La catégorie ouverte : son nom, quelques-uns de ses jeux, ses tailles de tournoi. */
 .categorie-choisie {
-  padding-top: 20px;
-  border-top: 2px solid var(--bord);
+  padding-top: 4px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -3105,8 +3098,7 @@ button {
 /* Les faits : deux colonnes, sans traits. Les plateformes, souvent nombreuses, prennent toute la largeur. */
 .fiche__faits {
   margin: 0;
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 6px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 16px;
@@ -3569,60 +3561,6 @@ button {
   }
 }
 
-/* Le ruban qui défile entre le titre et le programme. Il contient deux fois la même suite de mots :
-   quand la première est sortie de l'écran, la seconde a pris sa place et on recommence. */
-.ruban {
-  overflow: hidden;
-  background: var(--creux);
-  color: var(--clair);
-}
-
-.ruban__piste {
-  display: flex;
-  width: max-content;
-  animation: ruban-defile 90s linear infinite;
-}
-
-.ruban__lot {
-  flex: none;
-  display: flex;
-}
-
-.ruban__mot {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  min-height: 48px;
-  padding-left: 22px;
-  font-family: var(--police-titre);
-  font-weight: 800;
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* Une petite étoile entre deux mots. */
-.ruban__mot::after {
-  content: '';
-  flex: none;
-  width: 12px;
-  height: 12px;
-  background: var(--orange);
-  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-}
-
-@keyframes ruban-defile {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
 /* Les cases du programme arrivent en vague. Le rang de chaque case (--i) est posé par le JavaScript. */
 .case-annee {
   animation: monte 0.4s var(--glisse) backwards;
@@ -3943,13 +3881,6 @@ button {
 .case-annee.est-faite {
   background: var(--degrade-orange);
   border-color: transparent;
-}
-
-/* Le ruban : une bande de nuit entre deux fils de lumière, avec un peu d'air avant le programme. */
-.ruban {
-  border-top: 1px solid var(--bord);
-  border-bottom: 1px solid var(--bord);
-  margin-bottom: 40px;
 }
 
 /* --- Les boutons, partout --- */
@@ -4340,11 +4271,6 @@ button {
     letter-spacing: 0.12em;
   }
 
-  .surtitre__trait {
-    flex: none;
-    width: 24px;
-  }
-
   .hero__titre {
     font-size: clamp(32px, 10.4vw, 48px);
   }
@@ -4404,10 +4330,6 @@ button {
   .decor--elue .decor__titre {
     font-size: 20px;
     line-height: 24px;
-  }
-
-  .ruban {
-    margin-bottom: 24px;
   }
 
   .programme__contenu {
