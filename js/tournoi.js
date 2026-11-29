@@ -40,6 +40,12 @@ export const TAILLES_PAR_CATEGORIE = [16, 32, 64, 128, 256];
  */
 export const FAVORIS_PAR_ANNEE = 20;
 
+/**
+ * Les catégories qui ne jouent pas le grand tournoi : les jeux mobiles. Ils ont leurs propres tournois
+ * (« Jeux mobiles », « Gacha ») ; le grand tournoi, lui, élit le jeu de tous les temps sans eux.
+ */
+export const HORS_DU_GRAND_TOURNOI = ['mobile'];
+
 const estUneCategorie = (id) => CATEGORIES.some((categorie) => categorie.id === id);
 
 /** Les deux sortes de tournoi. */
@@ -67,6 +73,17 @@ export function dansLaCategorie(categories, categorie) {
   return (jeu) => {
     const lesSiennes = categories ? categories[jeu.id] : null;
     return Array.isArray(lesSiennes) && lesSiennes.includes(categorie);
+  };
+}
+
+/**
+ * Le filtre du grand tournoi : garde un jeu s'il n'est dans aucune des catégories écartées (HORS_DU_GRAND_TOURNOI).
+ * « categories » est le contenu de data/categories.json. Sans lui, on ne sait rien des jeux : tous sont gardés.
+ */
+export function admisAuGrandTournoi(categories) {
+  return (jeu) => {
+    const lesSiennes = categories ? categories[jeu.id] : null;
+    return !Array.isArray(lesSiennes) || !lesSiennes.some((categorie) => HORS_DU_GRAND_TOURNOI.includes(categorie));
   };
 }
 
@@ -144,11 +161,13 @@ export function premiersNommes(nommes, nombre, garder = null) {
  * Les participants d'un grand tournoi : le sort choisit autant de jeux dans chaque année. Avec 32 années, un
  * tournoi de 64 jeux prend deux jeux par année. Quand le compte ne tombe pas juste, le sort désigne les années
  * qui en donnent un de plus. Puis le sort décide de l'ordre, donc des affiches.
+ * « garder » écarte des jeux avant le tirage (les jeux mobiles, voir admisAuGrandTournoi) : ils ne comptent
+ * alors ni parmi les jeux qui peuvent sortir, ni dans la profondeur.
  * « profondeur » dit jusqu'où le sort peut aller dans chaque année : sans elle, n'importe quel nommé peut sortir
  * (le tirage « Au hasard ») ; avec FAVORIS_PAR_ANNEE, seulement les vingt premiers nommés (« Les favoris »).
  * Dans les deux cas, deux tournois de suite ne réunissent pas les mêmes jeux.
  */
-export function participantsAuHasard(nommes, taille, hasard = Math.random, profondeur = Infinity) {
+export function participantsAuHasard(nommes, taille, hasard = Math.random, profondeur = Infinity, garder = null) {
   const annees = anneesDe(nommes);
   if (annees.length === 0 || taille <= 0) return [];
   const parAnnee = Math.floor(taille / annees.length);
@@ -158,11 +177,12 @@ export function participantsAuHasard(nommes, taille, hasard = Math.random, profo
   const fonds = []; // des jeux trop loin dans leur année pour sortir
   for (const annee of annees) {
     const participant = (jeu) => ({ id: jeu.id, annee, title: jeu.title, studio: jeu.studio || '' });
-    const jeux = melanger(nommes[annee].slice(0, profondeur), hasard).map(participant);
+    const admis = garder ? nommes[annee].filter(garder) : nommes[annee];
+    const jeux = melanger(admis.slice(0, profondeur), hasard).map(participant);
     const part = parAnnee + (unDePlus.has(annee) ? 1 : 0);
     retenus.push(...jeux.slice(0, part));
     restes.push(...jeux.slice(part));
-    fonds.push(...nommes[annee].slice(profondeur).map(participant));
+    fonds.push(...admis.slice(profondeur).map(participant));
   }
   // Une année trop courte pour donner sa part : on complète avec ce qui reste des autres années, les mieux placés d'abord.
   if (retenus.length < taille) retenus.push(...melanger(restes, hasard).slice(0, taille - retenus.length));
@@ -318,12 +338,15 @@ export function etatDuTournoi(tournoi) {
 }
 
 /**
- * Le tableau complet du tournoi, prêt à être dessiné comme un organigramme : une colonne par tour,
+ * Le tableau du tournoi, prêt à être dessiné comme un organigramme : une colonne par tour,
  * et pour chaque duel sa place dans la hauteur du tableau.
+ * « toursMax » ne garde que les derniers tours, en comptant depuis la finale (4 : des huitièmes à la finale).
+ * Le premier tour gardé reprend alors toute la hauteur, une rangée par duel. Sans lui : le tournoi entier.
  *
- * Renvoie { rangees, tours, vainqueur } :
+ * Renvoie { rangees, coupes, tours, vainqueur } :
  * - rangees   : la hauteur du tableau, en rangées (une rangée = la place qu'il faut à un duel du premier tour) ;
- * - tours     : [{ nom, duels }], du premier tour à la finale ;
+ * - coupes    : le nombre de tours laissés de côté au début (0 pour le tournoi entier) ;
+ * - tours     : [{ nom, duels }], du premier tour gardé à la finale ;
  * - un duel   : { gauche, droite, choix, rangee, hauteur, liens }
  *     gauche, droite  = les deux jeux (null tant qu'on ne les connaît pas : le tournoi n'est pas fini) ;
  *     choix           = 'g' ou 'd' (le jeu gardé), ou null si le duel n'est pas encore joué ;
@@ -337,10 +360,10 @@ export function etatDuTournoi(tournoi) {
  *
  * Les duels sont dans le même ordre que celui où on les joue (voir etatDuTournoi).
  */
-export function tableauDuTournoi(tournoi) {
+export function tableauDuTournoi(tournoi, toursMax = Infinity) {
   const { participants, choix } = tournoi;
   const nombre = participants.length;
-  if (nombre < MINIMUM) return { rangees: 0, tours: [], vainqueur: null };
+  if (nombre < MINIMUM) return { rangees: 0, coupes: 0, tours: [], vainqueur: null };
 
   let tableau = 1;
   while (tableau * 2 <= nombre) tableau *= 2;
@@ -405,19 +428,149 @@ export function tableauDuTournoi(tournoi) {
     });
   }
 
+  // 3. Si on ne garde que les derniers tours, le premier tour gardé reprend toute la hauteur : une rangée
+  //    par duel, sans traits à gauche (ce qui l'alimentait n'est plus là), et les suivants se posent dessus.
+  const gardes = Math.max(1, Math.min(rondes.length, toursMax));
+  const coupes = rondes.length - gardes;
+  if (coupes > 0) {
+    places[coupes] = rondes[coupes].duels.map((_, rang) => ({ rangee: rang, hauteur: 1, liens: [] }));
+    rangees = places[coupes].length;
+    for (let ronde = coupes + 1; ronde < rondes.length; ronde += 1) {
+      places[ronde] = rondes[ronde].duels.map((_, rang) => {
+        const haut = places[ronde - 1][2 * rang];
+        const bas = places[ronde - 1][2 * rang + 1];
+        const hauteur = haut.hauteur + bas.hauteur;
+        const milieu = (place) => (place.rangee + place.hauteur / 2 - haut.rangee) / hauteur;
+        return { rangee: haut.rangee, hauteur, liens: [milieu(haut), milieu(bas)] };
+      });
+    }
+  }
+
   const jeu = (rang) => (rang === null || rang === undefined ? null : participants[rang]);
   return {
     rangees,
-    tours: rondes.map((ronde, r) => ({
+    coupes,
+    tours: rondes.slice(coupes).map((ronde, r) => ({
       nom: nomDuTour(ronde.joueurs, ronde.preliminaire),
       duels: ronde.duels.map((duel, rang) => ({
         gauche: jeu(duel.gauche),
         droite: jeu(duel.droite),
         choix: duel.choix,
-        ...places[r][rang],
+        ...places[coupes + r][rang],
       })),
     })),
     vainqueur: jeu(enLice[0]),
+  };
+}
+
+/**
+ * Le parcours du vainqueur : les jeux qu'il a battus, du premier tour à la finale.
+ * Une étape par duel gagné, { tour: 'Quarts de finale', battu: le jeu éliminé }. Un jeu passé d'office
+ * au tour préliminaire n'a pas d'étape pour ce tour. Vide tant que le tournoi n'est pas terminé.
+ */
+export function parcoursDuVainqueur(tournoi) {
+  const dessin = tableauDuTournoi(tournoi);
+  const vainqueur = dessin.vainqueur;
+  if (!vainqueur) return [];
+  const etapes = [];
+  for (const tour of dessin.tours) {
+    for (const duel of tour.duels) {
+      const gagnant = duel.choix === 'g' ? duel.gauche : duel.choix === 'd' ? duel.droite : null;
+      if (gagnant && gagnant.id === vainqueur.id) {
+        etapes.push({ tour: tour.nom, battu: duel.choix === 'g' ? duel.droite : duel.gauche });
+      }
+    }
+  }
+  return etapes;
+}
+
+/** Le nom d'un tournoi tel que la personne le dit quand elle le partage : « Le tournoi de mes GOTY ». */
+export function nomDuTournoiPartage(tournoi) {
+  if (tournoi.source === 'liste') return 'Le tournoi de mes GOTY';
+  return tournoi.categorie ? `Catégorie ${nomDeCategorie(tournoi.categorie)}` : 'Le grand tournoi';
+}
+
+/**
+ * Le récap d'un tournoi terminé, en texte, pour le coller où on veut :
+ *   Mon GOAT : BioShock (2007)
+ *   Le grand tournoi : 32 jeux, 31 duels.
+ *   Son parcours :
+ *   Seizièmes de finale : Crysis
+ *   Finale : Portal
+ * Vide tant que le tournoi n'est pas terminé.
+ */
+export function texteDuTournoi(tournoi) {
+  const etat = etatDuTournoi(tournoi);
+  if (!etat.termine || !etat.vainqueur) return '';
+  const nombre = tournoi.participants.length;
+  const auSort = tournoi.source !== 'liste' && tournoi.auHasard ? ' tirés au sort' : '';
+  const lignes = [
+    `Mon GOAT : ${etat.vainqueur.title} (${etat.vainqueur.annee})`,
+    `${nomDuTournoiPartage(tournoi)} : ${nombre} jeux${auSort}, ${etat.total} duel${etat.total > 1 ? 's' : ''}.`,
+    'Son parcours :',
+  ];
+  for (const etape of parcoursDuVainqueur(tournoi)) lignes.push(`${etape.tour} : ${etape.battu.title}`);
+  return lignes.join('\n');
+}
+
+/**
+ * Le tableau du tournoi coupé en deux moitiés, pour le dessiner « en face à face » comme une affiche :
+ * à gauche les duels qui mènent au premier finaliste, à droite ceux qui mènent au second, la finale au milieu.
+ * « toursMax » limite le nombre de tours gardés, en comptant depuis la finale (5 : des seizièmes à la finale) ;
+ * « coupes » dit combien de tours ont été laissés de côté, et « montres » combien de jeux on voit.
+ *
+ * Chaque moitié : { rangees, tours: [{ nom, duels }] }, du tour le plus ancien au plus récent. Les deux
+ * moitiés ont le même nombre de tours (un tour peut n'avoir aucun duel d'un côté). Un duel :
+ * { gauche, droite, choix, milieu, liens, duVainqueur }. « milieu » est la hauteur du centre du duel, en rangées
+ * depuis le haut de sa moitié (une rangée : la place d'un duel du premier tour gardé) ; « liens », les hauteurs
+ * où arrivent les traits des duels qui l'alimentent ; « duVainqueur », vrai si le futur vainqueur y joue.
+ * Renvoie null tant que le tournoi n'est pas terminé.
+ */
+export function arbreDuTournoi(tournoi, toursMax = Infinity) {
+  const dessin = tableauDuTournoi(tournoi, toursMax);
+  const vainqueur = dessin.vainqueur;
+  if (!vainqueur || dessin.tours.length === 0) return null;
+
+  const { tours, coupes } = dessin;
+  const derniere = tours[tours.length - 1].duels[0];
+  const joue = (duel) => [duel.gauche, duel.droite].some((jeu) => jeu && jeu.id === vainqueur.id);
+
+  const moities = [0, 1].map((cote) => {
+    // Les duels de ce côté : ceux dont le vainqueur finit par arriver dans cette moitié de la finale.
+    const duCote = tours.slice(0, -1).map((tour, rang) => {
+      const pas = tours.length - 2 - rang; // le nombre de tours entre celui-ci et les demi-finales
+      return tour.duels.filter((_, indice) => indice >> pas === cote);
+    });
+    const tous = duCote.flat();
+    const haut = tous.length > 0 ? Math.min(...tous.map((duel) => duel.rangee)) : 0;
+    const bas = tous.length > 0 ? Math.max(...tous.map((duel) => duel.rangee + duel.hauteur)) : 0;
+    return {
+      rangees: bas - haut,
+      tours: duCote.map((duels, rang) => ({
+        nom: tours[rang].nom,
+        duels: duels.map((duel) => ({
+          gauche: duel.gauche,
+          droite: duel.droite,
+          choix: duel.choix,
+          milieu: duel.rangee + duel.hauteur / 2 - haut,
+          liens: duel.liens.map((part) => duel.rangee + part * duel.hauteur - haut),
+          duVainqueur: joue(duel),
+        })),
+      })),
+    };
+  });
+
+  let montres = tournoi.participants.length;
+  if (tours.length === 1) montres = 2;
+  else if (coupes > 0) montres = 2 * tours[0].duels.length;
+
+  return {
+    nombre: tournoi.participants.length,
+    montres,
+    coupes,
+    vainqueur,
+    finale: { nom: tours[tours.length - 1].nom, gauche: derniere.gauche, droite: derniere.droite, choix: derniere.choix },
+    moities,
   };
 }
 

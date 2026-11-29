@@ -4,6 +4,7 @@
 // Les catégories d'un jeu sont déduites des étiquettes qu'IGDB lui donne (ses « genres », ses « thèmes »,
 // ses « points de vue »). Un jeu peut en avoir plusieurs, ou aucune. Le résultat est écrit une fois pour
 // toutes dans data/categories.json par « npm run categories » : le site ne fait que le lire.
+// Une seule catégorie ne se déduit pas : « Gacha » est une liste de jeux dressée à la main (voir GACHAS).
 
 /** Les catégories proposées, dans l'ordre où le site les affiche. */
 export const CATEGORIES = [
@@ -22,12 +23,13 @@ export const CATEGORIES = [
   { id: 'inde', nom: 'Indé' },
   { id: 'musique', nom: 'Musique et rythme' },
   { id: 'mobile', nom: 'Jeux mobiles' },
+  { id: 'gacha', nom: 'Gacha' },
   { id: 'anime', nom: 'Anime et manga' },
 ];
 
 const IDS = CATEGORIES.map((categorie) => categorie.id);
 
-/** Les catégories qui disent quel genre de jeu c'est. Les trois autres (horreur, monde ouvert, indé) disent autre chose : une ambiance, une forme, une origine. */
+/** Les catégories qui disent quel genre de jeu c'est. Les autres (horreur, monde ouvert, indé, jeux mobiles, gacha, anime et manga) disent autre chose : une ambiance, une forme, une origine. */
 const GENRES = ['rpg', 'fps', 'action-aventure', 'plateforme', 'combat', 'course', 'sport', 'strategie', 'simulation', 'reflexion', 'musique'];
 
 /**
@@ -145,6 +147,62 @@ export const LICENCES = [
   'dragon quest: the adventure of dai',
 ];
 
+/**
+ * Les jeux gacha : ceux où l'on obtient ses personnages, ses cartes ou ses objets en les tirant au sort
+ * (les « tirages », payants ou gagnés en jouant), et qui sont construits autour de ça. Genshin Impact,
+ * Dragon Ball Z: Dokkan Battle, Fate/Grand Order… mais aussi Clash Royale (ses coffres) et Pokémon Trading
+ * Card Game Pocket (ses boosters).
+ * IGDB n'a pas d'étiquette fiable pour ça : son mot-clé « gacha » oublie Clash Royale ou Dokkan Battle, et se
+ * trompe sur d'autres (le Fire Emblem de 2003). La liste est donc dressée à la main : chaque jeu y est noté par
+ * le nom de sa fiche IGDB (la fin de l'adresse de sa page sur igdb.com), que l'outil « npm run categories »
+ * garde dans les étiquettes du jeu. Pour ajouter un jeu gacha : ajouter le nom de sa fiche ici, puis relancer l'outil.
+ * N'y sont pas : les jeux de cartes nés sur ordinateur ou sur console (Hearthstone, Yu-Gi-Oh! Master Duel), ni
+ * les jeux où le tirage au sort n'est qu'un à-côté (les coffres d'un jeu de tir, les biscuits d'Animal Crossing:
+ * Pocket Camp).
+ */
+export const GACHAS = [
+  'action-taimanin--1', 'aether-gazer', 'afk-arena', 'afk-journey',
+  'alchemy-stars', 'another-eden', 'arknights', 'arknights-endfield',
+  'azur-lane', 'bang-dream-girls-band-party', 'bleach-brave-souls', 'bleach-soul-resonance',
+  'blue-archive', 'blue-lock-project-world-champion', 'brave-frontier', 'brawl-stars',
+  'brown-dust-ii', 'captain-tsubasa-ace', 'captain-tsubasa-dream-team', 'chain-chronicle',
+  'chaos-zero-nightmare--1', 'clash-royale', 'cookie-run-kingdom', 'cookie-run-ovenbreak',
+  'counterside', 'd4dj-groovy-mix', 'destiny-child', 'devil-may-cry-peak-of-combat',
+  'digimon-rearise', 'dislyte', 'disney-mirrorverse', 'disney-twisted-wonderland',
+  'dissidia-final-fantasy-opera-omnia', 'dragalia-lost', 'dragon-ball-legends', 'dragon-ball-z-dokkan-battle',
+  'dragon-quest-tact', 'dragon-quest-walk', 'dragonheir-silent-gods', 'ensemble-stars-music',
+  'epic-seven', 'etheria-restart', 'eversoul', 'fate-slash-grand-order',
+  'final-fantasy-brave-exvius', 'final-fantasy-record-keeper', 'final-fantasy-vii-ever-crisis', 'fire-emblem-heroes',
+  'fist-of-the-north-star-legends-revive', 'fullmetal-alchemist-mobile', 'gakuen-idolmaster', 'genshin-impact',
+  'girls-frontline', 'girls-frontline-2-exilium', 'goddess-of-victory-nikke--1', 'granblue-fantasy',
+  'grand-summoners', 'guardian-tales', 'guns-girlz', 'hatsune-miku-colorful-stage',
+  'heaven-burns-red', 'heroes-of-dragon-age', 'honkai-impact-3rd', 'honkai-star-rail',
+  'idoly-pride', 'infinity-nikki', 'jujutsu-kaisen-phantom-parade', 'kantai-collection',
+  'kingdom-hearts-union-x-cross', 'kings-raid', 'konosuba-fantastic-days', 'langrisser-mobile',
+  'last-cloudia', 'limbus-company', 'love-and-deepspace', 'love-live-school-idol-festival',
+  'love-nikki-dress-up-queen', 'madoka-magica-magia-exedra', 'mahjong-soul', 'mario-kart-tour',
+  'marvel-contest-of-champions', 'marvel-future-fight', 'marvel-puzzle-quest', 'marvel-strike-force',
+  'mega-man-x-dive', 'mementomori', 'mobile-legends-adventure', 'mobius-final-fantasy',
+  'monster-strike', 'my-hero-academia-the-strongest-hero', 'my-hero-academia-ultra-impact', 'naruto-shippuden-ultimate-ninja-blazing',
+  'naruto-x-boruto-ninja-voltage', 'ni-no-kuni-cross-worlds', 'nier-re-in-carnation', 'nte-neverness-to-everness',
+  'obey-me-one-master-to-rule-them-all', 'octopath-traveler-champions-of-the-continent', 'one-piece-bounty-rush', 'one-piece-thousand-storm',
+  'one-piece-treasure-cruise', 'one-punch-man-world', 'onmyoji', 'path-to-nowhere',
+  'persona5-the-phantom-x--1', 'pokemon-duel', 'pokemon-masters-ex', 'pokemon-trading-card-game-pocket',
+  'princess-connect-re-dive', 'puella-magi-madoka-magica-side-story-magia-record', 'punishing-gray-raven', 'puzzle-and-dragons',
+  'rage-of-bahamut', 'raid-shadow-legends', 'reverse-1999', 'romancing-saga-re-universe',
+  'saint-seiya-awakening', 'sd-gundam-g-generation-eternal', 'sdorica', 'seven-knights',
+  'shadowverse', 'shin-megami-tensei-liberation-dx2', 'shining-nikki', 'sinoalice',
+  'snowbreak-containment-zone', 'solo-leveling-arise', 'star-ocean-anamnesis', 'star-wars-galaxy-of-heroes',
+  'stella-sora', 'street-fighter-duel', 'summoners-war-chronicles', 'summoners-war-sky-arena--1',
+  'sword-art-online-integral-factor', 'sword-art-online-memory-defrag', 'sword-of-convallaria-for-this-world-of-peace', 'tales-of-crestoria',
+  'tales-of-the-rays', 'tears-of-themis', 'terra-battle', 'the-battle-cats',
+  'the-idolmaster-cinderella-girls-starlight-stage', 'the-king-of-fighters-allstar', 'the-seven-deadly-sins-grand-cross', 'the-seven-deadly-sins-origin',
+  'touken-ranbu', 'tower-of-fantasy', 'tower-of-saviors', 'tribe-nine',
+  'umamusume-pretty-derby', 'war-of-the-visions-final-fantasy-brave-exvius', 'white-cat-project', 'wizardry-variants-daphne',
+  'world-flipper', 'wuthering-waves', 'yo-kai-watch-wibble-wobble', 'yu-gi-oh-cross-duel',
+  'yu-gi-oh-duel-links', 'zenless-zone-zero',
+];
+
 /** Vrai si l'une de ces séries est une licence : « Jump Super Stars » oui, « Jumper » non. */
 function estUneLicence(series) {
   return series.some((serie) => {
@@ -165,9 +223,9 @@ export function nomDeCategorie(id) {
 
 /**
  * Les catégories d'un jeu d'après ses étiquettes IGDB : { genres, themes, vues }, trois listes de noms en anglais
- * tels qu'IGDB les écrit (« Role-playing (RPG) », « Open world », « First person »…), et pour les deux catégories
- * qui ne sont pas des genres : { series } (les séries et licences du jeu), { plateformes } (toutes ses plateformes)
- * et { premieres } (celles de sa toute première sortie).
+ * tels qu'IGDB les écrit (« Role-playing (RPG) », « Open world », « First person »…), et pour les trois catégories
+ * qui ne sont pas des genres : { series } (les séries et licences du jeu), { plateformes } (toutes ses plateformes),
+ * { premieres } (celles de sa toute première sortie) et { fiche } (le nom de sa fiche IGDB, pour la liste des gachas).
  *
  * Les étiquettes d'IGDB sont généreuses : Grand Theft Auto y est aussi un jeu de course, Half-Life 2 un jeu
  * d'horreur, Zelda un casse-tête. Chaque règle écarte donc les mélanges qui n'ont pas de sens pour un tournoi.
@@ -247,6 +305,8 @@ export function categoriesDe(etiquettes) {
     // Impact, sont ajoutés à la main dans data/categories-corrections.json. Quand on ne connaît pas la date des
     // sorties, on regarde toutes les plateformes du jeu.
     mobile: (premieres.length > 0 ? premieres : plateformes).some(surTelephone) && !(premieres.length > 0 ? premieres : plateformes).some((nom) => CONSOLE.test(nom)),
+    // Gacha : les jeux de la liste dressée à la main (voir GACHAS).
+    gacha: typeof etiquettes.fiche === 'string' && GACHAS.includes(etiquettes.fiche),
     // Anime et manga : les jeux tirés d'une licence (Dragon Ball, Naruto, One Piece…).
     anime: estUneLicence(etiquettes.series || []),
   };

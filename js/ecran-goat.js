@@ -8,6 +8,7 @@ import { CATEGORIES } from './categories.js';
 import {
   FAVORIS_PAR_ANNEE,
   MINIMUM,
+  admisAuGrandTournoi,
   creerTournoi,
   dansLaCategorie,
   etatDuTournoi,
@@ -87,10 +88,11 @@ export function creerGoat(app) {
   for (const taille of taillesPossibles(app.nommes)) tailles.append(boutonDeTaille(taille));
 
   // Les jeux du grand tournoi : « Les favoris » (le sort parmi les vingt premiers nommés de chaque année) ou
-  // « Au hasard » (le sort parmi tous les jeux du site). Dans les deux cas, chaque tournoi réunit d'autres jeux.
-  // Le choix tient tant que la page reste ouverte.
+  // « Au hasard » (le sort parmi tous les nommés). Dans les deux cas, chaque tournoi réunit d'autres jeux, et
+  // les jeux mobiles n'en sont pas : ils ont leurs propres tournois. Le choix tient tant que la page reste ouverte.
   let tirageChoisi = 'favoris';
-  document.getElementById('goat-tirage-hasard').textContent = `Parmi les ${enMilliers(nombreDeNommes(app.nommes))} jeux`;
+  const admis = admisAuGrandTournoi(app.categories);
+  document.getElementById('goat-tirage-hasard').textContent = `Parmi les ${enMilliers(nombreDeNommes(app.nommes, admis))} jeux`;
   function afficherLeTirage() {
     for (const bouton of tirages.querySelectorAll('[data-tirage]')) {
       attribut(bouton, 'aria-pressed', bouton.dataset.tirage === tirageChoisi ? 'true' : 'false');
@@ -147,7 +149,7 @@ export function creerGoat(app) {
     const taille = Number(bouton.dataset.taille);
     const auHasard = tirageChoisi === 'hasard';
     const profondeur = auHasard ? Infinity : FAVORIS_PAR_ANNEE;
-    const participants = participantsAuHasard(app.nommes, taille, Math.random, profondeur);
+    const participants = participantsAuHasard(app.nommes, taille, Math.random, profondeur, admis);
     demarrer(creerTournoi('nommes', participants, null, auHasard));
   });
   lancerLaListe.addEventListener('click', () => {

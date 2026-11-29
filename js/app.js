@@ -9,6 +9,7 @@ import { creerListe } from './ecran-liste.js';
 import { creerGoat } from './ecran-goat.js';
 import { creerDuel } from './ecran-duel.js';
 import { creerFete } from './fete.js';
+import { creerPartage } from './partage.js';
 import { creerSons } from './sons.js';
 import { goatVide } from './tournoi.js';
 import { animer } from './dom.js';
@@ -28,7 +29,7 @@ const TITRES_DE_PAGE = {
   accueil: 'GOTY Club · Accueil',
   creation: 'GOTY Club · Créer ma liste',
   liste: 'GOTY Club · Ma liste',
-  goat: 'GOTY Club · GOAT',
+  goat: 'GOTY Club · Tournoi du GOAT',
   duel: 'GOTY Club · Tournoi du GOAT',
 };
 
@@ -46,6 +47,7 @@ const app = {
   annee: null, // l'année affichée par l'écran de création
   fete: creerFete(document.getElementById('fete')), // les confettis
   sons: creerSons(stockageDuNavigateur()), // les petits sons
+  partage: null, // la fenêtre de partage (voir js/partage.js), créée au démarrage
   aller,
   changerListe,
   relireLaListe,
@@ -125,6 +127,7 @@ function appliquerLAdresse() {
 
   if (sauvegardeEnPanne) enregistrer(); // nouvel essai : le navigateur accepte peut-être de nouveau
   for (const ecran of Object.values(ecrans)) ecran.reinitialiser();
+  if (app.partage) app.partage.fermer(); // on change d'écran : la fenêtre de partage ne suit pas
   afficher();
   window.scrollTo(0, 0);
   if (ecrans[app.ecran].cadrer) ecrans[app.ecran].cadrer(); // l'écran peut descendre jusqu'à ce qui compte
@@ -138,7 +141,7 @@ function afficher() {
   for (const [nom, zone] of Object.entries(zones)) {
     zone.hidden = nom !== app.ecran;
   }
-  // Dans le menu, le tournoi fait partie de « GOAT ».
+  // Dans le menu, le tournoi fait partie de « Tournoi du GOAT ».
   const rubrique = app.ecran === 'duel' ? 'goat' : app.ecran;
   for (const lien of liensDeNavigation) {
     if (lien.dataset.ecran === rubrique) lien.setAttribute('aria-current', 'page');
@@ -355,6 +358,7 @@ async function demarrer() {
     signalerLaSauvegarde(false);
   }
 
+  app.partage = creerPartage(app);
   ecrans = {
     accueil: creerAccueil(app),
     creation: creerCreation(app),

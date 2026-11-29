@@ -3,12 +3,29 @@
 // Chaque choix est enregistré tout de suite : on peut quitter le tournoi et le reprendre plus tard.
 
 import { nomDeCategorie } from './categories.js';
-import { editionsDe, etatDuTournoi, jouer, nomDeLEdition, nomDuTournoi, revenir, tableauDuTournoi } from './tournoi.js';
-import { animer, copierGabarit, creer, ecrire, poserJaquette, prechargerJaquette, reglerJauge } from './dom.js';
+import {
+  arbreDuTournoi,
+  editionsDe,
+  etatDuTournoi,
+  jouer,
+  nomDeLEdition,
+  nomDuTournoi,
+  parcoursDuVainqueur,
+  revenir,
+  tableauDuTournoi,
+  texteDuTournoi,
+} from './tournoi.js';
+import { ADRESSE_DU_SITE, TOURS_DE_L_AFFICHE, dessinerLAfficheDuTournoi } from './affiche.js';
+import { animer, attribut, copierGabarit, creer, ecrire, poserJaquette, prechargerJaquette, reglerJauge } from './dom.js';
 
 /** La largeur d'une jaquette à l'écran, dite au navigateur pour qu'il charge la bonne taille d'image. */
 const LARGEUR_DES_JAQUETTES = '(max-width: 700px) 46vw, 315px';
 const LARGEUR_DU_SACRE = '(max-width: 600px) 200px, (max-width: 700px) 80vw, 292px';
+const LARGEUR_DES_ETAPES = '54px';
+const LARGEUR_DU_TABLEAU = '30px';
+
+/** Un tour qui a plus de duels que ça n'est pas affiché d'emblée dans le tableau : il attend le bouton. */
+const DUELS_MONTRES_PAR_TOUR = 8;
 
 /** Le temps laissé pour voir le jeu qualifié avant le duel suivant, en millisecondes. Plus long après la finale. */
 const DELAI_APRES_UN_CHOIX = 520;
@@ -39,9 +56,14 @@ export function creerDuel(app) {
   const parmiDuSacre = document.getElementById('sacre-parmi');
   const podiumDuSacre = document.getElementById('sacre-podium');
   const rejouer = document.getElementById('sacre-rejouer');
+  const partagerLeGoat = document.getElementById('sacre-partager');
+  const parcours = document.getElementById('duel-parcours');
+  const aideDuParcours = document.getElementById('parcours-aide');
+  const etapesDuParcours = document.getElementById('parcours-etapes');
   const tableau = document.getElementById('duel-tableau');
   const aideDuTableau = document.getElementById('tableau-aide');
   const colonnesDuTableau = document.getElementById('tableau-colonnes');
+  const plusDuTableau = document.getElementById('tableau-plus');
   const voirLaListe = document.getElementById('sacre-liste');
   const barre = document.getElementById('duel-barre');
   const compte = document.getElementById('duel-statut-compte');
@@ -56,6 +78,7 @@ export function creerDuel(app) {
   let duelAffiche = ''; // ce que montrent les deux cartes, pour ne les refaire que si le duel change
   let tourAffiche = 0;
   let sacreAffiche = '';
+  let tableauEntier = false; // un grand tournoi ne montre d'abord que ses derniers tours
 
   // ---------- Affichage ----------
 
@@ -65,6 +88,7 @@ export function creerDuel(app) {
     const etat = etatDuTournoi(tournoi);
     arene.hidden = etat.termine;
     sacre.hidden = !etat.termine;
+    parcours.hidden = !etat.termine;
     tableau.hidden = !etat.termine;
     if (etat.termine) afficherLeSacre(tournoi, etat);
     else afficherLeDuel(tournoi, etat);
@@ -142,6 +166,8 @@ export function creerDuel(app) {
       const jaquette = copierGabarit('gabarit-jaquette');
       poserJaquette(jaquette, app.jaquettes, jeu.id, LARGEUR_DU_SACRE);
       placeDuSacre.replaceChildren(jaquette);
+      tableauEntier = false;
+      dessinerLeParcours(tournoi);
       dessinerLeTableau(tournoi, etat);
     }
 
@@ -155,32 +181,60 @@ export function creerDuel(app) {
     }
   }
 
+  /** Le parcours du GOAT, sous le sacre : les jeux qu'il a battus, du premier tour à la finale. */
+  function dessinerLeParcours(tournoi) {
+    const etapes = parcoursDuVainqueur(tournoi);
+    ecrire(
+      aideDuParcours,
+      etapes.length > 1 ? `Les ${etapes.length} jeux qu'il a battus pour le titre, tour après tour.` : "Le jeu qu'il a battu pour le titre.",
+    );
+    etapesDuParcours.replaceChildren(
+      ...etapes.map((etape, rang) => {
+        const ligne = copierGabarit('gabarit-etape');
+        ligne.style.setProperty('--i', rang); // les étapes arrivent l'une après l'autre (voir css/styles.css)
+        ligne.querySelector('.etape__tour').textContent = etape.tour;
+        ligne.querySelector('.etape__titre').textContent = etape.battu.title;
+        ligne.querySelector('.etape__annee').textContent = etape.battu.annee;
+        poserJaquette(ligne.querySelector('.jaquette'), app.jaquettes, etape.battu.id, LARGEUR_DES_ETAPES);
+        return ligne;
+      }),
+    );
+  }
+
   /**
-   * Le tableau du tournoi, sous le sacre : l'organigramme de tous les duels. Une colonne par tour, de gauche
-   * à droite, chaque duel relié à celui où son vainqueur est allé, et le GOAT tout au bout.
+   * Le tableau du tournoi, sous le parcours : les duels, tour par tour. Sur un grand écran, c'est un organigramme
+   * (une colonne par tour, chaque duel relié à celui où son vainqueur est allé, le GOAT tout au bout) ; sur un écran
+   * plus étroit, les tours se suivent de haut en bas, la finale d'abord : c'est la feuille de style qui choisit.
+   * Un grand tournoi ne montre d'abord que ses derniers tours ; le bouton affiche les autres.
    * Les places et les traits sont calculés par tableauDuTournoi (js/tournoi.js) ; ici, on ne fait que dessiner.
    */
   function dessinerLeTableau(tournoi, etat) {
-    const dessin = tableauDuTournoi(tournoi);
-    const rangees = `repeat(${dessin.rangees}, var(--rangee))`;
+    const entier = tableauDuTournoi(tournoi);
+    // Les tours qui attendent le bouton : tous ceux du début, jusqu'au dernier qui a trop de duels.
+    let aReplier = 0;
+    entier.tours.forEach((tourDessine, rang) => {
+      if (tourDessine.duels.length > DUELS_MONTRES_PAR_TOUR) aReplier = rang + 1;
+    });
+    const dessin = aReplier > 0 && !tableauEntier ? tableauDuTournoi(tournoi, entier.tours.length - aReplier) : entier;
 
     const colonnes = dessin.tours.map((tourDessine, rang) => {
       const colonne = creer('div', 'tableau__tour');
       colonne.style.setProperty('--i', rang);
       const liste = creer('ol', 'tableau__duels');
-      liste.style.gridTemplateRows = rangees;
+      liste.style.setProperty('--rangees', dessin.rangees);
       for (const duel of tourDessine.duels) liste.append(caseDuTableau(duel));
       colonne.append(creer('h3', 'tableau__nom', tourDessine.nom), liste);
       return colonne;
     });
 
-    // La dernière colonne : le GOAT, relié à la finale.
-    const colonneDuGoat = creer('div', 'tableau__tour');
+    // La dernière colonne : le GOAT, relié à la finale. Elle ne sert qu'à l'organigramme.
+    const colonneDuGoat = creer('div', 'tableau__tour tableau__tour--goat');
     colonneDuGoat.style.setProperty('--i', dessin.tours.length);
     const zone = creer('div', 'tableau__duels');
-    zone.style.gridTemplateRows = rangees;
+    zone.style.setProperty('--rangees', dessin.rangees);
     const caseDuGoat = creer('div', 'tableau__duel tableau__duel--relie');
-    caseDuGoat.style.gridRow = `1 / span ${dessin.rangees}`;
+    caseDuGoat.style.setProperty('--debut', 1);
+    caseDuGoat.style.setProperty('--etendue', dessin.rangees);
     caseDuGoat.style.setProperty('--lien-haut', '50%');
     caseDuGoat.style.setProperty('--lien-bas', '50%');
     const plaque = creer('span', 'tableau__plaque tableau__plaque--goat');
@@ -191,12 +245,24 @@ export function creerDuel(app) {
 
     colonnesDuTableau.replaceChildren(...colonnes, colonneDuGoat);
 
-    // Le mode d'emploi, avec un mot de plus si le tableau dépasse de l'écran (grand tournoi, ou téléphone).
+    // Le bouton : « Voir les 16 autres duels », puis « Voir seulement les derniers tours ».
+    const montres = dessin.tours.reduce((somme, tourDessine) => somme + tourDessine.duels.length, 0);
+    plusDuTableau.hidden = aReplier === 0;
+    if (aReplier > 0) {
+      attribut(plusDuTableau, 'aria-expanded', tableauEntier ? 'true' : 'false');
+      ecrire(plusDuTableau, tableauEntier ? 'Voir seulement les derniers tours' : `Voir les ${etat.total - montres} autres duels`);
+    }
+
+    // Le mode d'emploi, avec un mot de plus si l'organigramme dépasse de l'écran.
     const cadreDuTableau = colonnesDuTableau.parentElement;
     const depasse = cadreDuTableau.scrollWidth > cadreDuTableau.clientWidth + 1;
+    const etendue =
+      dessin.coupes > 0
+        ? `Les ${montres} derniers duels, des ${dessin.tours[0].nom.toLowerCase()} à la finale.`
+        : `${pluriel(etat.total, 'duel')}, tour par tour.`;
     ecrire(
       aideDuTableau,
-      `${pluriel(etat.total, 'duel')}, tour par tour, de gauche à droite. Dans chaque duel, le jeu gardé est sur fond clair.` +
+      `${etendue} Dans chaque duel, le jeu gardé est sur fond clair.` +
         (depasse ? ' Le tableau est plus large que ton écran\u00a0: fais-le glisser pour voir la suite.' : ''),
     );
   }
@@ -204,7 +270,8 @@ export function creerDuel(app) {
   /** Un duel du tableau : une plaque à deux lignes, posée sur ses rangées, avec ses traits. */
   function caseDuTableau(duel) {
     const ligne = creer('li', 'tableau__duel');
-    ligne.style.gridRow = `${duel.rangee + 1} / span ${duel.hauteur}`;
+    ligne.style.setProperty('--debut', duel.rangee + 1);
+    ligne.style.setProperty('--etendue', duel.hauteur);
     if (duel.liens.length > 0) {
       ligne.classList.add('tableau__duel--relie');
       ligne.style.setProperty('--lien-haut', `${duel.liens[0] * 100}%`);
@@ -216,20 +283,50 @@ export function creerDuel(app) {
     return ligne;
   }
 
-  /** Une des deux lignes d'un duel du tableau : le titre du jeu, son année, et s'il a été gardé. */
+  /** Une des deux lignes d'un duel du tableau : la petite jaquette du jeu, son titre, son année, et s'il a été gardé. */
   function jeuDuTableau(jeu, garde) {
-    const ligne = creer('span', `tableau__jeu${garde ? ' tableau__jeu--garde' : ''}`);
+    const ligne = copierGabarit('gabarit-jeu-du-tableau');
+    if (garde) ligne.classList.add('tableau__jeu--garde');
     if (!jeu) return ligne; // un duel pas encore joué : la ligne reste vide
     ligne.title = `${jeu.title} (${jeu.annee})`; // le titre entier au survol, s'il est coupé
+    ligne.querySelector('.tableau__jeu-titre').textContent = jeu.title;
+    ligne.querySelector('.tableau__jeu-annee').textContent = jeu.annee;
     // Pour les lecteurs d'écran, une phrase complète : « Fallout (1997), éliminé. » L'année affichée leur est cachée.
-    const annee = creer('span', 'tableau__jeu-annee', jeu.annee);
-    annee.setAttribute('aria-hidden', 'true');
-    ligne.append(
-      creer('span', 'tableau__jeu-titre', jeu.title),
-      annee,
-      creer('span', 'visuellement-cache', ` (${jeu.annee}), ${garde ? 'gardé' : 'éliminé'}. `),
-    );
+    ligne.querySelector('.tableau__jeu-sort').textContent = ` (${jeu.annee}), ${garde ? 'gardé' : 'éliminé'}. `;
+    poserJaquette(ligne.querySelector('.jaquette'), app.jaquettes, jeu.id, LARGEUR_DU_TABLEAU);
     return ligne;
+  }
+
+  /** « Voir les 16 autres duels » : le tableau montre tout le tournoi, ou revient à ses derniers tours. */
+  function deplierLeTableau() {
+    const tournoi = app.goat.tournoi;
+    if (!tournoi) return;
+    const etat = etatDuTournoi(tournoi);
+    if (!etat.termine) return;
+    tableauEntier = !tableauEntier;
+    dessinerLeTableau(tournoi, etat);
+    // Les tours ajoutés ou retirés déplacent le bouton : on le garde sous les yeux.
+    plusDuTableau.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** « Partager mon GOAT » : la fenêtre de partage, avec l'affiche du tournoi et son récap en texte. */
+  function partager() {
+    app.relireLeGoat(); // au cas où un autre tournoi aurait été joué dans un autre onglet
+    const tournoi = app.goat.tournoi;
+    if (!tournoi || !etatDuTournoi(tournoi).termine) return;
+    const etat = etatDuTournoi(tournoi);
+    const edition = editionsDe(app.goat, tournoi).length;
+    const arbre = arbreDuTournoi(tournoi, TOURS_DE_L_AFFICHE);
+    app.partage.ouvrir({
+      titre: 'Partager mon GOAT',
+      fichier: 'goty-club-mon-goat',
+      texte: texteDuTournoi(tournoi),
+      copie: 'Le récap est copié. Colle-le où tu veux\u00a0!',
+      accroche: `Mon GOAT\u00a0: ${etat.vainqueur.title} (${etat.vainqueur.annee}). Fais ton tournoi sur GOTY Club\u00a0: ${ADRESSE_DU_SITE}`,
+      description: `L'affiche de ton tournoi\u00a0: ${etat.vainqueur.title}, élu parmi ${tournoi.participants.length} jeux.`,
+      note: arbre && arbre.coupes > 0 ? `L'image montre les ${arbre.montres} derniers jeux du tournoi.` : '',
+      dessiner: () => dessinerLAfficheDuTournoi({ tournoi, edition, jaquettes: app.jaquettes }),
+    });
   }
 
   function afficherLaBarre(etat) {
@@ -329,6 +426,8 @@ export function creerDuel(app) {
   duelPrecedent.addEventListener('click', annuler);
   pause.addEventListener('click', () => app.aller('goat'));
   rejouer.addEventListener('click', () => app.aller('goat'));
+  partagerLeGoat.addEventListener('click', partager);
+  plusDuTableau.addEventListener('click', deplierLeTableau);
   voirLaListe.addEventListener('click', () => app.aller('liste'));
 
   // Au clavier : flèche gauche pour garder le jeu de gauche, flèche droite pour celui de droite.

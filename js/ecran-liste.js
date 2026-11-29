@@ -1,5 +1,6 @@
 // GOTY Club : l'écran « Ma liste » (le palmarès, le compteur, « Partager ma liste », « Modifier ma liste »),
 // et le GOAT de la liste : le tournoi qui fait s'affronter ses GOTY.
+// « Partager ma liste » ouvre la fenêtre de partage : l'affiche de la liste, et la liste en texte à copier.
 
 import { compter, gotyDe, indiceListe, libelleCompteur, premiereAnneeLibre, texteDePartage } from './logique.js';
 import {
@@ -11,7 +12,8 @@ import {
   participantsDeLaListe,
   tournoiEnCours,
 } from './tournoi.js';
-import { annoncer, attribut, copierGabarit, ecrire, poserJaquette, reglerJauge } from './dom.js';
+import { ADRESSE_DU_SITE, dessinerLAfficheDeLaListe } from './affiche.js';
+import { attribut, copierGabarit, ecrire, poserJaquette, reglerJauge } from './dom.js';
 
 export function creerListe(app) {
   const compte = document.getElementById('liste-compte');
@@ -19,9 +21,6 @@ export function creerListe(app) {
   const jauge = document.getElementById('liste-jauge');
   const partager = document.getElementById('liste-partager');
   const modifier = document.getElementById('liste-modifier');
-  const copieReussie = document.getElementById('liste-copie-ok');
-  const repli = document.getElementById('liste-repli');
-  const texteARecopier = document.getElementById('gc-texte');
   const palmares = document.getElementById('liste-palmares');
   const blocDuGoat = document.getElementById('liste-goat');
   const placeDuGoat = document.getElementById('liste-goat-jaquette');
@@ -32,9 +31,6 @@ export function creerListe(app) {
   const texteDuBoutonGoat = document.getElementById('liste-goat-bouton');
   let goatAffiche = ''; // l'id du GOAT dont la jaquette est déjà en place
 
-  // Où en est la copie : '' (rien demandé), 'reussie' ou 'refusee'. Remis à zéro quand on quitte l'écran.
-  let copie = '';
-
   function afficher() {
     const total = app.annees.length;
     const fait = compter(app.nommes, app.liste);
@@ -42,7 +38,6 @@ export function creerListe(app) {
     ecrire(compte, libelleCompteur(fait, total));
     ecrire(indice, indiceListe(total - fait));
     reglerJauge(jauge, fait, total);
-    afficherLaCopie();
     afficherLeGoat(fait);
 
     // Une carte par année : pleine si l'année a son GOTY, en pointillés sinon.
@@ -63,11 +58,6 @@ export function creerListe(app) {
       return carte;
     });
     palmares.replaceChildren(...cartes);
-  }
-
-  function afficherLaCopie() {
-    copieReussie.hidden = copie !== 'reussie';
-    repli.hidden = copie !== 'refusee';
   }
 
   /** Le tournoi de la liste, s'il est commencé et pas fini. */
@@ -115,34 +105,21 @@ export function creerListe(app) {
     }
   }
 
-  /** Copie la liste en texte. Si le navigateur refuse, on montre le texte à copier à la main. */
-  async function partagerLaListe() {
-    const texte = texteDePartage(app.nommes, app.liste, goatDeLaListe(app.nommes, app.liste, app.goat));
-    let reussie = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(texte);
-        reussie = true;
-      }
-    } catch {
-      reussie = false;
-    }
-    if (app.ecran !== 'liste') return; // la personne est déjà partie sur un autre écran
-
-    copie = reussie ? 'reussie' : 'refusee';
-    texteARecopier.value = texte;
-    afficherLaCopie();
-    if (reussie) {
-      annoncer(copieReussie.textContent);
-      // Deux clochettes, et quelques confettis qui partent du bouton : la liste est prête à être collée.
-      app.sons.jouer('copie');
-      const cadre = partager.getBoundingClientRect();
-      app.fete.gerbe(cadre.left + cadre.width / 2, cadre.top + cadre.height / 2, 16);
-    } else {
-      // Le texte est déjà sélectionné : il ne reste qu'à le copier.
-      texteARecopier.focus();
-      texteARecopier.select();
-    }
+  /** « Partager ma liste » : la fenêtre de partage, avec l'affiche de la liste et la liste en texte. */
+  function partagerLaListe() {
+    app.relireLaListe(); // au cas où la liste aurait changé dans un autre onglet
+    app.relireLeGoat();
+    const goat = goatDeLaListe(app.nommes, app.liste, app.goat);
+    const fait = compter(app.nommes, app.liste);
+    app.partage.ouvrir({
+      titre: 'Partager ma liste',
+      fichier: 'goty-club-ma-liste',
+      texte: texteDePartage(app.nommes, app.liste, goat),
+      copie: 'Ta liste est copiée. Colle-la où tu veux\u00a0!',
+      accroche: `Ma liste de GOTY. Fais la tienne sur GOTY Club\u00a0: ${ADRESSE_DU_SITE}`,
+      description: `L'affiche de ta liste\u00a0: ${libelleCompteur(fait, app.annees.length)}.`,
+      dessiner: () => dessinerLAfficheDeLaListe({ nommes: app.nommes, liste: app.liste, goat, jaquettes: app.jaquettes }),
+    });
   }
 
   partager.addEventListener('click', partagerLaListe);
@@ -165,12 +142,8 @@ export function creerListe(app) {
     if (carte) app.aller('creation', Number(carte.dataset.annee));
   });
 
-  /** Efface le message de copie : appelé à chaque changement d'écran. */
-  function reinitialiser() {
-    copie = '';
-    texteARecopier.value = '';
-    afficherLaCopie();
-  }
+  /** Rien à remettre à neuf ici : la fenêtre de partage est refermée par le chef d'orchestre. */
+  function reinitialiser() {}
 
   return { afficher, reinitialiser };
 }

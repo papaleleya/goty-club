@@ -412,8 +412,8 @@ button {
   box-shadow: inset 0 -4px 0 var(--orange);
 }
 
-/* Avec « GOAT », le menu compte quatre entrées (la maquette en a trois). Sur un écran moyen, elles se
-   resserrent un peu pour que l'en-tête tienne encore sur une seule ligne. */
+/* Avec « Tournoi du GOAT », le menu compte quatre entrées (la maquette en a trois). Sur un écran moyen,
+   elles se resserrent un peu pour que l'en-tête tienne encore sur une seule ligne. */
 @media (max-width: 900px) {
   .entete__contenu {
     gap: 0 16px;
@@ -421,6 +421,39 @@ button {
 
   .nav__lien {
     padding: 0 10px;
+  }
+}
+
+/* Entre 720 et 900 px (une tablette, un panneau étroit), le nom « Tournoi du GOAT » ne laisse plus la place
+   à tout le menu sur une ligne. Plutôt que de faire passer le menu sous le logo, ses deux rubriques les
+   plus longues s'écrivent sur deux lignes : l'en-tête garde sa hauteur. En dessous de 720 px, le menu
+   passe sous le logo, comme avant. */
+@media (min-width: 720px) and (max-width: 900px) {
+  .entete__contenu {
+    flex-wrap: nowrap;
+  }
+
+  .entete__marque {
+    flex: 1 0 auto;
+  }
+
+  .nav {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .nav__lien {
+    flex: 0 0 auto;
+    line-height: 15px;
+    white-space: nowrap;
+  }
+
+  .nav__lien[data-ecran='creation'],
+  .nav__lien[data-ecran='goat'] {
+    flex-shrink: 1;
+    white-space: normal;
+    text-wrap: balance;
   }
 }
 
@@ -2398,10 +2431,89 @@ button {
   padding: 0 24px;
 }
 
-/* --- Le tableau du tournoi : l'organigramme de tous les duels, sous le sacre ---
-   Une colonne par tour, de gauche à droite. Chaque colonne est une grille de rangées de même hauteur ;
-   le JavaScript dit à chaque duel sur quelles rangées se poser (voir tableauDuTournoi dans js/tournoi.js).
-   Un duel est une petite plaque à deux lignes : le jeu gardé sur fond clair, l'autre sur fond sombre. */
+/* --- Le parcours du GOAT, sous le sacre : les jeux qu'il a battus, tour après tour (hors maquette) --- */
+
+.parcours {
+  max-width: var(--largeur-max);
+  margin: 0 auto;
+  padding: 0 var(--marge-page) 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.parcours__etapes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+
+/* Une étape : la jaquette du jeu battu, le tour au-dessus de son titre. */
+.etape {
+  min-width: 0;
+  padding: 10px 14px 10px 10px;
+  background: var(--tuile);
+  color: var(--clair);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: monte 0.45s var(--glisse) backwards;
+  animation-delay: calc(0.3s + var(--i, 0) * 70ms);
+}
+
+.etape__jaquette {
+  flex: 0 0 54px;
+}
+
+.etape__texte {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.etape__tour {
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* La dernière étape est la finale : son nom prend la couleur de la lumière. */
+.etape:last-child .etape__tour {
+  color: var(--orange);
+}
+
+.etape__titre {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.etape__annee {
+  color: var(--doux);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* --- Le tableau du tournoi : les duels, tour par tour, sous le parcours ---
+   Un duel est une plaque à deux lignes : le jeu gardé sur fond clair, l'autre sur fond sombre, chacun avec
+   sa petite jaquette. Deux présentations, choisies par la largeur de l'écran :
+   - écran étroit (par défaut) : les tours se suivent de haut en bas, la finale d'abord. On ne fait que
+     descendre, rien ne dépasse sur les côtés ;
+   - grand écran (1 000 px et plus) : l'organigramme. Une colonne par tour, de gauche à droite ; chaque colonne
+     est une grille de rangées de même hauteur, le JavaScript dit à chaque duel sur quelles rangées se poser
+     (« --debut », « --etendue », voir tableauDuTournoi dans js/tournoi.js), et des traits relient les tours. */
 
 .tableau {
   max-width: var(--largeur-max);
@@ -2435,30 +2547,38 @@ button {
   line-height: 28px;
 }
 
-/* Si le tableau est plus large que l'écran, il se fait glisser de droite à gauche dans cette zone. */
+/* « Voir les 16 autres duels » : sous les duels sur un écran étroit, au-dessus de l'organigramme sur un grand. */
+.tableau__plus {
+  align-self: flex-start;
+}
+
+/* Si l'organigramme est plus large que l'écran, il se fait glisser de droite à gauche dans cette zone. */
 .tableau__defilement {
   margin: 0 -6px;
   padding: 6px 6px 18px;
   overflow-x: auto;
 }
 
+/* Les tours, de la finale au premier : dans la page ils sont écrits du premier au dernier, d'où le sens inversé. */
 .tableau__colonnes {
-  --rangee: 52px; /* la hauteur d'une rangée : une plaque de 45 px et un peu d'air */
-  --ecart: 28px; /* l'espace entre deux colonnes, où passent les traits */
-  --colonne: clamp(150px, 14vw, 190px);
+  --ecart: 28px; /* l'espace entre deux colonnes de l'organigramme, où passent les traits */
   display: flex;
-  gap: var(--ecart);
-  width: max-content;
+  flex-direction: column-reverse;
+  gap: 24px;
 }
 
 .tableau__tour {
-  flex: 0 0 var(--colonne);
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
   animation: monte 0.45s var(--glisse) backwards;
   animation-delay: calc(0.45s + var(--i, 0) * 90ms);
+}
+
+/* La colonne du GOAT ne sert qu'à l'organigramme : sur un écran étroit, le sacre est juste au-dessus. */
+.tableau__tour--goat {
+  display: none;
 }
 
 .tableau__nom {
@@ -2477,10 +2597,10 @@ button {
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 10px;
 }
 
-/* La case d'un duel prend toute la hauteur de ses rangées ; la plaque se pose au milieu. */
 .tableau__duel {
   position: relative;
   min-width: 0;
@@ -2499,16 +2619,16 @@ button {
 }
 
 .tableau__jeu {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 22px;
-  padding: 0 8px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px 4px 4px;
   background: var(--tuile);
   color: var(--doux);
-  font-size: 13px;
-  line-height: 22px;
+  font-size: 14px;
+  line-height: 17px;
 }
 
 .tableau__jeu--garde {
@@ -2517,64 +2637,41 @@ button {
   font-weight: 700;
 }
 
+.tableau__jaquette {
+  flex: 0 0 27px;
+}
+
+/* La jaquette du jeu éliminé s'efface un peu : l'œil va d'abord à celui qui est resté. */
+.tableau__jeu:not(.tableau__jeu--garde) .tableau__jaquette {
+  opacity: 0.55;
+}
+
 .tableau__jeu-titre {
+  flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .tableau__jeu-annee {
   flex: none;
   font-weight: 400;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tableau__jeu--garde .tableau__jeu-annee {
   color: var(--encre-douce);
 }
 
-/* Les traits. Chaque plaque en lance un vers la droite, jusqu'au milieu de l'espace entre deux colonnes. */
-.tableau__plaque::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  width: calc(var(--ecart) / 2);
-  height: 2px;
-  margin-top: -1px;
-  background: var(--bord-fort);
-}
-
-/* Un duel alimenté par le tour d'avant en reçoit un à gauche, et une barre verticale relie ses arrivées
-   (« --lien-haut » et « --lien-bas », posés par le JavaScript : 25 % et 75 % pour un duel ordinaire). */
-.tableau__duel--relie .tableau__plaque::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 100%;
-  width: calc(var(--ecart) / 2);
-  height: 2px;
-  margin-top: -1px;
-  background: var(--bord-fort);
-}
-
-.tableau__duel--relie::before {
-  content: '';
-  position: absolute;
-  top: calc(var(--lien-haut) - 1px);
-  bottom: calc(100% - var(--lien-bas) - 1px);
-  left: calc(var(--ecart) / -2 - 1px);
-  width: 2px;
-  background: var(--bord-fort);
-}
-
-/* La dernière colonne : le GOAT, au bout du trait de la finale. */
+/* Le GOAT, au bout du trait de la finale (organigramme seulement). */
 .tableau__plaque--goat {
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--degrade-orange);
   color: var(--sur-orange);
   font-family: var(--police-titre);
@@ -2584,16 +2681,206 @@ button {
   overflow-wrap: anywhere;
 }
 
-.tableau__plaque--goat::after {
-  content: none;
-}
-
 .tableau__etoile {
   flex: none;
   width: 16px;
   height: 16px;
   background: currentColor;
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+@media (min-width: 1000px) {
+  /* Le bouton remonte entre le mode d'emploi et l'organigramme. */
+  .tableau__plus {
+    order: 1;
+  }
+
+  .tableau__defilement {
+    order: 2;
+  }
+
+  .tableau__colonnes {
+    --rangee: 104px; /* la hauteur d'une rangée : une plaque de 89 px et un peu d'air */
+    --colonne: clamp(168px, 13.8vw, 200px);
+    flex-direction: row;
+    gap: var(--ecart);
+    width: max-content;
+  }
+
+  .tableau__tour {
+    flex: 0 0 var(--colonne);
+  }
+
+  .tableau__tour--goat {
+    display: flex;
+  }
+
+  .tableau__duels {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(var(--rangees, 1), var(--rangee));
+    gap: 0;
+  }
+
+  /* La case d'un duel prend toute la hauteur de ses rangées ; la plaque se pose au milieu. */
+  .tableau__duel {
+    grid-row: var(--debut, auto) / span var(--etendue, 1);
+  }
+
+  /* Les traits. Chaque plaque en lance un vers la droite, jusqu'au milieu de l'espace entre deux colonnes. */
+  .tableau__plaque::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: calc(var(--ecart) / 2);
+    height: 2px;
+    margin-top: -1px;
+    background: var(--bord-fort);
+  }
+
+  /* Un duel alimenté par le tour d'avant en reçoit un à gauche, et une barre verticale relie ses arrivées
+     (« --lien-haut » et « --lien-bas », posés par le JavaScript : 25 % et 75 % pour un duel ordinaire). */
+  .tableau__duel--relie .tableau__plaque::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    width: calc(var(--ecart) / 2);
+    height: 2px;
+    margin-top: -1px;
+    background: var(--bord-fort);
+  }
+
+  .tableau__duel--relie::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--lien-haut) - 1px);
+    bottom: calc(100% - var(--lien-bas) - 1px);
+    left: calc(var(--ecart) / -2 - 1px);
+    width: 2px;
+    background: var(--bord-fort);
+  }
+
+  .tableau__plaque--goat::after {
+    content: none;
+  }
+}
+
+/* --- La fenêtre de partage : l'image à partager, et ce qu'on peut en faire (hors maquette) ---
+   Elle s'ouvre par-dessus la page et se ferme avec la croix, la touche Échap, ou un clic à côté. */
+
+.partage {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--bord-fort);
+  background: linear-gradient(180deg, #1C2668 0%, #10174C 100%);
+  color: var(--clair);
+  overflow-y: auto;
+}
+
+@supports (height: 100dvh) {
+  .partage {
+    max-height: calc(100dvh - 32px);
+  }
+}
+
+/* Fermée, la fenêtre ne s'affiche pas du tout : la mise en page ne vaut que lorsqu'elle est ouverte. */
+.partage[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.partage::backdrop {
+  background: rgba(4, 6, 24, 0.76);
+}
+
+.partage__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.partage__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 28px;
+  text-transform: uppercase;
+}
+
+.partage__fermer {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bord);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--clair);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+/* L'aperçu : l'image entière, même si elle est haute. */
+.partage__apercu {
+  min-height: 200px;
+  padding: 12px;
+  background: var(--creux);
+  display: grid;
+  place-items: center;
+}
+
+.partage__attente {
+  margin: 0;
+  color: var(--doux);
+  text-align: center;
+}
+
+.partage__image {
+  display: block;
+  max-width: 100%;
+  max-height: min(52vh, 560px);
+  width: auto;
+  height: auto;
+}
+
+.partage__note {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.partage__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.partage__actions > * {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+/* Tant que l'image n'est pas prête, on ne peut pas encore l'enregistrer. */
+.partage__actions > :disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.partage .copie-ok {
+  margin: 0;
 }
 
 .sacres__actions {
@@ -3440,11 +3727,50 @@ button {
 
 /* Une plaque du tableau garde ses traits, qui dépassent d'elle : ce sont donc ses deux lignes qu'on arrondit. */
 .tableau__jeu:first-child {
-  border-radius: 8px 8px 0 0;
+  border-radius: 12px 12px 0 0;
 }
 
 .tableau__jeu:last-child {
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 12px 12px;
+}
+
+.tableau__jeu {
+  box-shadow: var(--ombre-tuile);
+}
+
+.tableau__jaquette {
+  border-radius: 5px;
+}
+
+/* Le parcours du GOAT : des cartes de jeu, comme les autres. */
+.etape {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  box-shadow: var(--ombre-tuile), var(--reflet);
+}
+
+.etape__jaquette {
+  border-radius: 8px;
+}
+
+/* La fenêtre de partage : un bloc, posé devant la page. */
+.partage {
+  border-radius: var(--rayon-bloc);
+  box-shadow: 0 30px 80px rgba(2, 4, 26, 0.7), var(--reflet);
+}
+
+.partage__fermer {
+  border-radius: 50%;
+}
+
+.partage__apercu {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+}
+
+.partage__image {
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(2, 4, 26, 0.6);
 }
 
 .tableau__plaque--goat {
@@ -3518,7 +3844,8 @@ button {
     margin-right: -11px;
   }
 
-  /* Les quatre rubriques tiennent sur une ligne. Sur un très petit écran, la ligne se fait glisser. */
+  /* Les quatre rubriques tiennent sur une ligne : quand la place manque, les deux plus longues (« Créer ma
+     liste », « Tournoi du GOAT ») s'écrivent sur deux lignes. Sur un très petit écran, la ligne se fait glisser. */
   .nav {
     flex: 1 1 100%;
     flex-wrap: nowrap;
@@ -3539,8 +3866,16 @@ button {
     min-height: 40px;
     padding: 0 clamp(8px, 2.9vw, 14px);
     font-size: clamp(10.5px, 3.1vw, 12.5px);
+    line-height: 13px;
     letter-spacing: 0.07em;
     white-space: nowrap;
+  }
+
+  .nav__lien[data-ecran='creation'],
+  .nav__lien[data-ecran='goat'] {
+    flex-shrink: 1;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .entete .nav__lien:focus-visible {
@@ -4433,6 +4768,28 @@ button {
     padding: 0 12px;
   }
 
+  .parcours {
+    padding-bottom: 32px;
+    gap: 14px;
+  }
+
+  .parcours__etapes {
+    gap: 8px;
+  }
+
+  .etape {
+    padding: 8px 12px 8px 8px;
+  }
+
+  .etape__jaquette {
+    flex-basis: 42px;
+  }
+
+  .etape__titre {
+    font-size: 15px;
+    line-height: 19px;
+  }
+
   .tableau {
     padding-bottom: 40px;
     gap: 14px;
@@ -4446,6 +4803,57 @@ button {
   .tableau__aide {
     font-size: 14px;
     line-height: 20px;
+  }
+
+  .tableau__colonnes {
+    gap: 18px;
+  }
+
+  .tableau__duels {
+    gap: 8px;
+  }
+
+  .tableau__plus {
+    align-self: stretch;
+    justify-content: center;
+    min-height: 48px;
+  }
+
+  /* La fenêtre de partage monte du bas de l'écran et prend toute la largeur, comme un tiroir. */
+  .partage {
+    width: 100%;
+    margin: auto 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+    max-height: 94vh;
+  }
+
+  .partage[open] {
+    gap: 12px;
+  }
+
+  .partage__titre {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .partage__apercu {
+    min-height: 160px;
+    padding: 10px;
+  }
+
+  .partage__image {
+    max-height: 44vh;
+  }
+
+  .partage__actions {
+    gap: 8px;
+  }
+
+  .partage__actions > * {
+    flex: 1 1 100%;
+    min-height: 48px;
   }
 }
 
@@ -4582,9 +4990,15 @@ button {
   }
 
   .voir-liste:hover,
-  .modifier:hover {
+  .modifier:hover:not(:disabled),
+  .partage__fermer:hover {
     background: var(--clair);
     color: var(--encre);
+  }
+
+  /* Un bouton éteint (l'image à partager n'est pas encore prête) ne réagit pas au survol. */
+  :is(.modifier, .bouton-plein):disabled:hover {
+    translate: none;
   }
 
   :is(.voir-liste, .modifier, .bouton-plein, .bouton-orange, .frise__annee, .case-annee):hover,
