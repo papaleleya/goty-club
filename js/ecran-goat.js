@@ -19,6 +19,7 @@ import {
   participantsAuHasard,
   participantsDeLaListe,
   participantsDesNommes,
+  poidsParNotoriete,
   premiersNommes,
   taillesPossibles,
   tournoiEnCours,
@@ -37,7 +38,7 @@ const enMilliers = (nombre) => String(nombre).replace(/\B(?=(\d{3})+$)/g, '\u00a
 /** Ce que le grand tournoi dit sous ses tailles, selon la façon dont ses jeux sont choisis. */
 const NOTES_DES_TIRAGES = {
   favoris: `Le sort choisit parmi les ${FAVORIS_PAR_ANNEE} jeux les plus populaires de chaque année. Jamais deux fois le même tournoi.`,
-  hasard: 'Le sort choisit parmi tous les jeux, autant dans chaque année.',
+  hasard: 'Le sort choisit parmi tous les jeux, autant dans chaque année, avec un peu plus de chances pour les plus connus.',
 };
 
 export function creerGoat(app) {
@@ -92,6 +93,8 @@ export function creerGoat(app) {
   // les jeux mobiles n'en sont pas : ils ont leurs propres tournois. Le choix tient tant que la page reste ouverte.
   let tirageChoisi = 'favoris';
   const admis = admisAuGrandTournoi(app.categories);
+  // Dans tous les tirages, les jeux les plus connus ont un peu plus de chances de sortir (voir js/tournoi.js).
+  const poids = poidsParNotoriete(app.notoriete);
   document.getElementById('goat-tirage-hasard').textContent = `Parmi les ${enMilliers(nombreDeNommes(app.nommes, admis))} jeux`;
   function afficherLeTirage() {
     for (const bouton of tirages.querySelectorAll('[data-tirage]')) {
@@ -149,7 +152,7 @@ export function creerGoat(app) {
     const taille = Number(bouton.dataset.taille);
     const auHasard = tirageChoisi === 'hasard';
     const profondeur = auHasard ? Infinity : FAVORIS_PAR_ANNEE;
-    const participants = participantsAuHasard(app.nommes, taille, Math.random, profondeur, admis);
+    const participants = participantsAuHasard(app.nommes, taille, Math.random, profondeur, admis, poids);
     demarrer(creerTournoi('nommes', participants, null, auHasard));
   });
   lancerLaListe.addEventListener('click', () => {
@@ -182,7 +185,7 @@ export function creerGoat(app) {
     const bouton = evenement.target.closest('.taille');
     const categorie = categories.get(categorieChoisie);
     if (!bouton || !categorie) return;
-    const participants = participantsDesNommes(app.catalogue, Number(bouton.dataset.taille), Math.random, categorie.filtre);
+    const participants = participantsDesNommes(app.catalogue, Number(bouton.dataset.taille), Math.random, categorie.filtre, poids);
     demarrer(creerTournoi('nommes', participants, categorieChoisie));
   });
 

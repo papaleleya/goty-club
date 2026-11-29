@@ -39,6 +39,7 @@ const app = {
   annees: [], // les années du site, dans l'ordre
   jaquettes: {}, // le contenu de data/jaquettes.json : l'image de chaque nommé
   categories: {}, // le contenu de data/categories.json : les catégories de chaque jeu (RPG, FPS…)
+  notoriete: {}, // le contenu de data/notoriete.json : le niveau de notoriété de chaque jeu, pour les tirages
   catalogue: {}, // tous les jeux du site, année par année : les nommés, puis la réserve (data/reserve.json).
   // La réserve ne s'affiche pas dans les listes de GOTY : elle nourrit les tournois par catégorie.
   liste: listeVide(), // la liste de la personne : ses GOTY et ses jeux ajoutés
@@ -320,11 +321,13 @@ async function chargerEnPlus(adresse) {
 
 async function demarrer() {
   // Les jaquettes et les catégories sont demandées tout de suite, en même temps que les nommés.
-  // Sans jaquettes, le site marche quand même, sans images ; sans catégories, pas de tournoi par catégorie.
+  // Sans jaquettes, le site marche quand même, sans images ; sans catégories, pas de tournoi par catégorie ;
+  // sans notoriété, les tirages donnent la même chance à tous les jeux.
   const enPlus = Promise.all([
     chargerEnPlus('data/jaquettes.json'),
     chargerEnPlus('data/categories.json'),
     chargerEnPlus('data/reserve.json'),
+    chargerEnPlus('data/notoriete.json'),
   ]);
 
   try {
@@ -339,9 +342,10 @@ async function demarrer() {
     return;
   }
 
-  const [jaquettes, categories, reserve] = await enPlus;
+  const [jaquettes, categories, reserve, notoriete] = await enPlus;
   app.jaquettes = jaquettes;
   app.categories = categories;
+  app.notoriete = notoriete;
   // Le catalogue : pour chaque année du site, ses nommés puis sa réserve. Sans le fichier de la réserve,
   // ce sont simplement les nommés.
   app.catalogue = Object.fromEntries(

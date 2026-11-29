@@ -46,6 +46,14 @@ export const FAVORIS_PAR_ANNEE = 20;
  */
 export const HORS_DU_GRAND_TOURNOI = ['mobile'];
 
+/**
+ * Ce que la notoriété ajoute aux chances d'un jeu de sortir dans un tournoi. Un jeu que personne ne connaît
+ * (niveau 0) pèse 1 ; chaque niveau ajoute 0,3 ; le plus connu (niveau 8) pèse donc 3,4. « Un peu plus de
+ * chances », pas davantage : le jeu le plus connu a trois fois plus de chances qu'un inconnu d'être tiré en
+ * premier, et les tournois ne réunissent pas toujours les mêmes. À 0, la notoriété ne compte plus du tout.
+ */
+export const POIDS_PAR_NIVEAU = 0.3;
+
 const estUneCategorie = (id) => CATEGORIES.some((categorie) => categorie.id === id);
 
 /** Les deux sortes de tournoi. */
@@ -97,6 +105,46 @@ export function taillesPossibles(nommes, garder = null) {
   return (garder ? TAILLES_PAR_CATEGORIE : TAILLES).filter((taille) => taille <= total);
 }
 
+/**
+ * Le poids d'un jeu dans un tirage, d'après sa notoriété. « notoriete » est le contenu de data/notoriete.json :
+ * { "2007-1": 7 }, le niveau de chaque jeu, de 1 à 8 (un jeu absent est au niveau 0).
+ * Sans ce fichier, tous les jeux pèsent 1 : le sort est le même pour tous.
+ */
+export function poidsParNotoriete(notoriete) {
+  return (jeu) => {
+    const niveau = notoriete && jeu ? Number(notoriete[jeu.id]) : 0;
+    return 1 + POIDS_PAR_NIVEAU * (Number.isFinite(niveau) ? Math.min(Math.max(niveau, 0), 8) : 0);
+  };
+}
+
+/**
+ * Une copie de la liste dans un ordre tiré au sort, où un élément lourd a plus de chances d'arriver tôt :
+ * le premier est tiré avec une chance proportionnelle à son poids, le deuxième de même parmi ceux qui restent,
+ * et ainsi de suite. Garder les premiers de cette liste, c'est donc tirer au sort en favorisant les plus lourds.
+ * « poidsDe » rend le poids d'un élément. Sans lui, c'est melanger() : tous ont la même chance.
+ */
+export function melangerAvecPoids(elements, hasard = Math.random, poidsDe = null) {
+  if (!poidsDe) return melanger(elements, hasard);
+  const restants = elements.map((element) => {
+    const poids = Number(poidsDe(element));
+    return { element, poids: Number.isFinite(poids) && poids > 0 ? poids : 0.000001 };
+  });
+  let total = restants.reduce((somme, restant) => somme + restant.poids, 0);
+  const ordre = [];
+  while (restants.length > 0) {
+    let cible = hasard() * total;
+    let rang = 0;
+    while (rang < restants.length - 1 && cible >= restants[rang].poids) {
+      cible -= restants[rang].poids;
+      rang += 1;
+    }
+    const [choisi] = restants.splice(rang, 1);
+    total -= choisi.poids;
+    ordre.push(choisi.element);
+  }
+  return ordre;
+}
+
 /** Le nombre de nommés du fichier, ou seulement de ceux qui passent le filtre « garder » (une catégorie). */
 export function nombreDeNommes(nommes, garder = null) {
   let total = 0;
@@ -134,10 +182,14 @@ const LARGEUR_DU_CHOIX = 3;
  * eux, et décide de l'ordre, donc des affiches. Deux tournois de suite ne réunissent donc pas les mêmes jeux.
  * Avec un filtre « garder » (une catégorie), seuls les nommés qui le passent comptent : c'est le tirage des
  * tournois par catégorie. Si la catégorie a moins de jeux que trois fois la taille, tous peuvent être tirés.
+ * Avec « poidsDe » (voir poidsParNotoriete), les jeux les plus connus ont un peu plus de chances d'être choisis
+ * parmi les mieux placés ; l'ordre des affiches, lui, reste laissé au seul hasard.
  */
-export function participantsDesNommes(nommes, taille, hasard = Math.random, garder = null) {
+export function participantsDesNommes(nommes, taille, hasard = Math.random, garder = null, poidsDe = null) {
   const mieuxPlaces = premiersNommes(nommes, LARGEUR_DU_CHOIX * taille, garder);
-  return melanger(mieuxPlaces, hasard).slice(0, Math.max(0, taille));
+  if (!poidsDe) return melanger(mieuxPlaces, hasard).slice(0, Math.max(0, taille));
+  const choisis = melangerAvecPoids(mieuxPlaces, hasard, poidsDe).slice(0, Math.max(0, taille));
+  return melanger(choisis, hasard);
 }
 
 /**
@@ -166,8 +218,10 @@ export function premiersNommes(nommes, nombre, garder = null) {
  * « profondeur » dit jusqu'où le sort peut aller dans chaque année : sans elle, n'importe quel nommé peut sortir
  * (le tirage « Au hasard ») ; avec FAVORIS_PAR_ANNEE, seulement les vingt premiers nommés (« Les favoris »).
  * Dans les deux cas, deux tournois de suite ne réunissent pas les mêmes jeux.
+ * Avec « poidsDe » (voir poidsParNotoriete), dans chaque année, les jeux les plus connus ont un peu plus de
+ * chances d'être choisis.
  */
-export function participantsAuHasard(nommes, taille, hasard = Math.random, profondeur = Infinity, garder = null) {
+export function participantsAuHasard(nommes, taille, hasard = Math.random, profondeur = Infinity, garder = null, poidsDe = null) {
   const annees = anneesDe(nommes);
   if (annees.length === 0 || taille <= 0) return [];
   const parAnnee = Math.floor(taille / annees.length);
@@ -178,7 +232,7 @@ export function participantsAuHasard(nommes, taille, hasard = Math.random, profo
   for (const annee of annees) {
     const participant = (jeu) => ({ id: jeu.id, annee, title: jeu.title, studio: jeu.studio || '' });
     const admis = garder ? nommes[annee].filter(garder) : nommes[annee];
-    const jeux = melanger(admis.slice(0, profondeur), hasard).map(participant);
+    const jeux = melangerAvecPoids(admis.slice(0, profondeur), hasard, poidsDe).map(participant);
     const part = parAnnee + (unDePlus.has(annee) ? 1 : 0);
     retenus.push(...jeux.slice(0, part));
     restes.push(...jeux.slice(part));

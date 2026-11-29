@@ -203,6 +203,31 @@ export const GACHAS = [
   'yu-gi-oh-duel-links', 'zenless-zone-zero',
 ];
 
+/** Le plus haut niveau de notoriété : celui des jeux qui ont reçu des milliers de notes. */
+export const NIVEAU_MAX = 8;
+
+/**
+ * Un nommé est connu par définition : les vingt premiers de chaque année (« Les favoris ») ont au moins le
+ * niveau 5, les autres nommés au moins le niveau 3, quel que soit leur nombre de notes. Sans ce plancher, un
+ * grand classique serait pris pour un inconnu chaque fois que sa jaquette vient d'une fiche IGDB peu visitée
+ * (une édition spéciale de Final Fantasy VII, 10 notes), et les jeux de l'année en cours aussi, faute de recul.
+ */
+export const PLANCHER_DES_FAVORIS = 5;
+export const PLANCHER_DES_NOMMES = 3;
+
+/**
+ * Le niveau de notoriété d'un jeu, de 0 (personne ne le connaît) à 8 (tout le monde), d'après le nombre de
+ * notes qu'il a reçues chez IGDB. Il monte d'un cran chaque fois que ce nombre est multiplié par trois environ :
+ * 0 note, niveau 0 ; 9 notes, niveau 2 ; 99 notes, niveau 4 ; 999 notes, niveau 6 ; au-delà de 5 600, niveau 8.
+ * Dans un tournoi, un niveau de plus donne un peu plus de chances de sortir (voir poidsParNotoriete dans
+ * js/tournoi.js). L'outil « npm run categories » écrit le niveau de chaque jeu dans data/notoriete.json.
+ */
+export function niveauDeNotoriete(notes) {
+  const nombre = Number(notes);
+  if (!Number.isFinite(nombre) || nombre <= 0) return 0;
+  return Math.min(NIVEAU_MAX, Math.round(2 * Math.log10(1 + nombre)));
+}
+
 /** Vrai si l'une de ces séries est une licence : « Jump Super Stars » oui, « Jumper » non. */
 function estUneLicence(series) {
   return series.some((serie) => {
