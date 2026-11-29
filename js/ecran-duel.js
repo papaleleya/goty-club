@@ -8,7 +8,7 @@ import { animer, copierGabarit, creer, ecrire, poserJaquette, prechargerJaquette
 
 /** La largeur d'une jaquette à l'écran, dite au navigateur pour qu'il charge la bonne taille d'image. */
 const LARGEUR_DES_JAQUETTES = '(max-width: 700px) 46vw, 315px';
-const LARGEUR_DU_SACRE = '(max-width: 700px) 80vw, 292px';
+const LARGEUR_DU_SACRE = '(max-width: 600px) 200px, (max-width: 700px) 80vw, 292px';
 
 /** Le temps laissé pour voir le jeu qualifié avant le duel suivant, en millisecondes. Plus long après la finale. */
 const DELAI_APRES_UN_CHOIX = 520;

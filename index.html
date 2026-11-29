@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GOTY Club · Accueil</title>
-<meta name="description" content="60 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.">
+<meta name="description" content="70 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.">
 <meta name="theme-color" content="#0B1033">
 <link rel="icon" href="icones/favicon.png" type="image/png" sizes="64x64">
 <link rel="icon" href="icones/favicon.svg" type="image/svg+xml">
@@ -18,8 +18,8 @@
 
 <!-- Les textes et les styles de cette page reprennent la maquette (maquette/Main.dc.html) mot pour mot. -->
 
-<!-- Le fond de la page : des rayons de scène qui tournent lentement, des étoiles qui dérivent,
-     un grain d'affiche. Pur décor, absent de la maquette. -->
+<!-- Le fond de la page : une nuit bleue. Des lueurs qui respirent, des rubans de lumière qui glissent,
+     des étincelles qui dérivent, un grain léger. Pur décor, absent de la maquette. -->
 <div class="fond" aria-hidden="true">
   <div class="fond__lueurs"></div>
   <div class="fond__rubans"></div>
@@ -71,7 +71,7 @@
         <span>Chaque année.</span>
         <span class="contour" id="accueil-depuis"></span>
       </h1>
-      <p class="hero__chapo" id="accueil-chapo">60 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.</p>
+      <p class="hero__chapo" id="accueil-chapo">70 nommés par année. Tu élis ton préféré, on construit ta liste, tu la partages.</p>
       <div class="hero__actions">
         <button type="button" class="cta" id="accueil-cta">
           <span id="accueil-cta-texte">Créer ma liste de GOTY</span>
@@ -171,7 +171,7 @@
         <label class="recherche__label" for="gc-cherche">Chercher un nommé</label>
         <div class="recherche__champ">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M20 20l-4.6-4.6"></path></svg>
-          <input class="recherche__entree" id="gc-cherche" type="search" autocomplete="off" spellcheck="false">
+          <input class="recherche__entree" id="gc-cherche" type="search" placeholder="Chercher un nommé" autocomplete="off" spellcheck="false">
         </div>
       </div>
     </div>
@@ -333,7 +333,7 @@
         <div class="tirages" id="goat-tirages" role="group" aria-label="Les jeux du grand tournoi">
           <button type="button" class="categorie" data-tirage="favoris" aria-pressed="true">
             <span class="categorie__nom">Les favoris</span>
-            <span class="categorie__nombre">Les premiers nommés de chaque année</span>
+            <span class="categorie__nombre">Parmi les premiers de chaque année</span>
           </button>
           <button type="button" class="categorie" data-tirage="hasard" aria-pressed="false">
             <span class="categorie__nom">Au hasard</span>
@@ -341,7 +341,7 @@
           </button>
         </div>
         <div class="tailles" id="goat-tailles"></div>
-        <p class="tournoi__note" id="goat-tirage-note">On commence par les premiers nommés de chaque année.</p>
+        <p class="tournoi__note" id="goat-tirage-note">Le sort choisit parmi les premiers nommés de chaque année. Jamais deux fois le même tournoi.</p>
       </section>
 
       <section class="tournoi" aria-labelledby="gc-tournoi-liste">
@@ -371,7 +371,7 @@
           <p class="categorie-choisie__titre"><strong id="goat-categorie-nom"></strong><span id="goat-categorie-detail"></span></p>
           <ul class="tournoi__jeux" id="goat-categorie-jeux"></ul>
           <div class="tailles" id="goat-categorie-tailles"></div>
-          <p class="tournoi__note">On commence par les premiers nommés de chaque année dans cette catégorie.</p>
+          <p class="tournoi__note">Le sort choisit parmi les jeux les mieux placés de cette catégorie. Jamais deux fois le même tournoi.</p>
         </div>
       </section>
     </div>

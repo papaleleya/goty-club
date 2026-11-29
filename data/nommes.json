@@ -59,7 +59,17 @@
   { "id": "1995-57", "title": "Marvel Super Heroes", "studio": "Capcom", "igdb": 27890 },
   { "id": "1995-58", "title": "Crusader: No Remorse", "studio": "Origin Systems", "igdb": 7840 },
   { "id": "1995-59", "title": "Mario's Super Picross", "studio": "Ape", "igdb": 80174 },
-  { "id": "1995-60", "title": "Mighty Morphin Power Rangers: The Movie", "studio": "Natsume", "igdb": 3288 }
+  { "id": "1995-60", "title": "Mighty Morphin Power Rangers: The Movie", "studio": "Natsume", "igdb": 3288 },
+  { "id": "1995-61", "title": "Ultimate Mortal Kombat 3", "studio": "Electronic Arts", "igdb": 1621 },
+  { "id": "1995-62", "title": "Samurai Shodown III", "studio": "SNK", "igdb": 19987 },
+  { "id": "1995-63", "title": "Star Wars: Rebel Assault II - The Hidden Empire", "studio": "LucasArts", "igdb": 162 },
+  { "id": "1995-64", "title": "Battle Arena Toshinden", "studio": "Tamsoft", "igdb": 1413 },
+  { "id": "1995-65", "title": "Astérix & Obélix", "studio": "Infogrames Entertainment", "igdb": 14452 },
+  { "id": "1995-66", "title": "Knuckles' Chaotix", "studio": "Sonic Team", "igdb": 19762 },
+  { "id": "1995-67", "title": "Air Combat", "studio": "Namco Limited", "igdb": 14691 },
+  { "id": "1995-68", "title": "Front Mission", "studio": "G-Craft", "igdb": 1498 },
+  { "id": "1995-69", "title": "Mario's Picross", "studio": "Jupiter Corporation", "igdb": 71976 },
+  { "id": "1995-70", "title": "Jagged Alliance", "studio": "Madlab Software", "igdb": 7 }
  ],
  "1996": [
   { "id": "1996-1", "title": "Super Mario 64", "studio": "Nintendo" },
@@ -121,7 +131,17 @@
   { "id": "1996-57", "title": "Descent II", "studio": "Parallax Software", "igdb": 668 },
   { "id": "1996-58", "title": "Wing Commander IV: The Price of Freedom", "studio": "Origin Systems", "igdb": 934 },
   { "id": "1996-59", "title": "VectorMan 2", "studio": "BlueSky Software", "igdb": 4391 },
-  { "id": "1996-60", "title": "Versailles 1685", "studio": "Cryo Interactive", "igdb": 2221 }
+  { "id": "1996-60", "title": "Versailles 1685", "studio": "Cryo Interactive", "igdb": 2221 },
+  { "id": "1996-61", "title": "Bubsy 3D", "studio": "Eidetic", "igdb": 7806 },
+  { "id": "1996-62", "title": "Time Commando", "studio": "Adeline Software International", "igdb": 9646 },
+  { "id": "1996-63", "title": "Syndicate Wars", "studio": "Bullfrog Productions", "igdb": 51 },
+  { "id": "1996-64", "title": "Casper", "studio": "G3 Interactive", "igdb": 6345 },
+  { "id": "1996-65", "title": "Star Ocean", "studio": "tri-Ace", "igdb": 11209 },
+  { "id": "1996-66", "title": "Rage Racer", "studio": "Namco", "igdb": 18698 },
+  { "id": "1996-67", "title": "Sonic Blast", "studio": "Aspect", "igdb": 19538 },
+  { "id": "1996-68", "title": "Donkey Kong Land 2", "studio": "Rare", "igdb": 1093 },
+  { "id": "1996-69", "title": "Cruis'n World", "studio": "Midway Games", "igdb": 3430 },
+  { "id": "1996-70", "title": "Vandal Hearts", "studio": "Konami", "igdb": 5561 }
  ],
  "1997": [
   { "id": "1997-1", "title": "Final Fantasy VII", "studio": "Square" },
@@ -183,7 +203,17 @@
   { "id": "1997-57", "title": "International Superstar Soccer 64", "studio": "Konami", "igdb": 3516 },
   { "id": "1997-58", "title": "Micro Machines V3", "studio": "Codemasters", "igdb": 24413 },
   { "id": "1997-59", "title": "Atlantis: The Lost Tales", "studio": "Cryo Interactive", "igdb": 2209 },
-  { "id": "1997-60", "title": "Little Big Adventure 2", "studio": "Adeline Software International", "igdb": 79653 }
+  { "id": "1997-60", "title": "Little Big Adventure 2", "studio": "Adeline Software International", "igdb": 79653 },
+  { "id": "1997-61", "title": "Ignition", "studio": "Unique Development Studios", "igdb": 7139 },
+  { "id": "1997-62", "title": "Ace Combat 2", "studio": "Namco", "igdb": 14750 },
+  { "id": "1997-63", "title": "Rampage World Tour", "studio": "Saffire", "igdb": 3056 },
+  { "id": "1997-64", "title": "Blast Corps", "studio": "Rare", "igdb": 3424 },
+  { "id": "1997-65", "title": "Alundra", "studio": "Matrix Software", "igdb": 1175 },
+  { "id": "1997-66", "title": "LEGO Island", "studio": "Mindscape", "igdb": 5612 },
+  { "id": "1997-67", "title": "Street Fighter III: New Generation", "studio": "Capcom", "igdb": 6708 },
+  { "id": "1997-68", "title": "Moto Racer", "studio": "Delphine Software", "igdb": 10560 },
+  { "id": "1997-69", "title": "Mischief Makers", "studio": "Treasure", "igdb": 3412 },
+  { "id": "1997-70", "title": "Hexen II", "studio": "Raven Software", "igdb": 6637 }
  ],
  "1998": [
   { "id": "1998-1", "title": "The Legend of Zelda: Ocarina of Time", "studio": "Nintendo" },
@@ -245,7 +275,17 @@
   { "id": "1998-57", "title": "Bloody Roar 2", "studio": "Raizing", "igdb": 4140 },
   { "id": "1998-58", "title": "Knights and Merchants: The Shattered Kingdom", "studio": "Joymania Entertainment", "igdb": 3067 },
   { "id": "1998-59", "title": "Star Ocean: The Second Story", "studio": "tri-Ace", "igdb": 11210 },
-  { "id": "1998-60", "title": "Dance Dance Revolution", "studio": "Bemani", "igdb": 3679 }
+  { "id": "1998-60", "title": "Dance Dance Revolution", "studio": "Bemani", "igdb": 3679 },
+  { "id": "1998-61", "title": "World Cup 98", "studio": "EA Canada", "igdb": 3641 },
+  { "id": "1998-62", "title": "Legend of Legaia", "studio": "Contrail", "igdb": 13676 },
+  { "id": "1998-63", "title": "Might and Magic VI: The Mandate of Heaven", "studio": "New World Computing", "igdb": 790 },
+  { "id": "1998-64", "title": "Blood II: The Chosen", "studio": "Monolith Productions", "igdb": 11265 },
+  { "id": "1998-65", "title": "Twisted Metal III", "studio": "989 Studios", "igdb": 4697 },
+  { "id": "1998-66", "title": "SiN", "studio": "Ritual Entertainment", "igdb": 1045 },
+  { "id": "1998-67", "title": "Mission: Impossible", "studio": "Ocean Software", "igdb": 3123 },
+  { "id": "1998-68", "title": "Guilty Gear", "studio": "Arc System Works", "igdb": 9140 },
+  { "id": "1998-69", "title": "Glover", "studio": "Interactive Studios", "igdb": 3348 },
+  { "id": "1998-70", "title": "LSD: Dream Emulator", "studio": "OutSide Directors Company", "igdb": 9235 }
  ],
  "1999": [
   { "id": "1999-1", "title": "Shenmue", "studio": "Sega AM2" },
@@ -307,7 +347,17 @@
   { "id": "1999-57", "title": "Legend of Mana", "studio": "Square", "igdb": 14986 },
   { "id": "1999-58", "title": "Power Stone", "studio": "Capcom", "igdb": 4355 },
   { "id": "1999-59", "title": "Outcast", "studio": "Appeal Studios", "igdb": 827 },
-  { "id": "1999-60", "title": "Harvest Moon 64", "studio": "Toy Box Studios", "igdb": 3378 }
+  { "id": "1999-60", "title": "Harvest Moon 64", "studio": "Toy Box Studios", "igdb": 3378 },
+  { "id": "1999-61", "title": "Metal Slug X", "studio": "SNK", "igdb": 18840 },
+  { "id": "1999-62", "title": "Bugs Bunny: Lost in Time", "studio": "Behaviour Interactive", "igdb": 3053 },
+  { "id": "1999-63", "title": "Need for Speed: High Stakes", "studio": "EA Canada", "igdb": 93 },
+  { "id": "1999-64", "title": "Star Wars: Episode I - The Phantom Menace", "studio": "Big Ape Productions", "igdb": 158 },
+  { "id": "1999-65", "title": "LEGO Racers", "studio": "High Voltage Software", "igdb": 422 },
+  { "id": "1999-66", "title": "Parasite Eve II", "studio": "Square", "igdb": 7358 },
+  { "id": "1999-67", "title": "Persona 2: Innocent Sin", "studio": "Atlus", "igdb": 11453 },
+  { "id": "1999-68", "title": "Aliens versus Predator", "studio": "Rebellion Developments", "igdb": 9979 },
+  { "id": "1999-69", "title": "Team Fortress Classic", "studio": "Valve", "igdb": 6359 },
+  { "id": "1999-70", "title": "Thief Gold", "studio": "Looking Glass Studios", "igdb": 9227 }
  ],
  "2000": [
   { "id": "2000-1", "title": "Deus Ex", "studio": "Ion Storm" },
@@ -369,7 +419,17 @@
   { "id": "2000-57", "title": "WWF SmackDown! 2: Know Your Role", "studio": "Yuke's", "igdb": 6444 },
   { "id": "2000-58", "title": "SSX", "studio": "EA Canada", "igdb": 4175 },
   { "id": "2000-59", "title": "WWF No Mercy", "studio": "AKI Corporation", "igdb": 3644 },
-  { "id": "2000-60", "title": "Habbo", "studio": "Sulake", "igdb": 27522 }
+  { "id": "2000-60", "title": "Habbo", "studio": "Sulake", "igdb": 27522 },
+  { "id": "2000-61", "title": "MediEvil II", "studio": "SCE Cambridge Studio", "igdb": 4002 },
+  { "id": "2000-62", "title": "Persona 2: Eternal Punishment", "studio": "Atlus", "igdb": 11454 },
+  { "id": "2000-63", "title": "Rune", "studio": "Human Head Studios", "igdb": 3085 },
+  { "id": "2000-64", "title": "Carmageddon TDR 2000", "studio": "Torus Games", "igdb": 1884 },
+  { "id": "2000-65", "title": "Pokémon Puzzle League", "studio": "Nintendo Software Technology", "igdb": 3574 },
+  { "id": "2000-66", "title": "Jackie Chan: Stuntmaster", "studio": "Radical Entertainment", "igdb": 18943 },
+  { "id": "2000-67", "title": "Hogs of War", "studio": "Infogrames Studios", "igdb": 8877 },
+  { "id": "2000-68", "title": "Zeus: Master of Olympus", "studio": "Impressions Games", "igdb": 958 },
+  { "id": "2000-69", "title": "TimeSplitters", "studio": "Free Radical Design", "igdb": 2142 },
+  { "id": "2000-70", "title": "Digimon World 2", "studio": "BEC", "igdb": 36508 }
  ],
  "2001": [
   { "id": "2001-1", "title": "Grand Theft Auto III", "studio": "DMA Design" },
@@ -431,7 +491,17 @@
   { "id": "2001-57", "title": "Championship Manager: Season 01/02", "studio": "Sports Interactive", "igdb": 5769 },
   { "id": "2001-58", "title": "Yu-Gi-Oh! The Duelists of the Roses", "studio": "Konami", "igdb": 4630 },
   { "id": "2001-59", "title": "Hot Shots Golf 3", "studio": "Clap Hanz", "igdb": 23459 },
-  { "id": "2001-60", "title": "Evil Twin: Cyprien's Chronicles", "studio": "In Utero", "igdb": 18332 }
+  { "id": "2001-60", "title": "Evil Twin: Cyprien's Chronicles", "studio": "In Utero", "igdb": 18332 },
+  { "id": "2001-61", "title": "Mega Man X6", "studio": "Capcom", "igdb": 1746 },
+  { "id": "2001-62", "title": "NBA Street", "studio": "EA Canada", "igdb": 4035 },
+  { "id": "2001-63", "title": "FIFA Football 2002", "studio": "EA Canada", "igdb": 701 },
+  { "id": "2001-64", "title": "Fatal Frame", "studio": "Tecmo", "igdb": 5106 },
+  { "id": "2001-65", "title": "Operation Flashpoint: Cold War Crisis", "studio": "Bohemia Interactive Studio", "igdb": 288 },
+  { "id": "2001-66", "title": "Cossacks: European Wars", "studio": "GSC Game World", "igdb": 242 },
+  { "id": "2001-67", "title": "Myst III: Exile", "studio": "Presto Studios", "igdb": 797 },
+  { "id": "2001-68", "title": "Star Wars: Galactic Battlegrounds", "studio": "LucasArts", "igdb": 139 },
+  { "id": "2001-69", "title": "Digimon Rumble Arena", "studio": "Bandai", "igdb": 4133 },
+  { "id": "2001-70", "title": "One Piece: Grand Battle!", "studio": "Ganbarion", "igdb": 75738 }
  ],
  "2002": [
   { "id": "2002-1", "title": "Metroid Prime", "studio": "Retro Studios" },
@@ -493,7 +563,17 @@
   { "id": "2002-57", "title": "Dark Cloud 2", "studio": "SCE Japan Studio", "igdb": 1215 },
   { "id": "2002-58", "title": "FIFA Football 2003", "studio": "Electronic Arts", "igdb": 43335 },
   { "id": "2002-59", "title": "AdventureQuest", "studio": "Artix Entertainment", "igdb": 79499 },
-  { "id": "2002-60", "title": "OGame", "studio": "Gameforge", "igdb": 17257 }
+  { "id": "2002-60", "title": "OGame", "studio": "Gameforge", "igdb": 17257 },
+  { "id": "2002-61", "title": "Metal Gear Solid 2: Substance", "studio": "Konami", "igdb": 474 },
+  { "id": "2002-62", "title": "Icewind Dale II", "studio": "Black Isle Studios", "igdb": 876 },
+  { "id": "2002-63", "title": "Soldier of Fortune II: Double Helix", "studio": "Raven Software", "igdb": 3112 },
+  { "id": "2002-64", "title": "The Lord of the Rings: The Fellowship of the Ring", "studio": "The Whole Experience", "igdb": 2972 },
+  { "id": "2002-65", "title": "Arx Fatalis", "studio": "Arkane Studios", "igdb": 602 },
+  { "id": "2002-66", "title": "Red Faction II", "studio": "Outrage Games", "igdb": 4083 },
+  { "id": "2002-67", "title": "Sonic Advance 2", "studio": "Dimps", "igdb": 6598 },
+  { "id": "2002-68", "title": "Dragon Ball Z: The Legacy of Goku", "studio": "Webfoot Technologies", "igdb": 6387 },
+  { "id": "2002-69", "title": "Jet Set Radio Future", "studio": "Smilebit", "igdb": 1570 },
+  { "id": "2002-70", "title": "Digimon World 3", "studio": "Bandai", "igdb": 19678 }
  ],
  "2003": [
   { "id": "2003-1", "title": "Star Wars: Knights of the Old Republic", "studio": "BioWare" },
@@ -555,7 +635,17 @@
   { "id": "2003-57", "title": "Harvest Moon: A Wonderful Life", "studio": "Marvelous Interactive", "igdb": 3384 },
   { "id": "2003-58", "title": "Harvest Moon: Friends of Mineral Town", "studio": "Marvelous Interactive", "igdb": 3383 },
   { "id": "2003-59", "title": "Astérix & Obélix XXL", "studio": "Étranges Libellules", "igdb": 3789 },
-  { "id": "2003-60", "title": "OutRun 2", "studio": "Sega AM2", "igdb": 2052 }
+  { "id": "2003-60", "title": "OutRun 2", "studio": "Sega AM2", "igdb": 2052 },
+  { "id": "2003-61", "title": "Commandos 3: Destination Berlin", "studio": "Pyro Studios", "igdb": 477 },
+  { "id": "2003-62", "title": "Dragon Ball Z: Budokai 2", "studio": "Dimps", "igdb": 2564 },
+  { "id": "2003-63", "title": "Samorost", "studio": "Amanita Design", "igdb": 15731 },
+  { "id": "2003-64", "title": "Mario Party 5", "studio": "Hudson Soft", "igdb": 2331 },
+  { "id": "2003-65", "title": "Lineage II", "studio": "NCSOFT", "igdb": 2971 },
+  { "id": "2003-66", "title": "Delta Force: Black Hawk Down", "studio": "NovaLogic", "igdb": 5812 },
+  { "id": "2003-67", "title": "Metal Slug 5", "studio": "Noise Factory", "igdb": 1410 },
+  { "id": "2003-68", "title": "The Black Mirror", "studio": "Future Games", "igdb": 11261 },
+  { "id": "2003-69", "title": "Naruto: Ultimate Ninja", "studio": "CyberConnect2", "igdb": 18386 },
+  { "id": "2003-70", "title": "Dragon Ball Z: The Legacy of Goku II", "studio": "Webfoot Technologies", "igdb": 19834 }
  ],
  "2004": [
   { "id": "2004-1", "title": "Half-Life 2", "studio": "Valve" },
@@ -617,7 +707,17 @@
   { "id": "2004-57", "title": "Alien Hominid", "studio": "The Behemoth", "igdb": 2690 },
   { "id": "2004-58", "title": "Zoo Tycoon 2", "studio": "Blue Fang Games", "igdb": 11581 },
   { "id": "2004-59", "title": "Lumines", "studio": "Gameloft", "igdb": 4689 },
-  { "id": "2004-60", "title": "Richard Burns Rally", "studio": "Warthog Games", "igdb": 6004 }
+  { "id": "2004-60", "title": "Richard Burns Rally", "studio": "Warthog Games", "igdb": 6004 },
+  { "id": "2004-61", "title": "Painkiller", "studio": "People Can Fly", "igdb": 828 },
+  { "id": "2004-62", "title": "Thief: Deadly Shadows", "studio": "Ion Storm", "igdb": 3 },
+  { "id": "2004-63", "title": "Kingdom Hearts: Chain of Memories", "studio": "Jupiter Corporation", "igdb": 1220 },
+  { "id": "2004-64", "title": "Crash Twinsanity", "studio": "Traveller's Tales", "igdb": 1189 },
+  { "id": "2004-65", "title": "Killzone", "studio": "Guerrilla Games", "igdb": 1865 },
+  { "id": "2004-66", "title": "Sid Meier's Pirates!", "studio": "Firaxis Games", "igdb": 868 },
+  { "id": "2004-67", "title": "Battlefield Vietnam", "studio": "Digital Illusions CE: Canada", "igdb": 335 },
+  { "id": "2004-68", "title": "Mortal Kombat: Deception", "studio": "Midway Games", "igdb": 1613 },
+  { "id": "2004-69", "title": "Naruto: Ultimate Ninja 2", "studio": "CyberConnect2", "igdb": 19621 },
+  { "id": "2004-70", "title": "Dragon Ball Z: Supersonic Warriors", "studio": "Arc System Works", "igdb": 2576 }
  ],
  "2005": [
   { "id": "2005-1", "title": "Resident Evil 4", "studio": "Capcom" },
@@ -679,7 +779,17 @@
   { "id": "2005-57", "title": "Midnight Club 3: DUB Edition", "studio": "Rockstar San Diego", "igdb": 5928 },
   { "id": "2005-58", "title": "Brain Age: Train Your Brain in Minutes a Day!", "studio": "Nintendo", "igdb": 2712 },
   { "id": "2005-59", "title": "Pro Evolution Soccer 5", "studio": "Konami", "igdb": 72967 },
-  { "id": "2005-60", "title": "Flyff", "studio": "Gala Lab Corp.", "igdb": 12054 }
+  { "id": "2005-60", "title": "Flyff", "studio": "Gala Lab Corp.", "igdb": 12054 },
+  { "id": "2005-61", "title": "Metal Gear Solid 3: Subsistence", "studio": "Konami", "igdb": 479 },
+  { "id": "2005-62", "title": "Fable: The Lost Chapters", "studio": "Big Blue Box", "igdb": 694 },
+  { "id": "2005-63", "title": "Brothers in Arms: Road to Hill 30", "studio": "Gearbox Software", "igdb": 619 },
+  { "id": "2005-64", "title": "Samorost 2", "studio": "Amanita Design", "igdb": 8621 },
+  { "id": "2005-65", "title": "Dragon Ball Z: Budokai Tenkaichi", "studio": "Spike", "igdb": 2253 },
+  { "id": "2005-66", "title": "Total Overdose", "studio": "Deadline Games", "igdb": 6213 },
+  { "id": "2005-67", "title": "The Matrix: Path of Neo", "studio": "Shiny Entertainment", "igdb": 1004 },
+  { "id": "2005-68", "title": "Naruto: Ultimate Ninja 3", "studio": "CyberConnect2", "igdb": 19626 },
+  { "id": "2005-69", "title": "Saint Seiya: The Sanctuary", "studio": "Dimps", "igdb": 43345 },
+  { "id": "2005-70", "title": "Jump Super Stars", "studio": "Ganbarion", "igdb": 28835 }
  ],
  "2006": [
   { "id": "2006-1", "title": "The Elder Scrolls IV: Oblivion", "studio": "Bethesda Game Studios" },
@@ -741,7 +851,17 @@
   { "id": "2006-57", "title": "Dragon Quest Monsters: Joker", "studio": "Tose", "igdb": 17460 },
   { "id": "2006-58", "title": "Jump Ultimate Stars", "studio": "Ganbarion", "igdb": 40263 },
   { "id": "2006-59", "title": "Astérix & Obélix XXL 2: Mission: Las Vegum", "studio": "Étranges Libellules", "igdb": 81480 },
-  { "id": "2006-60", "title": "Line Rider", "studio": "Emergent Studios", "igdb": 28810 }
+  { "id": "2006-60", "title": "Line Rider", "studio": "Emergent Studios", "igdb": 28810 },
+  { "id": "2006-61", "title": "Marvel: Ultimate Alliance", "studio": "Beenox", "igdb": 4999 },
+  { "id": "2006-62", "title": "Tom Clancy's Rainbow Six: Vegas", "studio": "Ubisoft Montréal", "igdb": 909 },
+  { "id": "2006-63", "title": "Neverwinter Nights 2", "studio": "Obsidian Entertainment", "igdb": 214 },
+  { "id": "2006-64", "title": "Final Fantasy III (remake)", "studio": "Matrix Software", "igdb": 393 },
+  { "id": "2006-65", "title": "Mortal Kombat: Armageddon", "studio": "Just Games Interactive", "igdb": 1616 },
+  { "id": "2006-66", "title": "FIFA 07", "studio": "EA Canada", "igdb": 696 },
+  { "id": "2006-67", "title": "Lost Planet: Extreme Condition", "studio": "K2", "igdb": 1913 },
+  { "id": "2006-68", "title": "Dragon Ball Z: Budokai Tenkaichi 2", "studio": "Spike", "igdb": 2252 },
+  { "id": "2006-69", "title": "Sonic the Hedgehog", "studio": "Sonic Team", "igdb": 6231 },
+  { "id": "2006-70", "title": "Dragon Ball Z: Shin Budokai", "studio": "Dimps", "igdb": 2567 }
  ],
  "2007": [
   { "id": "2007-1", "title": "BioShock", "studio": "2K Boston" },
@@ -803,7 +923,17 @@
   { "id": "2007-57", "title": "Wii Fit", "studio": "Nintendo", "igdb": 2186 },
   { "id": "2007-58", "title": "Pokémon Donjon Mystère : Explorateurs du Temps et de l'Ombre", "studio": "Chunsoft", "igdb": 2321 },
   { "id": "2007-59", "title": "Drawn to Life", "studio": "5th Cell", "igdb": 4821 },
-  { "id": "2007-60", "title": "Papa's Pizzeria", "studio": "Flipline Studios", "igdb": 206853 }
+  { "id": "2007-60", "title": "Papa's Pizzeria", "studio": "Flipline Studios", "igdb": 206853 },
+  { "id": "2007-61", "title": "FIFA 08", "studio": "EA Canada", "igdb": 3135 },
+  { "id": "2007-62", "title": "The Darkness", "studio": "Starbreeze Studios", "igdb": 1347 },
+  { "id": "2007-63", "title": "Final Fantasy IV (remake)", "studio": "Matrix Software", "igdb": 399 },
+  { "id": "2007-64", "title": "Penumbra: Overture", "studio": "Frictional Games", "igdb": 8944 },
+  { "id": "2007-65", "title": "Ratchet & Clank: Size Matters", "studio": "High Impact Games", "igdb": 1791 },
+  { "id": "2007-66", "title": "Fire Emblem: Radiant Dawn", "studio": "Nintendo", "igdb": 1442 },
+  { "id": "2007-67", "title": "Naruto Shippuden: Ultimate Ninja 5", "studio": "CyberConnect2", "igdb": 25112 },
+  { "id": "2007-68", "title": "Naruto Shippuden: Ultimate Ninja 4", "studio": "CyberConnect2", "igdb": 19623 },
+  { "id": "2007-69", "title": "Naruto: Rise of a Ninja", "studio": "Ubisoft Montréal", "igdb": 7101 },
+  { "id": "2007-70", "title": "Dynasty Warriors: Gundam", "studio": "Omega Force", "igdb": 6977 }
  ],
  "2008": [
   { "id": "2008-1", "title": "Grand Theft Auto IV", "studio": "Rockstar North" },
@@ -865,7 +995,17 @@
   { "id": "2008-57", "title": "BlazBlue: Calamity Trigger", "studio": "Arc System Works", "igdb": 6441 },
   { "id": "2008-58", "title": "Inazuma Eleven", "studio": "Level-5", "igdb": 22688 },
   { "id": "2008-59", "title": "Monster Hunter Freedom Unite", "studio": "Capcom", "igdb": 20427 },
-  { "id": "2008-60", "title": "QWOP", "studio": "Bennett Foddy", "igdb": 8814 }
+  { "id": "2008-60", "title": "QWOP", "studio": "Bennett Foddy", "igdb": 8814 },
+  { "id": "2008-61", "title": "The Witcher: Enhanced Edition", "studio": "CD Projekt RED", "igdb": 20275 },
+  { "id": "2008-62", "title": "Bully: Scholarship Edition", "studio": "Rockstar Toronto", "igdb": 6574 },
+  { "id": "2008-63", "title": "Kirby Super Star Ultra", "studio": "HAL Laboratory", "igdb": 2647 },
+  { "id": "2008-64", "title": "Brothers in Arms: Hell's Highway", "studio": "Gearbox Software", "igdb": 618 },
+  { "id": "2008-65", "title": "Mortal Kombat vs. DC Universe", "studio": "Midway Games", "igdb": 1617 },
+  { "id": "2008-66", "title": "King's Bounty: The Legend", "studio": "Katauri Interactive", "igdb": 5039 },
+  { "id": "2008-67", "title": "Dark Sector", "studio": "Digital Extremes", "igdb": 6959 },
+  { "id": "2008-68", "title": "Dragon Ball Z: Burst Limit", "studio": "Namco Bandai Games", "igdb": 2569 },
+  { "id": "2008-69", "title": "Naruto: The Broken Bond", "studio": "Ubisoft Montréal", "igdb": 7102 },
+  { "id": "2008-70", "title": "Dragon Ball: Origins", "studio": "Game Republic", "igdb": 19308 }
  ],
  "2009": [
   { "id": "2009-1", "title": "Uncharted 2: Among Thieves", "studio": "Naughty Dog" },
@@ -927,7 +1067,17 @@
   { "id": "2009-57", "title": "Fireboy & Watergirl in the Forest Temple", "studio": "Oslo Albet", "igdb": 122941 },
   { "id": "2009-58", "title": "Inazuma Eleven 2", "studio": "Level-5", "igdb": 47835 },
   { "id": "2009-59", "title": "Super Mario 63", "studio": "Runouw", "igdb": 137008 },
-  { "id": "2009-60", "title": "Stick War", "studio": "Stick Page", "igdb": 234161 }
+  { "id": "2009-60", "title": "Stick War", "studio": "Stick Page", "igdb": 234161 },
+  { "id": "2009-61", "title": "Halo Wars", "studio": "Ensemble Studios", "igdb": 988 },
+  { "id": "2009-62", "title": "Warhammer 40,000: Dawn of War II", "studio": "Relic Entertainment", "igdb": 466 },
+  { "id": "2009-63", "title": "Kingdom Hearts 358/2 Days", "studio": "h.a.n.d.", "igdb": 1223 },
+  { "id": "2009-64", "title": "X-Men Origins: Wolverine", "studio": "Amaze Entertainment", "igdb": 573 },
+  { "id": "2009-65", "title": "Silent Hill: Shattered Memories", "studio": "Climax Studios", "igdb": 486 },
+  { "id": "2009-66", "title": "Harry Potter and the Half-Blood Prince", "studio": "EA Bright Light", "igdb": 4906 },
+  { "id": "2009-67", "title": "Assassin's Creed: Bloodlines", "studio": "Ubisoft Montréal", "igdb": 10661 },
+  { "id": "2009-68", "title": "The Lord of the Rings: Conquest", "studio": "Artificial Mind & Movement", "igdb": 7056 },
+  { "id": "2009-69", "title": "Pro Evolution Soccer 2010", "studio": "Konami", "igdb": 4649 },
+  { "id": "2009-70", "title": "Dragon Ball: Raging Blast", "studio": "Spike", "igdb": 19310 }
  ],
  "2010": [
   { "id": "2010-1", "title": "Red Dead Redemption", "studio": "Rockstar San Diego" },
@@ -989,7 +1139,17 @@
   { "id": "2010-57", "title": "Happy Wheels", "studio": "Fancy Force", "igdb": 28227 },
   { "id": "2010-58", "title": "Transformice", "studio": "Atelier 801", "igdb": 9628 },
   { "id": "2010-59", "title": "Just Dance 2", "studio": "Ubisoft Paris", "igdb": 2664 },
-  { "id": "2010-60", "title": "Inazuma Eleven 3", "studio": "Level-5", "igdb": 47675 }
+  { "id": "2010-60", "title": "Inazuma Eleven 3", "studio": "Level-5", "igdb": 47675 },
+  { "id": "2010-61", "title": "Spider-Man: Shattered Dimensions", "studio": "Beenox", "igdb": 553 },
+  { "id": "2010-62", "title": "Kane & Lynch 2: Dog Days", "studio": "IO Interactive", "igdb": 488 },
+  { "id": "2010-63", "title": "FIFA 11", "studio": "EA Canada", "igdb": 503 },
+  { "id": "2010-64", "title": "Lara Croft and the Guardian of Light", "studio": "Crystal Dynamics", "igdb": 769 },
+  { "id": "2010-65", "title": "Split/Second", "studio": "Black Rock Studios", "igdb": 2150 },
+  { "id": "2010-66", "title": "Back to the Future: The Game", "studio": "Telltale Games", "igdb": 3232 },
+  { "id": "2010-67", "title": "Naruto Shippuden: Ultimate Ninja Storm 2", "studio": "CyberConnect2", "igdb": 7098 },
+  { "id": "2010-68", "title": "Shank", "studio": "Klei Entertainment", "igdb": 7518 },
+  { "id": "2010-69", "title": "Dragon Ball: Raging Blast 2", "studio": "Spike", "igdb": 19311 },
+  { "id": "2010-70", "title": "Fist of the North Star: Ken's Rage", "studio": "Omega Force", "igdb": 6995 }
  ],
  "2011": [
   { "id": "2011-1", "title": "The Elder Scrolls V: Skyrim", "studio": "Bethesda Game Studios" },
@@ -1051,7 +1211,17 @@
   { "id": "2011-57", "title": "The Fancy Pants Adventures", "studio": "Over the Top Games", "igdb": 51634 },
   { "id": "2011-58", "title": "Inazuma Eleven Strikers", "studio": "Shade", "igdb": 4930 },
   { "id": "2011-59", "title": "Nintendogs + Cats", "studio": "Nintendo", "igdb": 3059 },
-  { "id": "2011-60", "title": "Inazuma Eleven GO", "studio": "Level-5", "igdb": 47673 }
+  { "id": "2011-60", "title": "Inazuma Eleven GO", "studio": "Level-5", "igdb": 47673 },
+  { "id": "2011-61", "title": "Halo: Combat Evolved Anniversary", "studio": "343 Industries", "igdb": 2640 },
+  { "id": "2011-62", "title": "Duke Nukem Forever", "studio": "Triptych Games", "igdb": 490 },
+  { "id": "2011-63", "title": "F.E.A.R. 3", "studio": "Day 1 Studios", "igdb": 514 },
+  { "id": "2011-64", "title": "Homefront", "studio": "Digital Extremes", "igdb": 1885 },
+  { "id": "2011-65", "title": "Magicka", "studio": "Arrowhead Game Studios", "igdb": 2042 },
+  { "id": "2011-66", "title": "Warhammer 40,000: Space Marine", "studio": "Relic Entertainment", "igdb": 578 },
+  { "id": "2011-67", "title": "Final Fantasy XIII-2", "studio": "Square Enix", "igdb": 384 },
+  { "id": "2011-68", "title": "Serious Sam 3: BFE", "studio": "Croteam", "igdb": 527 },
+  { "id": "2011-69", "title": "Dragon Ball Z: Ultimate Tenkaichi", "studio": "Spike", "igdb": 2574 },
+  { "id": "2011-70", "title": "Bleach: Soul Resurrección", "studio": "Racjin", "igdb": 7280 }
  ],
  "2012": [
   { "id": "2012-1", "title": "The Walking Dead", "studio": "Telltale Games" },
@@ -1113,7 +1283,17 @@
   { "id": "2012-57", "title": "Wakfu", "studio": "Ankama", "igdb": 9280 },
   { "id": "2012-58", "title": "Fantasy Life", "studio": "Level-5", "igdb": 6770 },
   { "id": "2012-59", "title": "Rune Factory 4", "studio": "Neverland", "igdb": 6874 },
-  { "id": "2012-60", "title": "Inazuma Eleven GO: Chrono Stones", "studio": "Level-5", "igdb": 9693 }
+  { "id": "2012-60", "title": "Inazuma Eleven GO: Chrono Stones", "studio": "Level-5", "igdb": 9693 },
+  { "id": "2012-61", "title": "Persona 4 Golden", "studio": "Atlus", "igdb": 2985 },
+  { "id": "2012-62", "title": "The Witcher 2: Assassins of Kings - Enhanced Edition", "studio": "CD Projekt RED", "igdb": 20740 },
+  { "id": "2012-63", "title": "Deponia", "studio": "Daedalic Entertainment", "igdb": 5060 },
+  { "id": "2012-64", "title": "Assassin's Creed III: Liberation", "studio": "Ubisoft Milan", "igdb": 3195 },
+  { "id": "2012-65", "title": "New Super Mario Bros. U", "studio": "Nintendo", "igdb": 2171 },
+  { "id": "2012-66", "title": "Thomas Was Alone", "studio": "Bithell Games", "igdb": 2291 },
+  { "id": "2012-67", "title": "Dear Esther", "studio": "The Chinese Room", "igdb": 3082 },
+  { "id": "2012-68", "title": "Dust: An Elysian Tail", "studio": "Humble Hearts", "igdb": 2130 },
+  { "id": "2012-69", "title": "Naruto Shippuden: Ultimate Ninja Storm Generations", "studio": "CyberConnect2", "igdb": 7100 },
+  { "id": "2012-70", "title": "One Piece: Pirate Warriors", "studio": "Omega Force", "igdb": 3161 }
  ],
  "2013": [
   { "id": "2013-1", "title": "The Last of Us", "studio": "Naughty Dog" },
@@ -1175,7 +1355,17 @@
   { "id": "2013-57", "title": "Killer Instinct", "studio": "Iron Galaxy Studios", "igdb": 10354 },
   { "id": "2013-58", "title": "GeoGuessr", "studio": "GeoGuessr", "igdb": 63350 },
   { "id": "2013-59", "title": "Yo-kai Watch", "studio": "Level-5", "igdb": 11197 },
-  { "id": "2013-60", "title": "The Wonderful 101", "studio": "PlatinumGames", "igdb": 2639 }
+  { "id": "2013-60", "title": "The Wonderful 101", "studio": "PlatinumGames", "igdb": 2639 },
+  { "id": "2013-61", "title": "Far Cry 3: Blood Dragon", "studio": "Ubisoft Montréal", "igdb": 2001 },
+  { "id": "2013-62", "title": "The Legend of Zelda: The Wind Waker HD", "studio": "Nintendo", "igdb": 2276 },
+  { "id": "2013-63", "title": "Call of Juarez: Gunslinger", "studio": "Techland", "igdb": 1976 },
+  { "id": "2013-64", "title": "Rogue Legacy", "studio": "Abstraction Games", "igdb": 3221 },
+  { "id": "2013-65", "title": "Tom Clancy's Splinter Cell: Blacklist", "studio": "Ubisoft Toronto", "igdb": 1305 },
+  { "id": "2013-66", "title": "Ryse: Son of Rome", "studio": "Crytek Frankfurt", "igdb": 3812 },
+  { "id": "2013-67", "title": "StarCraft II: Heart of the Swarm", "studio": "Blizzard Entertainment", "igdb": 457 },
+  { "id": "2013-68", "title": "JoJo's Bizarre Adventure: All Star Battle", "studio": "CyberConnect2", "igdb": 6517 },
+  { "id": "2013-69", "title": "One Piece: Pirate Warriors 2", "studio": "Omega Force", "igdb": 20857 },
+  { "id": "2013-70", "title": "Saint Seiya: Brave Soldiers", "studio": "Dimps", "igdb": 25202 }
  ],
  "2014": [
   { "id": "2014-1", "title": "Dragon Age: Inquisition", "studio": "BioWare" },
@@ -1237,7 +1427,17 @@
   { "id": "2014-57", "title": "Town of Salem", "studio": "BlankMediaGames", "igdb": 9658 },
   { "id": "2014-58", "title": "Crossy Road", "studio": "Hipster Whale", "igdb": 10635 },
   { "id": "2014-59", "title": "Yo-kai Watch 2", "studio": "Level-5", "igdb": 11658 },
-  { "id": "2014-60", "title": "Run 3", "studio": "player_03", "igdb": 28123 }
+  { "id": "2014-60", "title": "Run 3", "studio": "player_03", "igdb": 28123 },
+  { "id": "2014-61", "title": "The Last of Us Remastered", "studio": "Naughty Dog", "igdb": 6036 },
+  { "id": "2014-62", "title": "Metro 2033 Redux", "studio": "4A Games", "igdb": 80853 },
+  { "id": "2014-63", "title": "Metro: Last Light Redux", "studio": "4A Games", "igdb": 50199 },
+  { "id": "2014-64", "title": "Super Smash Bros. for Nintendo 3DS", "studio": "Bandai Namco Games", "igdb": 9621 },
+  { "id": "2014-65", "title": "Black Desert", "studio": "Pearl Abyss", "igdb": 6292 },
+  { "id": "2014-66", "title": "Elite: Dangerous", "studio": "Frontier Developments", "igdb": 2955 },
+  { "id": "2014-67", "title": "Banished", "studio": "Shining Rock Software", "igdb": 2002 },
+  { "id": "2014-68", "title": "Naruto Shippuden: Ultimate Ninja Storm Revolution", "studio": "CyberConnect2", "igdb": 8479 },
+  { "id": "2014-69", "title": "Dragon Ball Z: Battle of Z", "studio": "Artdink", "igdb": 2583 },
+  { "id": "2014-70", "title": "J-Stars Victory Vs", "studio": "Spike Chunsoft", "igdb": 7355 }
  ],
  "2015": [
   { "id": "2015-1", "title": "The Witcher 3: Wild Hunt", "studio": "CD Projekt Red" },
@@ -1299,7 +1499,17 @@
   { "id": "2015-57", "title": "One Piece: Pirate Warriors 3", "studio": "Koei Tecmo Games", "igdb": 6804 },
   { "id": "2015-58", "title": "Pokémon Méga Donjon Mystère", "studio": "Spike Chunsoft", "igdb": 10906 },
   { "id": "2015-59", "title": "Pokkén Tournament", "studio": "Bandai Namco Entertainment", "igdb": 18138 },
-  { "id": "2015-60", "title": "N++", "studio": "Metanet Software", "igdb": 8750 }
+  { "id": "2015-60", "title": "N++", "studio": "Metanet Software", "igdb": 8750 },
+  { "id": "2015-61", "title": "Dark Souls II: Scholar of the First Sin", "studio": "FromSoftware", "igdb": 8222 },
+  { "id": "2015-62", "title": "Grim Fandango Remastered", "studio": "Double Fine Productions", "igdb": 8682 },
+  { "id": "2015-63", "title": "God of War III: Remastered", "studio": "Red Kite Games", "igdb": 19959 },
+  { "id": "2015-64", "title": "Dragon Ball: Xenoverse", "studio": "Dimps", "igdb": 7408 },
+  { "id": "2015-65", "title": "Emily Is Away", "studio": "Kyle Seeley", "igdb": 14762 },
+  { "id": "2015-66", "title": "Assassin's Creed Chronicles: China", "studio": "Climax Studios", "igdb": 8223 },
+  { "id": "2015-67", "title": "Minecraft: Story Mode", "studio": "Mojang Studios", "igdb": 8339 },
+  { "id": "2015-68", "title": "Mini Metro", "studio": "Dinosaur Polo Club", "igdb": 7767 },
+  { "id": "2015-69", "title": "Downwell", "studio": "Moppin", "igdb": 13677 },
+  { "id": "2015-70", "title": "Saint Seiya: Soldiers' Soul", "studio": "Dimps", "igdb": 21591 }
  ],
  "2016": [
   { "id": "2016-1", "title": "Overwatch", "studio": "Blizzard Entertainment" },
@@ -1361,7 +1571,17 @@
   { "id": "2016-57", "title": "Planet Coaster", "studio": "Frontier Developments", "igdb": 18829 },
   { "id": "2016-58", "title": "SpeedRunners", "studio": "DoubleDutch Games", "igdb": 9527 },
   { "id": "2016-59", "title": "Kirby: Planet Robobot", "studio": "HAL Laboratory", "igdb": 18221 },
-  { "id": "2016-60", "title": "Slither.io", "studio": "Steve Howse", "igdb": 22712 }
+  { "id": "2016-60", "title": "Slither.io", "studio": "Steve Howse", "igdb": 22712 },
+  { "id": "2016-61", "title": "Ori and the Blind Forest: Definitive Edition", "studio": "Moon Studios", "igdb": 19456 },
+  { "id": "2016-62", "title": "Gears of War 4", "studio": "The Coalition", "igdb": 11186 },
+  { "id": "2016-63", "title": "BioShock Remastered", "studio": "2K Australia", "igdb": 34293 },
+  { "id": "2016-64", "title": "Hyper Light Drifter", "studio": "Heart Machine", "igdb": 9806 },
+  { "id": "2016-65", "title": "Call of Duty: Modern Warfare Remastered", "studio": "Certain Affinity", "igdb": 24920 },
+  { "id": "2016-66", "title": "The Walking Dead: Michonne", "studio": "Telltale Games", "igdb": 11204 },
+  { "id": "2016-67", "title": "Shadow Tactics: Blades of the Shogun", "studio": "Mimimi Games", "igdb": 19085 },
+  { "id": "2016-68", "title": "Dragon Ball: Xenoverse 2", "studio": "Dimps", "igdb": 19449 },
+  { "id": "2016-69", "title": "Attack on Titan", "studio": "Omega Force", "igdb": 14879 },
+  { "id": "2016-70", "title": "One Piece: Burning Blood", "studio": "Spike Chunsoft", "igdb": 18443 }
  ],
  "2017": [
   { "id": "2017-1", "title": "The Legend of Zelda: Breath of the Wild", "studio": "Nintendo" },
@@ -1423,7 +1643,17 @@
   { "id": "2017-57", "title": "Fire Emblem Heroes", "studio": "Nintendo", "igdb": 26841 },
   { "id": "2017-58", "title": "Free Fire", "studio": "111dots Studio", "igdb": 87622 },
   { "id": "2017-59", "title": "Bendy and the Ink Machine", "studio": "TheMeatly Games", "igdb": 28311 },
-  { "id": "2017-60", "title": "Skribbl.io", "studio": "ticedev", "igdb": 76565 }
+  { "id": "2017-60", "title": "Skribbl.io", "studio": "ticedev", "igdb": 76565 },
+  { "id": "2017-61", "title": "Mario Kart 8 Deluxe", "studio": "Nintendo", "igdb": 26764 },
+  { "id": "2017-62", "title": "Gorogoa", "studio": "Jason Roberts", "igdb": 9136 },
+  { "id": "2017-63", "title": "Yakuza Kiwami 2", "studio": "Ryu Ga Gotoku Studio", "igdb": 55090 },
+  { "id": "2017-64", "title": "Observer", "studio": "Bloober Team", "igdb": 19545 },
+  { "id": "2017-65", "title": "Albion Online", "studio": "Sandbox Interactive", "igdb": 19698 },
+  { "id": "2017-66", "title": "We Were Here", "studio": "Total Mayhem Games", "igdb": 27310 },
+  { "id": "2017-67", "title": "Getting Over It with Bennett Foddy", "studio": "Bennett Foddy", "igdb": 72373 },
+  { "id": "2017-68", "title": "Pyre", "studio": "Supergiant Games", "igdb": 18822 },
+  { "id": "2017-69", "title": "Thimbleweed Park", "studio": "Terrible Toybox", "igdb": 10232 },
+  { "id": "2017-70", "title": "Digimon Story: Cyber Sleuth - Hacker's Memory", "studio": "Media.Vision", "igdb": 27920 }
  ],
  "2018": [
   { "id": "2018-1", "title": "God of War", "studio": "Santa Monica Studio" },
@@ -1485,7 +1715,17 @@
   { "id": "2018-57", "title": "Brawl Stars", "studio": "Supercell", "igdb": 55945 },
   { "id": "2018-58", "title": "Kenshi", "studio": "Lo-Fi Games", "igdb": 30225 },
   { "id": "2018-59", "title": "Dragon Quest Builders 2", "studio": "Omega Force", "igdb": 54548 },
-  { "id": "2018-60", "title": "Krunker", "studio": "FRVR", "igdb": 109096 }
+  { "id": "2018-60", "title": "Krunker", "studio": "FRVR", "igdb": 109096 },
+  { "id": "2018-61", "title": "Dark Souls: Remastered", "studio": "QLOC", "igdb": 81085 },
+  { "id": "2018-62", "title": "The Awesome Adventures of Captain Spirit", "studio": "DON'T NOD", "igdb": 103283 },
+  { "id": "2018-63", "title": "Gwent: The Witcher Card Game", "studio": "CD Projekt RED", "igdb": 19474 },
+  { "id": "2018-64", "title": "Divinity: Original Sin II - Definitive Edition", "studio": "Larian Studios", "igdb": 103337 },
+  { "id": "2018-65", "title": "Darksiders III", "studio": "Gunfire Games", "igdb": 28380 },
+  { "id": "2018-66", "title": "State of Decay 2", "studio": "Undead Labs", "igdb": 19541 },
+  { "id": "2018-67", "title": "PUBG Mobile", "studio": "LightSpeed Studios", "igdb": 95340 },
+  { "id": "2018-68", "title": "Naruto to Boruto: Shinobi Striker", "studio": "Soleil", "igdb": 28175 },
+  { "id": "2018-69", "title": "My Hero One's Justice", "studio": "Byking", "igdb": 76428 },
+  { "id": "2018-70", "title": "Fist of the North Star: Lost Paradise", "studio": "Ryu Ga Gotoku Studio", "igdb": 55112 }
  ],
  "2019": [
   { "id": "2019-1", "title": "Sekiro: Shadows Die Twice", "studio": "FromSoftware" },
@@ -1547,7 +1787,17 @@
   { "id": "2019-57", "title": "Astral Chain", "studio": "PlatinumGames", "igdb": 115283 },
   { "id": "2019-58", "title": "Tetris 99", "studio": "Arika", "igdb": 115282 },
   { "id": "2019-59", "title": "Planet Zoo", "studio": "Frontier Developments", "igdb": 117717 },
-  { "id": "2019-60", "title": "Mario Kart Tour", "studio": "Nintendo", "igdb": 85663 }
+  { "id": "2019-60", "title": "Mario Kart Tour", "studio": "Nintendo", "igdb": 85663 },
+  { "id": "2019-61", "title": "Persona 5 Royal", "studio": "P Studio", "igdb": 114283 },
+  { "id": "2019-62", "title": "Age of Empires II: Definitive Edition", "studio": "World's Edge", "igdb": 55056 },
+  { "id": "2019-63", "title": "My Time at Portia", "studio": "Pathea Games", "igdb": 43165 },
+  { "id": "2019-64", "title": "13 Sentinels: Aegis Rim", "studio": "Vanillaware", "igdb": 28337 },
+  { "id": "2019-65", "title": "AI: The Somnium Files", "studio": "Spike Chunsoft", "igdb": 104971 },
+  { "id": "2019-66", "title": "Ace Combat 7: Skies Unknown", "studio": "Project Aces", "igdb": 14758 },
+  { "id": "2019-67", "title": "Assassin's Creed III Remastered", "studio": "Ubisoft Barcelona", "igdb": 109532 },
+  { "id": "2019-68", "title": "Sayonara Wild Hearts", "studio": "Simogo", "igdb": 113107 },
+  { "id": "2019-69", "title": "Jump Force", "studio": "Spike Chunsoft", "igdb": 103288 },
+  { "id": "2019-70", "title": "One Piece: World Seeker", "studio": "Ganbarion", "igdb": 76742 }
  ],
  "2020": [
   { "id": "2020-1", "title": "The Last of Us Part II", "studio": "Naughty Dog" },
@@ -1609,7 +1859,17 @@
   { "id": "2020-57", "title": "Milk Inside a Bag of Milk Inside a Bag of Milk", "studio": "Nikita Kryukov", "igdb": 139295 },
   { "id": "2020-58", "title": "Besiege", "studio": "Spiderling Games", "igdb": 9047 },
   { "id": "2020-59", "title": "Spelunky 2", "studio": "BlitWorks", "igdb": 75239 },
-  { "id": "2020-60", "title": "Friday Night Funkin'", "studio": "Funkin' Crew", "igdb": 140635 }
+  { "id": "2020-60", "title": "Friday Night Funkin'", "studio": "Funkin' Crew", "igdb": 140635 },
+  { "id": "2020-61", "title": "Mafia: Definitive Edition", "studio": "Hangar 13", "igdb": 134070 },
+  { "id": "2020-62", "title": "Marvel's Spider-Man Remastered", "studio": "Insomniac Games", "igdb": 138949 },
+  { "id": "2020-63", "title": "Mafia II: Definitive Edition", "studio": "D3T Limited", "igdb": 134071 },
+  { "id": "2020-64", "title": "Call of Duty: Modern Warfare 2 Campaign Remastered", "studio": "Infinity Ward", "igdb": 95062 },
+  { "id": "2020-65", "title": "Squad", "studio": "Offworld Industries", "igdb": 9495 },
+  { "id": "2020-66", "title": "Visage", "studio": "SadSquare Studio", "igdb": 18020 },
+  { "id": "2020-67", "title": "Coffee Talk", "studio": "Toge Productions", "igdb": 106847 },
+  { "id": "2020-68", "title": "Persona 5 Strikers", "studio": "Omega Force", "igdb": 117731 },
+  { "id": "2020-69", "title": "One Piece: Pirate Warriors 4", "studio": "Koei Tecmo Games", "igdb": 120436 },
+  { "id": "2020-70", "title": "Captain Tsubasa: Rise of New Champions", "studio": "Tamsoft", "igdb": 128769 }
  ],
  "2021": [
   { "id": "2021-1", "title": "It Takes Two", "studio": "Hazelight Studios" },
@@ -1671,7 +1931,17 @@
   { "id": "2021-57", "title": "Chivalry 2", "studio": "Torn Banner Studios", "igdb": 119342 },
   { "id": "2021-58", "title": "Bowser's Fury", "studio": "Nintendo", "igdb": 142909 },
   { "id": "2021-59", "title": "Farming Simulator 22", "studio": "Giants Software", "igdb": 146112 },
-  { "id": "2021-60", "title": "Wordle", "studio": "Josh Wardle", "igdb": 186090 }
+  { "id": "2021-60", "title": "Wordle", "studio": "Josh Wardle", "igdb": 186090 },
+  { "id": "2021-61", "title": "Ghost of Tsushima: Director's Cut", "studio": "Sucker Punch Productions", "igdb": 153700 },
+  { "id": "2021-62", "title": "Disco Elysium: The Final Cut", "studio": "ZA/UM", "igdb": 141540 },
+  { "id": "2021-63", "title": "NieR Replicant ver.1.22474487139...", "studio": "Toylogic", "igdb": 131999 },
+  { "id": "2021-64", "title": "Crab Game", "studio": "Dani", "igdb": 178351 },
+  { "id": "2021-65", "title": "Jurassic World Evolution 2", "studio": "Frontier Developments", "igdb": 152064 },
+  { "id": "2021-66", "title": "Bright Memory: Infinite", "studio": "FYQD-Studio", "igdb": 113739 },
+  { "id": "2021-67", "title": "Everhood", "studio": "Jordi Roca", "igdb": 132083 },
+  { "id": "2021-68", "title": "Lost Judgment", "studio": "Ryu Ga Gotoku Studio", "igdb": 146851 },
+  { "id": "2021-69", "title": "Chernobylite", "studio": "The Farm 51", "igdb": 115054 },
+  { "id": "2021-70", "title": "Demon Slayer: Kimetsu no Yaiba - The Hinokami Chronicles", "studio": "CyberConnect2", "igdb": 153054 }
  ],
  "2022": [
   { "id": "2022-1", "title": "Elden Ring", "studio": "FromSoftware" },
@@ -1733,7 +2003,17 @@
   { "id": "2022-57", "title": "Teardown", "studio": "Tuxedo Labs", "igdb": 122666 },
   { "id": "2022-58", "title": "Dorfromantik", "studio": "Toukana Interactive", "igdb": 134799 },
   { "id": "2022-59", "title": "Total War: Warhammer III", "studio": "The Creative Assembly", "igdb": 143114 },
-  { "id": "2022-60", "title": "Goddess of Victory: Nikke", "studio": "SHIFT UP", "igdb": 117199 }
+  { "id": "2022-60", "title": "Goddess of Victory: Nikke", "studio": "SHIFT UP", "igdb": 117199 },
+  { "id": "2022-61", "title": "The Stanley Parable: Ultra Deluxe", "studio": "Crows Crows Crows", "igdb": 113119 },
+  { "id": "2022-62", "title": "Uncharted 4: A Thief's End - Remastered", "studio": "Naughty Dog", "igdb": 168668 },
+  { "id": "2022-63", "title": "Crisis Core: Final Fantasy VII - Reunion", "studio": "Tose", "igdb": 205201 },
+  { "id": "2022-64", "title": "Strange Horticulture", "studio": "Bad Viking", "igdb": 186597 },
+  { "id": "2022-65", "title": "Iron Lung", "studio": "David Szymanski", "igdb": 190361 },
+  { "id": "2022-66", "title": "Rogue Legacy 2", "studio": "Cellar Door Games", "igdb": 132058 },
+  { "id": "2022-67", "title": "Potion Craft", "studio": "niceplay games", "igdb": 142941 },
+  { "id": "2022-68", "title": "Tinykin", "studio": "Splashteam", "igdb": 152267 },
+  { "id": "2022-69", "title": "Digimon Survive", "studio": "Hyde,Inc.", "igdb": 105417 },
+  { "id": "2022-70", "title": "JoJo's Bizarre Adventure: All-Star Battle R", "studio": "CyberConnect2", "igdb": 194208 }
  ],
  "2023": [
   { "id": "2023-1", "title": "Baldur's Gate 3", "studio": "Larian Studios" },
@@ -1795,7 +2075,17 @@
   { "id": "2023-57", "title": "Slay the Princess", "studio": "Black Tabby Games", "igdb": 210395 },
   { "id": "2023-58", "title": "Avatar: Frontiers of Pandora", "studio": "Massive Entertainment", "igdb": 152202 },
   { "id": "2023-59", "title": "System Shock (remake)", "studio": "Nightdive Studios", "igdb": 18375 },
-  { "id": "2023-60", "title": "Fire Emblem Engage", "studio": "Intelligent Systems", "igdb": 217550 }
+  { "id": "2023-60", "title": "Fire Emblem Engage", "studio": "Intelligent Systems", "igdb": 217550 },
+  { "id": "2023-61", "title": "Metroid Prime Remastered", "studio": "Retro Studios", "igdb": 236663 },
+  { "id": "2023-62", "title": "The Talos Principle II", "studio": "Croteam", "igdb": 79864 },
+  { "id": "2023-63", "title": "Storyteller", "studio": "Daniel Benmergui", "igdb": 159299 },
+  { "id": "2023-64", "title": "Wo Long: Fallen Dynasty", "studio": "Team NINJA", "igdb": 204628 },
+  { "id": "2023-65", "title": "Octopath Traveler II", "studio": "ACQUIRE Corp.", "igdb": 217554 },
+  { "id": "2023-66", "title": "Venba", "studio": "Visai Games", "igdb": 141704 },
+  { "id": "2023-67", "title": "Cities: Skylines II", "studio": "Colossal Order", "igdb": 240902 },
+  { "id": "2023-68", "title": "Football Manager 2024", "studio": "Sports Interactive", "igdb": 266382 },
+  { "id": "2023-69", "title": "One Piece Odyssey", "studio": "ILCA", "igdb": 194837 },
+  { "id": "2023-70", "title": "Naruto x Boruto: Ultimate Ninja Storm Connections", "studio": "CyberConnect2", "igdb": 239385 }
  ],
  "2024": [
   { "id": "2024-1", "title": "Astro Bot", "studio": "Team Asobi" },
@@ -1857,7 +2147,17 @@
   { "id": "2024-57", "title": "Infinity Nikki", "studio": "Papergames", "igdb": 228349 },
   { "id": "2024-58", "title": "Another Crab's Treasure", "studio": "Aggro Crab Games", "igdb": 200903 },
   { "id": "2024-59", "title": "Alone in the Dark (remake)", "studio": "Pieces Interactive", "igdb": 213237 },
-  { "id": "2024-60", "title": "Pokémon Trading Card Game Pocket", "studio": "The Pokémon Company", "igdb": 288324 }
+  { "id": "2024-60", "title": "Pokémon Trading Card Game Pocket", "studio": "The Pokémon Company", "igdb": 288324 },
+  { "id": "2024-61", "title": "The Last of Us Part II Remastered", "studio": "Naughty Dog", "igdb": 277143 },
+  { "id": "2024-62", "title": "Life Is Strange: Double Exposure", "studio": "Deck Nine", "igdb": 305158 },
+  { "id": "2024-63", "title": "Core Keeper", "studio": "Pugstorm", "igdb": 152127 },
+  { "id": "2024-64", "title": "Halls of Torment", "studio": "Chasing Carrots", "igdb": 235846 },
+  { "id": "2024-65", "title": "The Plucky Squire", "studio": "All Possible Futures", "igdb": 204381 },
+  { "id": "2024-66", "title": "Granblue Fantasy: Relink", "studio": "Cygames Osaka", "igdb": 22788 },
+  { "id": "2024-67", "title": "Rise Online", "studio": "Rokogame Studios", "igdb": 133581 },
+  { "id": "2024-68", "title": "Suicide Squad: Kill the Justice League", "studio": "Rocksteady Studios", "igdb": 136627 },
+  { "id": "2024-69", "title": "Frostpunk 2", "studio": "11 bit studios", "igdb": 164290 },
+  { "id": "2024-70", "title": "Jujutsu Kaisen: Cursed Clash", "studio": "Byking", "igdb": 255396 }
  ],
  "2025": [
   { "id": "2025-1", "title": "Clair Obscur: Expedition 33", "studio": "Sandfall Interactive" },
@@ -1919,7 +2219,17 @@
   { "id": "2025-57", "title": "Skate.", "studio": "Full Circle", "igdb": 52826 },
   { "id": "2025-58", "title": "RV There Yet?", "studio": "Nuggets Entertainment", "igdb": 373580 },
   { "id": "2025-59", "title": "Inazuma Eleven: Victory Road", "studio": "Level-5", "igdb": 72812 },
-  { "id": "2025-60", "title": "Fantasy Life i: The Girl Who Steals Time", "studio": "Level-5", "igdb": 236664 }
+  { "id": "2025-60", "title": "Fantasy Life i: The Girl Who Steals Time", "studio": "Level-5", "igdb": 236664 },
+  { "id": "2025-61", "title": "The Elder Scrolls IV: Oblivion Remastered", "studio": "Virtuos", "igdb": 267306 },
+  { "id": "2025-62", "title": "Metroid Prime 4: Beyond", "studio": "Nintendo", "igdb": 37136 },
+  { "id": "2025-63", "title": "Vampire: The Masquerade - Bloodlines 2", "studio": "The Chinese Room", "igdb": 116530 },
+  { "id": "2025-64", "title": "Sword of the Sea", "studio": "Giant Squid", "igdb": 250620 },
+  { "id": "2025-65", "title": "Atomfall", "studio": "Rebellion Developments", "igdb": 305159 },
+  { "id": "2025-66", "title": "Hell Is Us", "studio": "Rogue Factor", "igdb": 196954 },
+  { "id": "2025-67", "title": "FragPunk", "studio": "Bad Guitar Studio", "igdb": 305155 },
+  { "id": "2025-68", "title": "Sonic Racing: CrossWorlds", "studio": "Sonic Team", "igdb": 325608 },
+  { "id": "2025-69", "title": "Digimon Story: Time Stranger", "studio": "Media.Vision", "igdb": 331188 },
+  { "id": "2025-70", "title": "Bleach: Rebirth of Souls", "studio": "Tamsoft", "igdb": 307765 }
  ],
  "2026": [
   { "id": "2026-1", "title": "Grand Theft Auto VI", "studio": "Rockstar North" },
@@ -1981,6 +2291,16 @@
   { "id": "2026-57", "title": "Pokémon Champions", "studio": "The Pokémon Works", "igdb": 333568 },
   { "id": "2026-58", "title": "Vampire Crawlers: The Turbo Wildcard from Vampire Survivors", "studio": "Poncle", "igdb": 378229 },
   { "id": "2026-59", "title": "The Seven Deadly Sins: Origin", "studio": "Netmarble F&C", "igdb": 194143 },
-  { "id": "2026-60", "title": "Heartopia", "studio": "XD", "igdb": 340595 }
+  { "id": "2026-60", "title": "Heartopia", "studio": "XD", "igdb": 340595 },
+  { "id": "2026-61", "title": "Star Fox", "studio": "Velan Studios", "igdb": 400709 },
+  { "id": "2026-62", "title": "Mistfall Hunter", "studio": "Bellring Games", "igdb": 320141 },
+  { "id": "2026-63", "title": "Wardogs", "studio": "Bulkhead", "igdb": 388285 },
+  { "id": "2026-64", "title": "Backrooms: Escape Together", "studio": "Triiodide Studios", "igdb": 220348 },
+  { "id": "2026-65", "title": "9 Kings", "studio": "Sad Socket", "igdb": 288741 },
+  { "id": "2026-66", "title": "Rob Run", "studio": "Kefir", "igdb": 416015 },
+  { "id": "2026-67", "title": "Fields of Mistria", "studio": "NPC Studio", "igdb": 226035 },
+  { "id": "2026-68", "title": "High on Life 2", "studio": "Squanch Games", "igdb": 348166 },
+  { "id": "2026-69", "title": "Clive Barker's Hellraiser: Revival", "studio": "Mad Head Games", "igdb": 356552 },
+  { "id": "2026-70", "title": "Timberborn", "studio": "Mechanistry", "igdb": 126381 }
  ]
 }

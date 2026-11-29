@@ -101,28 +101,26 @@ function nommesParRang(nommes, garder) {
   return rangs;
 }
 
+/** Un tournoi par catégorie tire ses jeux parmi les mieux placés de la catégorie : trois fois plus qu'il n'en faut. */
+const LARGEUR_DU_CHOIX = 3;
+
 /**
- * Les participants d'un tournoi tiré des nommés. On prend d'abord le premier nommé de chaque année, puis le
- * deuxième, et ainsi de suite jusqu'à remplir le tournoi : avec 32 années, un tournoi de 32 jeux réunit les N°01,
- * un tournoi de 64 jeux les N°01 et les N°02. Si un rang ne rentre pas en entier, le sort choisit.
- * Puis le sort décide de l'ordre, donc des affiches.
- * Avec un filtre « garder » (une catégorie), seuls les nommés qui le passent sont pris, dans le même ordre :
- * les mieux placés de chaque année d'abord.
+ * Les participants d'un tournoi tiré des mieux placés. On réunit d'abord les jeux les mieux placés (les N°01 de
+ * chaque année, puis les N°02, et ainsi de suite), trois fois plus qu'il n'en faut ; puis le sort choisit parmi
+ * eux, et décide de l'ordre, donc des affiches. Deux tournois de suite ne réunissent donc pas les mêmes jeux.
+ * Avec un filtre « garder » (une catégorie), seuls les nommés qui le passent comptent : c'est le tirage des
+ * tournois par catégorie. Si la catégorie a moins de jeux que trois fois la taille, tous peuvent être tirés.
  */
 export function participantsDesNommes(nommes, taille, hasard = Math.random, garder = null) {
-  const retenus = [];
-  for (const duRang of nommesParRang(nommes, garder)) {
-    const place = taille - retenus.length;
-    if (place <= 0) break;
-    retenus.push(...(duRang.length <= place ? duRang : melanger(duRang, hasard).slice(0, place)));
-  }
-  return melanger(retenus, hasard);
+  const mieuxPlaces = premiersNommes(nommes, LARGEUR_DU_CHOIX * taille, garder);
+  return melanger(mieuxPlaces, hasard).slice(0, Math.max(0, taille));
 }
 
 /**
- * Un aperçu, sans hasard, des jeux qu'un tournoi prendrait en premier : les N°01 de chaque année, puis les N°02…
- * jusqu'à en avoir « nombre ». Si un rang ne rentre pas en entier, on y pioche à intervalles réguliers,
- * pour montrer des jeux de toutes les époques plutôt que les plus anciens seulement.
+ * Les jeux les mieux placés, sans hasard : les N°01 de chaque année, puis les N°02… jusqu'à en avoir « nombre ».
+ * Si un rang ne rentre pas en entier, on y pioche à intervalles réguliers, pour garder des jeux de toutes
+ * les époques plutôt que les plus anciens seulement. Sert à réunir les jeux qu'un tournoi par catégorie peut
+ * tirer, et à en montrer un aperçu.
  */
 export function premiersNommes(nommes, nombre, garder = null) {
   const retenus = [];
@@ -136,26 +134,42 @@ export function premiersNommes(nommes, nombre, garder = null) {
 }
 
 /**
- * Les participants d'un grand tournoi tiré au sort parmi tous les nommés, autant dans chaque année :
- * avec 32 années, un tournoi de 64 jeux prend deux jeux au hasard par année. Quand le compte ne tombe pas
- * juste, le sort désigne les années qui en donnent un de plus. Puis le sort décide de l'ordre, donc des affiches.
+ * Les participants d'un grand tournoi : le sort choisit autant de jeux dans chaque année. Avec 32 années, un
+ * tournoi de 64 jeux prend deux jeux par année. Quand le compte ne tombe pas juste, le sort désigne les années
+ * qui en donnent un de plus. Puis le sort décide de l'ordre, donc des affiches.
+ * « profondeur » dit jusqu'où le sort peut aller dans chaque année : sans elle, n'importe quel nommé peut sortir
+ * (le tirage « Au hasard ») ; avec profondeurDesFavoris(), seulement les premiers nommés (« Les favoris »).
+ * Dans les deux cas, deux tournois de suite ne réunissent pas les mêmes jeux.
  */
-export function participantsAuHasard(nommes, taille, hasard = Math.random) {
+export function participantsAuHasard(nommes, taille, hasard = Math.random, profondeur = Infinity) {
   const annees = anneesDe(nommes);
   if (annees.length === 0 || taille <= 0) return [];
   const parAnnee = Math.floor(taille / annees.length);
   const unDePlus = new Set(melanger(annees, hasard).slice(0, taille - parAnnee * annees.length));
   const retenus = [];
-  const restes = [];
+  const restes = []; // des jeux qui pouvaient sortir et ne sont pas sortis
+  const fonds = []; // des jeux trop loin dans leur année pour sortir
   for (const annee of annees) {
-    const jeux = melanger(nommes[annee], hasard).map((jeu) => ({ id: jeu.id, annee, title: jeu.title, studio: jeu.studio || '' }));
+    const participant = (jeu) => ({ id: jeu.id, annee, title: jeu.title, studio: jeu.studio || '' });
+    const jeux = melanger(nommes[annee].slice(0, profondeur), hasard).map(participant);
     const part = parAnnee + (unDePlus.has(annee) ? 1 : 0);
     retenus.push(...jeux.slice(0, part));
     restes.push(...jeux.slice(part));
+    fonds.push(...nommes[annee].slice(profondeur).map(participant));
   }
-  // Une année trop courte pour donner sa part : on complète avec ce qui reste des autres années.
+  // Une année trop courte pour donner sa part : on complète avec ce qui reste des autres années, les mieux placés d'abord.
   if (retenus.length < taille) retenus.push(...melanger(restes, hasard).slice(0, taille - retenus.length));
+  if (retenus.length < taille) retenus.push(...melanger(fonds, hasard).slice(0, taille - retenus.length));
   return melanger(retenus, hasard);
+}
+
+/**
+ * Jusqu'où le sort peut aller dans chaque année pour « Les favoris » : les dix premiers nommés au moins,
+ * et trois fois plus de jeux que l'année ne doit en donner (24 pour un tournoi de 256 jeux sur 32 années).
+ */
+export function profondeurDesFavoris(nommes, taille) {
+  const annees = Math.max(anneesDe(nommes).length, 1);
+  return Math.max(10, LARGEUR_DU_CHOIX * Math.ceil(taille / annees));
 }
 
 /** Les participants du tournoi de la liste : tous les GOTY de la personne, dans un ordre tiré au sort. */

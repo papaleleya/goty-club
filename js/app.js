@@ -37,7 +37,9 @@ const app = {
   nommes: {}, // le contenu de data/nommes.json
   annees: [], // les années du site, dans l'ordre
   jaquettes: {}, // le contenu de data/jaquettes.json : l'image de chaque nommé
-  categories: {}, // le contenu de data/categories.json : les catégories de chaque nommé (RPG, FPS…)
+  categories: {}, // le contenu de data/categories.json : les catégories de chaque jeu (RPG, FPS…)
+  catalogue: {}, // tous les jeux du site, année par année : les nommés, puis la réserve (data/reserve.json).
+  // La réserve ne s'affiche pas dans les listes de GOTY : elle nourrit les tournois par catégorie.
   liste: listeVide(), // la liste de la personne : ses GOTY et ses jeux ajoutés
   goat: goatVide(), // le tournoi du GOAT en cours et les GOAT déjà sacrés (voir js/tournoi.js)
   ecran: 'accueil', // 'accueil', 'creation', 'liste', 'goat' (le hall du tournoi) ou 'duel' (le tournoi)
@@ -151,8 +153,14 @@ function afficher() {
  * au clavier, l'élément qui reçoit le focus ne passe jamais dessous (voir « scroll-padding-bottom »).
  */
 function mesurerLaBarre() {
-  const barre = zones[app.ecran].querySelector('.barre-bas');
-  document.documentElement.style.setProperty('--hauteur-barre-bas', `${barre ? barre.offsetHeight : 0}px`);
+  const zone = zones[app.ecran];
+  const barre = zone.querySelector('.barre-bas');
+  const reglages = document.documentElement.style;
+  reglages.setProperty('--hauteur-barre-bas', `${barre ? barre.offsetHeight : 0}px`);
+  // Ce qu'il y a au-dessus de l'écran affiché : l'en-tête, et le bandeau d'alerte s'il est là. Avec la barre,
+  // la feuille de style en déduit la hauteur qu'il reste, pour qu'un écran presque vide remplisse quand même
+  // la fenêtre et que sa barre reste tout en bas (voir « .creation » dans css/styles.css).
+  reglages.setProperty('--hauteur-entete', `${Math.round(zone.getBoundingClientRect().top + window.scrollY)}px`);
 }
 
 // ---------- Clavier : où va le focus après un changement d'écran ou d'année ----------
@@ -310,7 +318,11 @@ async function chargerEnPlus(adresse) {
 async function demarrer() {
   // Les jaquettes et les catégories sont demandées tout de suite, en même temps que les nommés.
   // Sans jaquettes, le site marche quand même, sans images ; sans catégories, pas de tournoi par catégorie.
-  const enPlus = Promise.all([chargerEnPlus('data/jaquettes.json'), chargerEnPlus('data/categories.json')]);
+  const enPlus = Promise.all([
+    chargerEnPlus('data/jaquettes.json'),
+    chargerEnPlus('data/categories.json'),
+    chargerEnPlus('data/reserve.json'),
+  ]);
 
   try {
     const reponse = await fetch('data/nommes.json');
@@ -324,7 +336,14 @@ async function demarrer() {
     return;
   }
 
-  [app.jaquettes, app.categories] = await enPlus;
+  const [jaquettes, categories, reserve] = await enPlus;
+  app.jaquettes = jaquettes;
+  app.categories = categories;
+  // Le catalogue : pour chaque année du site, ses nommés puis sa réserve. Sans le fichier de la réserve,
+  // ce sont simplement les nommés.
+  app.catalogue = Object.fromEntries(
+    app.annees.map((annee) => [annee, app.nommes[annee].concat(Array.isArray(reserve[annee]) ? reserve[annee] : [])]),
+  );
 
   const stockage = stockageDuNavigateur();
   texteConnu = texteEnregistre(stockage);
@@ -345,6 +364,11 @@ async function demarrer() {
   };
   brancherLEntete();
   window.addEventListener('hashchange', appliquerLAdresse);
+  // Sur iPhone, un bouton ne montre qu'on appuie dessus (« :active » dans la feuille de style) que si la page
+  // écoute le toucher. Cette écoute ne fait rien d'autre.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  // La hauteur de l'en-tête change quand la fenêtre change de largeur : on remesure.
+  window.addEventListener('resize', mesurerLaBarre);
 
   // La liste peut changer dans un autre onglet : on la relit dès qu'on l'apprend, et quand la page revient à l'écran.
   window.addEventListener('storage', (evenement) => {

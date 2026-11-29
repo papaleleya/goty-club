@@ -15,14 +15,14 @@ import {
   trouverJeu,
   voisines,
 } from './logique.js';
-import { animer, annoncer, attribut, copierGabarit, ecrire, poserJaquette, reglerJauge } from './dom.js';
+import { animationsReduites, animer, annoncer, attribut, copierGabarit, ecrire, poserJaquette, reglerJauge } from './dom.js';
 
 /**
  * La largeur d'une jaquette à l'écran, dite au navigateur pour qu'il charge la bonne taille d'image :
- * 108 px sur téléphone (jaquette à gauche du texte), près de la moitié de l'écran quand il y a deux colonnes,
- * et au plus 290 px quand il y en a trois ou plus.
+ * un peu moins du tiers de l'écran sur téléphone (trois jaquettes par ligne), un quart sur une tablette
+ * tenue debout, et au plus 290 px sur un grand écran.
  */
-const LARGEUR_DES_JAQUETTES = '(max-width: 475px) 108px, (max-width: 760px) 46vw, 290px';
+const LARGEUR_DES_JAQUETTES = '(max-width: 600px) 31vw, (max-width: 900px) 24vw, 290px';
 
 /** Le temps laissé pour lire « Et le gagnant est… » avant de passer à l'année suivante, en millisecondes. */
 const DELAI_AVANT_LA_SUITE = 900;
@@ -147,6 +147,22 @@ export function creerCreation(app) {
     precedent.disabled = precedente === null;
     passer.hidden = Boolean(goty);
     ecrire(texteDeSuivant, suivante === null ? 'Voir ma liste' : 'Année suivante');
+    centrerLaFrise(!entree);
+  }
+
+  /**
+   * Sur un téléphone, la frise est une bande qu'on fait glisser de droite à gauche (voir « Téléphone » dans
+   * css/styles.css) : l'année affichée est ramenée au milieu. Sur un grand écran, la frise ne défile pas
+   * et il n'y a rien à faire. On ne touche qu'au défilement de la bande, jamais à celui de la page.
+   */
+  function centrerLaFrise(enDouceur) {
+    const bouton = anneesDeLaFrise.get(app.annee);
+    if (!bouton || frise.scrollWidth <= frise.clientWidth) return;
+    const bande = frise.getBoundingClientRect();
+    const cadre = bouton.getBoundingClientRect();
+    const cible = frise.scrollLeft + (cadre.left - bande.left) - (bande.width - cadre.width) / 2;
+    if (typeof frise.scrollTo !== 'function') frise.scrollLeft = cible;
+    else frise.scrollTo({ left: cible, behavior: enDouceur && !animationsReduites() ? 'smooth' : 'auto' });
   }
 
   /**
@@ -450,6 +466,10 @@ export function creerCreation(app) {
 
   // La hauteur de la barre du bas, pour qu'elle ne cache jamais l'élément qui a le focus au clavier.
   if ('ResizeObserver' in window) new ResizeObserver(() => app.mesurerLaBarre()).observe(barre);
+  // Téléphone tourné, fenêtre redimensionnée : l'année affichée revient au milieu de la frise.
+  window.addEventListener('resize', () => {
+    if (app.ecran === 'creation') centrerLaFrise(false);
+  });
 
   /** Remet l'écran à neuf : appelé à chaque changement d'année ou d'écran. */
   function reinitialiser() {

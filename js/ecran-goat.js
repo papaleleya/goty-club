@@ -18,6 +18,7 @@ import {
   participantsDeLaListe,
   participantsDesNommes,
   premiersNommes,
+  profondeurDesFavoris,
   taillesPossibles,
   tournoiEnCours,
 } from './tournoi.js';
@@ -34,8 +35,8 @@ const enMilliers = (nombre) => String(nombre).replace(/\B(?=(\d{3})+$)/g, '\u00a
 
 /** Ce que le grand tournoi dit sous ses tailles, selon la façon dont ses jeux sont choisis. */
 const NOTES_DES_TIRAGES = {
-  favoris: 'On commence par les premiers nommés de chaque année.',
-  hasard: 'Autant de jeux tirés au sort dans chaque année.',
+  favoris: 'Le sort choisit parmi les premiers nommés de chaque année. Jamais deux fois le même tournoi.',
+  hasard: 'Le sort choisit parmi tous les jeux, autant dans chaque année.',
 };
 
 export function creerGoat(app) {
@@ -85,8 +86,9 @@ export function creerGoat(app) {
   // Les tailles du grand tournoi, créées une fois pour toutes.
   for (const taille of taillesPossibles(app.nommes)) tailles.append(boutonDeTaille(taille));
 
-  // Les jeux du grand tournoi : « Les favoris » (les premiers nommés de chaque année) ou « Au hasard »
-  // (le sort parmi tous les jeux du site). Le choix tient tant que la page reste ouverte.
+  // Les jeux du grand tournoi : « Les favoris » (le sort parmi les premiers nommés de chaque année) ou
+  // « Au hasard » (le sort parmi tous les jeux du site). Dans les deux cas, chaque tournoi réunit d'autres jeux.
+  // Le choix tient tant que la page reste ouverte.
   let tirageChoisi = 'favoris';
   document.getElementById('goat-tirage-hasard').textContent = `Parmi les ${enMilliers(nombreDeNommes(app.nommes))} jeux`;
   function afficherLeTirage() {
@@ -105,16 +107,17 @@ export function creerGoat(app) {
 
   // Les catégories : un bouton par catégorie qui a assez de jeux pour un tournoi, créé une fois pour toutes.
   // Sans le fichier des catégories, aucune n'a de jeux : le bloc reste caché.
+  // Elles puisent dans tout le catalogue : les nommés de chaque année, puis la réserve (les jeux hors GOTY).
   const categories = new Map(); // identifiant → { nom, filtre, nombre, tailles, bouton, etoile }
   for (const categorie of CATEGORIES) {
     const filtre = dansLaCategorie(app.categories, categorie.id);
-    const possibles = taillesPossibles(app.nommes, filtre);
+    const possibles = taillesPossibles(app.catalogue, filtre);
     if (possibles.length === 0) continue;
-    const nombre = nombreDeNommes(app.nommes, filtre);
+    const nombre = nombreDeNommes(app.catalogue, filtre);
     const bouton = copierGabarit('gabarit-categorie');
     bouton.dataset.categorie = categorie.id;
     bouton.querySelector('.categorie__nom').textContent = categorie.nom;
-    bouton.querySelector('.categorie__nombre').textContent = `${nombre} jeux`;
+    bouton.querySelector('.categorie__nombre').textContent = `${enMilliers(nombre)} jeux`;
     categories.set(categorie.id, {
       nom: categorie.nom,
       filtre,
@@ -143,7 +146,8 @@ export function creerGoat(app) {
     if (!bouton) return;
     const taille = Number(bouton.dataset.taille);
     const auHasard = tirageChoisi === 'hasard';
-    const participants = auHasard ? participantsAuHasard(app.nommes, taille) : participantsDesNommes(app.nommes, taille);
+    const profondeur = auHasard ? Infinity : profondeurDesFavoris(app.nommes, taille);
+    const participants = participantsAuHasard(app.nommes, taille, Math.random, profondeur);
     demarrer(creerTournoi('nommes', participants, null, auHasard));
   });
   lancerLaListe.addEventListener('click', () => {
@@ -164,7 +168,7 @@ export function creerGoat(app) {
     afficherLesCategories();
     if (!categorieChoisie) return;
     const ouverte = categories.get(categorieChoisie);
-    annoncer(`${ouverte.nom}\u00a0: ${ouverte.nombre} jeux. Choisis combien prennent le départ.`); // pour les lecteurs d'écran
+    annoncer(`${ouverte.nom}\u00a0: ${enMilliers(ouverte.nombre)} jeux. Choisis combien prennent le départ.`); // pour les lecteurs d'écran
     animer(zoneDeLaCategorie, [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], {
       duration: 260,
       easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
@@ -176,7 +180,7 @@ export function creerGoat(app) {
     const bouton = evenement.target.closest('.taille');
     const categorie = categories.get(categorieChoisie);
     if (!bouton || !categorie) return;
-    const participants = participantsDesNommes(app.nommes, Number(bouton.dataset.taille), Math.random, categorie.filtre);
+    const participants = participantsDesNommes(app.catalogue, Number(bouton.dataset.taille), Math.random, categorie.filtre);
     demarrer(creerTournoi('nommes', participants, categorieChoisie));
   });
 
@@ -191,9 +195,9 @@ export function creerGoat(app) {
     if (!categorie || categorieAffichee === categorieChoisie) return;
     categorieAffichee = categorieChoisie;
     ecrire(nomDeLaCategorie, categorie.nom);
-    ecrire(detailDeLaCategorie, `\u00a0: ${categorie.nombre} jeux. Choisis combien prennent le départ.`);
+    ecrire(detailDeLaCategorie, `\u00a0: ${enMilliers(categorie.nombre)} jeux. Choisis combien prennent le départ.`);
     jeuxDeLaCategorie.replaceChildren(
-      ...premiersNommes(app.nommes, APERCU, categorie.filtre).map((jeu) => vignetteDe(jeu, jeu.annee)),
+      ...premiersNommes(app.catalogue, APERCU, categorie.filtre).map((jeu) => vignetteDe(jeu, jeu.annee)),
     );
     taillesDeLaCategorie.replaceChildren(...categorie.tailles.map(boutonDeTaille));
   }

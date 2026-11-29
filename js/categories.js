@@ -21,12 +21,141 @@ export const CATEGORIES = [
   { id: 'monde-ouvert', nom: 'Monde ouvert' },
   { id: 'inde', nom: 'Indé' },
   { id: 'musique', nom: 'Musique et rythme' },
+  { id: 'mobile', nom: 'Jeux mobiles' },
+  { id: 'anime', nom: 'Anime et manga' },
 ];
 
 const IDS = CATEGORIES.map((categorie) => categorie.id);
 
 /** Les catégories qui disent quel genre de jeu c'est. Les trois autres (horreur, monde ouvert, indé) disent autre chose : une ambiance, une forme, une origine. */
 const GENRES = ['rpg', 'fps', 'action-aventure', 'plateforme', 'combat', 'course', 'sport', 'strategie', 'simulation', 'reflexion', 'musique'];
+
+/**
+ * Les licences d'anime et de manga, telles qu'IGDB nomme leurs séries, en minuscules. Un jeu dont une série
+ * porte l'un de ces noms, ou commence par lui, est un jeu à licence : il va dans « Anime et manga ».
+ * Pokémon, Yo-kai Watch, Inazuma Eleven, Fate ou Persona n'y sont pas : ils sont nés en jeu vidéo.
+ */
+export const LICENCES = [
+  'dragon ball',
+  'naruto',
+  'boruto',
+  'one piece',
+  'bleach',
+  'captain tsubasa',
+  'yu-gi-oh!',
+  'digimon',
+  'gundam',
+  'dynasty warriors: gundam',
+  'sd gundam',
+  'mobile suit gundam',
+  "jojo's bizarre adventure",
+  'saint seiya',
+  'sword art online',
+  'my hero academia',
+  "my hero one's justice",
+  'jump',
+  'fist of the north star',
+  'shaman king',
+  'attack on titan',
+  'hunter x hunter',
+  'hunter × hunter',
+  'gintama',
+  'fullmetal alchemist',
+  'beyblade',
+  'zatch bell',
+  'the seven deadly sins',
+  'inuyasha',
+  'ghost in the shell',
+  'dr. slump',
+  'd.gray-man',
+  'berserk',
+  'fairy tail',
+  'demon slayer',
+  'jujutsu kaisen',
+  'one punch man',
+  'one-punch man',
+  'black clover',
+  'astro boy',
+  'sailor moon',
+  'detective conan',
+  'case closed',
+  'lupin',
+  'doraemon',
+  'crayon shin-chan',
+  'neon genesis evangelion',
+  'evangelion',
+  'macross',
+  'initial d',
+  'rurouni kenshin',
+  'yu yu hakusho',
+  'yuyu hakusho',
+  'cowboy bebop',
+  'kinnikuman',
+  'ultimate muscle',
+  'slam dunk',
+  'hajime no ippo',
+  'victorious boxers',
+  'super robot wars',
+  'super robot taisen',
+  're:zero',
+  'konosuba',
+  'tokyo ghoul',
+  'kill la kill',
+  'little witch academia',
+  'made in abyss',
+  'spy x family',
+  'spy × family',
+  'chainsaw man',
+  'bakugan',
+  'katekyo hitman reborn',
+  'toriko',
+  'eyeshield 21',
+  'the prince of tennis',
+  'haikyu',
+  "kuroko's basketball",
+  'blue lock',
+  'solo leveling',
+  'kaiju no. 8',
+  'dr. stone',
+  'fire force',
+  'trigun',
+  'hellsing',
+  'soul eater',
+  'blue exorcist',
+  'code geass',
+  'puella magi madoka magica',
+  'that time i got reincarnated as a slime',
+  'record of lodoss war',
+  'slayers',
+  'magic knight rayearth',
+  'cardcaptor sakura',
+  'ranma',
+  'city hunter',
+  'space adventure cobra',
+  'mazinger',
+  'getter robo',
+  'devilman',
+  'space battleship yamato',
+  'patlabor',
+  'tenchi muyo',
+  'robotech',
+  'akira',
+  'tokyo revengers',
+  'mob psycho',
+  'dragon quest: the adventure of dai',
+];
+
+/** Vrai si l'une de ces séries est une licence : « Jump Super Stars » oui, « Jumper » non. */
+function estUneLicence(series) {
+  return series.some((serie) => {
+    const nom = String(serie).toLowerCase();
+    return LICENCES.some((licence) => nom === licence || nom.startsWith(`${licence} `) || nom.startsWith(`${licence}:`));
+  });
+}
+
+/** Les plateformes d'IGDB qui sont des téléphones ou des tablettes, et celles qui sont des consoles ou des bornes. */
+const TELEPHONES = ['iOS', 'Android', 'Windows Phone', 'Legacy Mobile Device', 'BlackBerry OS'];
+const CONSOLE = /PlayStation|Xbox|Nintendo|Wii|Game Boy|Switch|Sega|Dreamcast|Saturn|Genesis|Mega Drive|Master System|Game Gear|Arcade|Atari|Neo Geo|TurboGrafx|PC Engine|3DO|N-Gage|WonderSwan|Stadia/i;
 
 /** Le nom d'une catégorie d'après son identifiant, ou '' si elle n'existe pas. */
 export function nomDeCategorie(id) {
@@ -36,7 +165,9 @@ export function nomDeCategorie(id) {
 
 /**
  * Les catégories d'un jeu d'après ses étiquettes IGDB : { genres, themes, vues }, trois listes de noms en anglais
- * tels qu'IGDB les écrit (« Role-playing (RPG) », « Open world », « First person »…).
+ * tels qu'IGDB les écrit (« Role-playing (RPG) », « Open world », « First person »…), et pour les deux catégories
+ * qui ne sont pas des genres : { series } (les séries et licences du jeu), { plateformes } (toutes ses plateformes)
+ * et { premieres } (celles de sa toute première sortie).
  *
  * Les étiquettes d'IGDB sont généreuses : Grand Theft Auto y est aussi un jeu de course, Half-Life 2 un jeu
  * d'horreur, Zelda un casse-tête. Chaque règle écarte donc les mélanges qui n'ont pas de sens pour un tournoi.
@@ -58,6 +189,9 @@ export function categoriesDe(etiquettes) {
   const premierePersonne = vues.has('First person');
   const troisiemePersonne = vues.has('Third person');
   const vueDeCote = vues.has('Side view');
+  const plateformes = etiquettes.plateformes || [];
+  const premieres = etiquettes.premieres || [];
+  const surTelephone = (nom) => TELEPHONES.includes(nom);
 
   // FPS : un jeu de tir vu à la première personne. Quand le jeu propose aussi la vue de dos, il faut que
   // ce soit un pur jeu de tir (Halo), pas un jeu d'aventure, de rôle ou de voitures où l'on peut viser (GTA).
@@ -107,6 +241,14 @@ export function categoriesDe(etiquettes) {
     'monde-ouvert': t('Open world') && !g('Platform', 'Puzzle', 'Turn-based strategy (TBS)', 'Fighting'),
     inde: g('Indie'),
     musique: g('Music'),
+    // Jeux mobiles : ceux qui sont sortis d'abord sur téléphone, seuls ou en même temps que sur ordinateur
+    // (Clash Royale, Pokémon Go, Honkai: Star Rail). Un jeu sorti le même jour sur console n'en est pas un
+    // d'office (les jeux Telltale sortaient partout à la fois) : ceux qui le sont quand même, comme Genshin
+    // Impact, sont ajoutés à la main dans data/categories-corrections.json. Quand on ne connaît pas la date des
+    // sorties, on regarde toutes les plateformes du jeu.
+    mobile: (premieres.length > 0 ? premieres : plateformes).some(surTelephone) && !(premieres.length > 0 ? premieres : plateformes).some((nom) => CONSOLE.test(nom)),
+    // Anime et manga : les jeux tirés d'une licence (Dragon Ball, Naruto, One Piece…).
+    anime: estUneLicence(etiquettes.series || []),
   };
 
   // Les jeux d'action qui n'ont trouvé leur place dans aucun genre : jeux de tir vus de dos (Max Payne,
