@@ -328,12 +328,12 @@
       <section class="tournoi" aria-labelledby="gc-grand-tournoi">
         <h2 class="tournoi__titre" id="gc-grand-tournoi">Le grand tournoi</h2>
         <p class="tournoi__aide">Les nommés de toutes les années s'affrontent, toutes catégories confondues. Choisis quels jeux, puis combien prennent le départ.</p>
-        <!-- Deux tirages : les premiers nommés de chaque année, ou le sort parmi tous les jeux du site.
+        <!-- Deux tirages : les jeux les plus populaires de chaque année, ou le sort parmi tous les jeux du site.
              Le nombre de jeux et la phrase sous les tailles sont écrits par le JavaScript. -->
         <div class="tirages" id="goat-tirages" role="group" aria-label="Les jeux du grand tournoi">
           <button type="button" class="categorie" data-tirage="favoris" aria-pressed="true">
             <span class="categorie__nom">Les favoris</span>
-            <span class="categorie__nombre">Parmi les premiers de chaque année</span>
+            <span class="categorie__nombre">Parmi les plus populaires de chaque année</span>
           </button>
           <button type="button" class="categorie" data-tirage="hasard" aria-pressed="false">
             <span class="categorie__nom">Au hasard</span>
@@ -341,7 +341,7 @@
           </button>
         </div>
         <div class="tailles" id="goat-tailles"></div>
-        <p class="tournoi__note" id="goat-tirage-note">Le sort choisit parmi les premiers nommés de chaque année. Jamais deux fois le même tournoi.</p>
+        <p class="tournoi__note" id="goat-tirage-note">Le sort choisit parmi les 20 jeux les plus populaires de chaque année. Jamais deux fois le même tournoi.</p>
       </section>
 
       <section class="tournoi" aria-labelledby="gc-tournoi-liste">

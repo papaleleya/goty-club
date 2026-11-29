@@ -6,6 +6,7 @@
 import { anneesDe, gotyDe, jeuxDe, premiereAnneeLibre } from './logique.js';
 import { CATEGORIES } from './categories.js';
 import {
+  FAVORIS_PAR_ANNEE,
   MINIMUM,
   creerTournoi,
   dansLaCategorie,
@@ -18,7 +19,6 @@ import {
   participantsDeLaListe,
   participantsDesNommes,
   premiersNommes,
-  profondeurDesFavoris,
   taillesPossibles,
   tournoiEnCours,
 } from './tournoi.js';
@@ -35,7 +35,7 @@ const enMilliers = (nombre) => String(nombre).replace(/\B(?=(\d{3})+$)/g, '\u00a
 
 /** Ce que le grand tournoi dit sous ses tailles, selon la façon dont ses jeux sont choisis. */
 const NOTES_DES_TIRAGES = {
-  favoris: 'Le sort choisit parmi les premiers nommés de chaque année. Jamais deux fois le même tournoi.',
+  favoris: `Le sort choisit parmi les ${FAVORIS_PAR_ANNEE} jeux les plus populaires de chaque année. Jamais deux fois le même tournoi.`,
   hasard: 'Le sort choisit parmi tous les jeux, autant dans chaque année.',
 };
 
@@ -86,7 +86,7 @@ export function creerGoat(app) {
   // Les tailles du grand tournoi, créées une fois pour toutes.
   for (const taille of taillesPossibles(app.nommes)) tailles.append(boutonDeTaille(taille));
 
-  // Les jeux du grand tournoi : « Les favoris » (le sort parmi les premiers nommés de chaque année) ou
+  // Les jeux du grand tournoi : « Les favoris » (le sort parmi les vingt premiers nommés de chaque année) ou
   // « Au hasard » (le sort parmi tous les jeux du site). Dans les deux cas, chaque tournoi réunit d'autres jeux.
   // Le choix tient tant que la page reste ouverte.
   let tirageChoisi = 'favoris';
@@ -146,7 +146,7 @@ export function creerGoat(app) {
     if (!bouton) return;
     const taille = Number(bouton.dataset.taille);
     const auHasard = tirageChoisi === 'hasard';
-    const profondeur = auHasard ? Infinity : profondeurDesFavoris(app.nommes, taille);
+    const profondeur = auHasard ? Infinity : FAVORIS_PAR_ANNEE;
     const participants = participantsAuHasard(app.nommes, taille, Math.random, profondeur);
     demarrer(creerTournoi('nommes', participants, null, auHasard));
   });

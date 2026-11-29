@@ -1864,6 +1864,8 @@ button {
   color: var(--doux);
   font-size: 14px;
   line-height: 20px;
+  /* « Parmi les plus populaires de chaque année » tient sur deux lignes : on les équilibre, pour ne pas laisser un mot seul. */
+  text-wrap: balance;
 }
 
 /* L'étoile d'une catégorie qui a déjà son GOAT : en bas à droite, sur la ligne du nombre de jeux. */

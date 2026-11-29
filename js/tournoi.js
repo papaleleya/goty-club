@@ -33,6 +33,13 @@ export const TAILLES = [32, 64, 128, 256];
 /** Un tournoi par catégorie peut aussi se jouer à 16 : certaines catégories ont peu de jeux. */
 export const TAILLES_PAR_CATEGORIE = [16, 32, 64, 128, 256];
 
+/**
+ * « Les favoris » du grand tournoi : le sort choisit parmi les vingt premiers nommés de chaque année, quelle
+ * que soit la taille du tournoi. Ce sont les jeux de la liste d'origine, les plus populaires de l'année.
+ * Même le plus grand tournoi en demande moins que ça à chaque année : le sort a toujours le choix.
+ */
+export const FAVORIS_PAR_ANNEE = 20;
+
 const estUneCategorie = (id) => CATEGORIES.some((categorie) => categorie.id === id);
 
 /** Les deux sortes de tournoi. */
@@ -138,7 +145,7 @@ export function premiersNommes(nommes, nombre, garder = null) {
  * tournoi de 64 jeux prend deux jeux par année. Quand le compte ne tombe pas juste, le sort désigne les années
  * qui en donnent un de plus. Puis le sort décide de l'ordre, donc des affiches.
  * « profondeur » dit jusqu'où le sort peut aller dans chaque année : sans elle, n'importe quel nommé peut sortir
- * (le tirage « Au hasard ») ; avec profondeurDesFavoris(), seulement les premiers nommés (« Les favoris »).
+ * (le tirage « Au hasard ») ; avec FAVORIS_PAR_ANNEE, seulement les vingt premiers nommés (« Les favoris »).
  * Dans les deux cas, deux tournois de suite ne réunissent pas les mêmes jeux.
  */
 export function participantsAuHasard(nommes, taille, hasard = Math.random, profondeur = Infinity) {
@@ -161,15 +168,6 @@ export function participantsAuHasard(nommes, taille, hasard = Math.random, profo
   if (retenus.length < taille) retenus.push(...melanger(restes, hasard).slice(0, taille - retenus.length));
   if (retenus.length < taille) retenus.push(...melanger(fonds, hasard).slice(0, taille - retenus.length));
   return melanger(retenus, hasard);
-}
-
-/**
- * Jusqu'où le sort peut aller dans chaque année pour « Les favoris » : les dix premiers nommés au moins,
- * et trois fois plus de jeux que l'année ne doit en donner (24 pour un tournoi de 256 jeux sur 32 années).
- */
-export function profondeurDesFavoris(nommes, taille) {
-  const annees = Math.max(anneesDe(nommes).length, 1);
-  return Math.max(10, LARGEUR_DU_CHOIX * Math.ceil(taille / annees));
 }
 
 /** Les participants du tournoi de la liste : tous les GOTY de la personne, dans un ordre tiré au sort. */
