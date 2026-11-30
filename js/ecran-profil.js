@@ -4,6 +4,8 @@
 // la roulette, qui propose un jeu d'un genre choisi d'après les goûts de la personne. Rien n'est enregistré ici :
 // le profil se recalcule à chaque affichage, et la roulette ne retient ses propositions que tant que la page
 // reste ouverte.
+// La roulette s'appuie aussi sur data/traits.json (les séries, les jeux proches, les thèmes, la durée de vie de
+// chaque jeu), chargé la première fois qu'on ouvre le profil. Sans lui, elle marche avec ce que le site sait déjà.
 
 import { CATEGORIES, nomDeCategorie } from './categories.js';
 import { animationsReduites, animer, copierGabarit, ecrire, poserJaquette } from './dom.js';
@@ -12,10 +14,13 @@ import { compter, gotyDe, numero } from './logique.js';
 import {
   candidatsDeLaRoulette,
   classementDesJeux,
+  dureeEnClair,
   genresPreferes,
   goutsDe,
   jourEnClair,
   libelleDUnJeu,
+  lireLesTraits,
+  nombreAProposer,
   nombreDeDuels,
   preferencesDe,
   raisonEnClair,
@@ -38,6 +43,12 @@ function enumeration(noms) {
 
 /** Le nombre de titres qui défilent pendant que la roulette tourne, avant qu'elle s'arrête sur le jeu sorti. */
 const TITRES_QUI_DEFILENT = 9;
+
+/**
+ * Si data/traits.json n'est pas encore arrivé quand on lance la roulette, elle l'attend un peu, pas plus : passé
+ * ce délai (en millisecondes), elle tourne avec ce que le site sait déjà.
+ */
+const ATTENTE_DES_TRAITS = 1500;
 
 /** L'historique ne montre d'abord que ses tournois les plus récents : les autres attendent le bouton. */
 const TOURNOIS_MONTRES = 6;
@@ -71,6 +82,9 @@ export function creerProfil(app) {
   let proposition = null; // le jeu que la roulette vient de proposer
   const dejaProposes = new Set(); // les jeux déjà sortis depuis que la page est ouverte
   let attente = 0; // le minuteur de la roulette qui tourne
+  let tour = 0; // change à chaque lancer et quand on quitte l'écran : un lancer périmé ne montre rien
+  let traits = null; // ce que data/traits.json dit de chaque jeu, une fois arrivé (voir lireLesTraits)
+  let demandeDesTraits = null; // la promesse de ce fichier, demandé une seule fois
 
   const aDesCategories = Object.keys(app.categories).length > 0;
   if (aDesCategories) {
@@ -99,8 +113,31 @@ export function creerProfil(app) {
     return { carnet: carnetComplet(app.goat), goty, goats };
   }
 
+  /**
+   * Va chercher data/traits.json, une seule fois. Si le fichier n'arrive pas, la roulette s'en passe, et il sera
+   * redemandé au prochain affichage du profil. À son arrivée, les nombres écrits sous les genres sont recomptés
+   * (un jeu et ses rééditions ne comptent plus que pour un).
+   */
+  function chargerLesTraits() {
+    if (!demandeDesTraits) {
+      demandeDesTraits = fetch('data/traits.json')
+        .then((reponse) => (reponse.ok ? reponse.json() : null))
+        .then((donnees) => {
+          traits = lireLesTraits(donnees);
+          if (!traits) demandeDesTraits = null;
+          else if (app.ecran === 'profil') afficherLaRoulette();
+          return traits;
+        })
+        .catch(() => {
+          demandeDesTraits = null;
+          return null;
+        });
+    }
+    return demandeDesTraits;
+  }
+
   function candidatsDe(categorie, preferences) {
-    return candidatsDeLaRoulette({ catalogue: app.catalogue, categoriesDesJeux: app.categories, notoriete: app.notoriete, categorie, ...preferences });
+    return candidatsDeLaRoulette({ catalogue: app.catalogue, categoriesDesJeux: app.categories, notoriete: app.notoriete, categorie, traits, ...preferences });
   }
 
   // ---------- Les listes ----------
@@ -190,9 +227,10 @@ export function creerProfil(app) {
     blocDeLaRoulette.hidden = !aDesCategories;
     if (!aDesCategories) return;
     const preferences = ceQuElleAime();
+    const nombres = nombreAProposer({ catalogue: app.catalogue, categoriesDesJeux: app.categories, traits, ...preferences });
     let premierGenreFourni = '';
     for (const [id, { bouton, nombre }] of genres) {
-      const candidats = candidatsDe(id, preferences).length;
+      const candidats = nombres.get(id) || 0;
       ecrire(nombre, candidats > 0 ? `${enMilliers(candidats)} jeux` : 'Plus rien à proposer');
       bouton.disabled = candidats === 0;
       if (candidats > 0 && !premierGenreFourni) premierGenreFourni = id;
@@ -222,6 +260,10 @@ export function creerProfil(app) {
     ecrire(element('profil-roulette-genre'), nomDeCategorie(genreChoisi));
     ecrire(element('profil-roulette-titre'), jeu.title);
     ecrire(element('profil-roulette-details'), jeu.studio ? `${jeu.annee} · ${jeu.studio}` : jeu.annee);
+    // Sa durée de vie, sur sa ligne, quand on la connaît : « Durée de vie : environ 35 heures ».
+    const duree = dureeEnClair(jeu.duree);
+    element('profil-roulette-duree').hidden = !duree;
+    ecrire(element('profil-roulette-duree'), duree ? `Durée de vie${INSECABLE}: ${duree}` : '');
     ecrire(element('profil-roulette-raison'), raisonEnClair(jeu.raison, jeu.ecarte));
     boutonResume.hidden = !jeuDuCatalogue(app.catalogue, jeu.id);
     boutonResume.setAttribute('aria-label', `Résumé de ${jeu.title}`);
@@ -231,9 +273,18 @@ export function creerProfil(app) {
     animer(zone, [{ scale: 0.97 }, { scale: 1.02, offset: 0.6 }, { scale: 1 }], { duration: 320, easing: 'ease-out' });
   }
 
-  function lancerLaRoulette() {
+  async function lancerLaRoulette() {
     if (!genreChoisi) return;
     window.clearTimeout(attente);
+    tour += 1;
+    const ceTour = tour;
+    if (!traits) {
+      // Le fichier des traits n'est pas encore là : on l'attend un instant, bouton éteint, puis on fait sans.
+      boutonLancer.disabled = true;
+      await Promise.race([chargerLesTraits(), new Promise((resolve) => window.setTimeout(resolve, ATTENTE_DES_TRAITS))]);
+      if (ceTour !== tour) return; // on a quitté l'écran, ou relancé, entre-temps
+      boutonLancer.disabled = false;
+    }
     const candidats = candidatsDe(genreChoisi, ceQuElleAime());
     const sorti = tirerALaRoulette(candidats, Math.random, dejaProposes);
     note.hidden = Boolean(sorti);
@@ -305,11 +356,13 @@ export function creerProfil(app) {
     afficherLesTournois(tournois);
     afficherLeClassement(carnet);
     afficherLaRoulette();
+    if (aDesCategories) chargerLesTraits();
   }
 
   /** On quitte l'écran : la roulette s'arrête, et sa proposition s'efface. */
   function reinitialiser() {
     window.clearTimeout(attente);
+    tour += 1;
     zone.hidden = true;
     zone.classList.remove('roulette--tourne');
     proposition = null;
