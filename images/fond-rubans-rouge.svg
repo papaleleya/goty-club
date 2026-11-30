@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" preserveAspectRatio="none">
+  <!-- Les rubans de lumière du fond, sur les écrans des cartes (l'habit « Rouge et noir ») : les mêmes
+       lignes que fond-rubans.svg, en rose, en rouge et en or. -->
+  <g fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke">
+    <path d="M0 180 C 150 100, 450 100, 600 180 S 1050 260, 1200 180" stroke="#FFA0A0" stroke-opacity="0.5" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <path d="M0 232 C 150 296, 450 296, 600 232 S 1050 168, 1200 232" stroke="#FF6E8E" stroke-opacity="0.38" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <path d="M0 286 C 150 240, 450 240, 600 286 S 1050 332, 1200 286" stroke="#FFC47A" stroke-opacity="0.36" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  </g>
+</svg>

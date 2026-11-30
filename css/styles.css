@@ -46,13 +46,24 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ---------- Couleurs et réglages : la DA « Nuit bleue » ---------- */
+/* ---------- Couleurs et réglages : la DA « Nuit bleue » ----------
+   Les écrans des cartes portent un autre habit, « Rouge et noir » : les mêmes noms de couleurs, avec
+   d'autres valeurs. Il est écrit à la fin de css/cartes.css (« L'habit de Goaty Games »). Une couleur
+   ajoutée ici doit l'être là-bas aussi : un test le rappelle.
+   La balise <html> dit le monde où l'on est : « data-monde="goty" » (cet habit) ou « goaty » (le rouge).
+   Un élément peut aussi porter un habit à lui seul, au milieu d'une page de l'autre couleur : dans le menu,
+   le groupe « GOTY Club » reste bleu sur une page rouge. D'où le second sélecteur ci-dessous. */
 
-:root {
+:root,
+[data-monde='goty'] {
   /* La nuit : le fond de la page. */
   --nuit: #0B1033;            /* fond de page, en haut */
   --nuit-claire: #141C52;     /* le milieu du dégradé du fond */
+  --nuit-fin: #0B0F2E;        /* le bas du dégradé du fond */
   --nuit-profonde: #070A26;   /* fond plein très sombre : derrière les jaquettes, bandeau d'alerte */
+  --lueur-1: rgba(86, 110, 255, 0.45);   /* les trois lueurs du fond : bleue en haut à droite, */
+  --lueur-2: rgba(150, 70, 220, 0.34);   /* violette à gauche, */
+  --lueur-3: rgba(255, 140, 70, 0.18);   /* orange en bas */
 
   /* Les textes. */
   --clair: #F3F5FF;           /* texte sur la nuit et sur le verre ; fond de ce qui est choisi (GOTY élu, case cochée) */
@@ -77,24 +88,29 @@
   --bord: rgba(255, 255, 255, 0.16);     /* bordure fine d'un bloc ou d'une case */
   --bord-fort: rgba(255, 255, 255, 0.34);  /* bordure d'un bouton secondaire, pointillés */
   --lueur: rgba(140, 165, 255, 0.16);    /* la grande étoile derrière les cartes de l'accueil */
+  --lueur-choix: rgba(170, 190, 255, 0.55);  /* autour de la rubrique où l'on est, dans le menu */
 
-  /* Les formes et le relief. */
-  --rayon-bloc: 24px;         /* un bloc, une grande carte */
-  --rayon-tuile: 16px;        /* une carte de jeu, une case */
-  --rayon-bouton: 14px;
-  --rayon-rond: 999px;        /* pastilles et étiquettes */
+  /* Le relief. */
   --ombre-bloc: 0 24px 48px rgba(3, 6, 32, 0.45);
   --ombre-tuile: 0 10px 22px rgba(2, 4, 26, 0.5);
   --reflet: inset 0 1px 0 rgba(255, 255, 255, 0.18);  /* le fil de lumière en haut d'un bloc */
   /* L'anneau autour de ce qu'on vise, comme dans un menu de console : blanc, puis bleu qui rayonne. */
   --halo: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(130, 165, 255, 0.5), 0 0 30px rgba(130, 165, 255, 0.85);
   --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(255, 160, 90, 0.55), 0 0 32px rgba(255, 142, 68, 0.8);  /* autour de ce qu'on a élu */
+  --ombre-survol: var(--halo), 0 18px 36px rgba(2, 4, 26, 0.55);       /* carte survolée, avec translateY(-4px) */
+  --ombre-elue: var(--halo-orange), 0 18px 36px rgba(2, 4, 26, 0.55);  /* carte élue, avec translateY(-4px) scale(1.02) */
+}
+
+/* Les formes, les polices et les mesures : les mêmes dans les deux habits. */
+:root {
+  --rayon-bloc: 24px;         /* un bloc, une grande carte */
+  --rayon-tuile: 16px;        /* une carte de jeu, une case */
+  --rayon-bouton: 14px;
+  --rayon-rond: 999px;        /* pastilles et étiquettes */
 
   --police-titre: Montserrat, system-ui, sans-serif;  /* 800 et 900, capitales */
   --police-texte: Inter, system-ui, sans-serif;       /* 400 et 700 */
 
-  --ombre-survol: var(--halo), 0 18px 36px rgba(2, 4, 26, 0.55);       /* carte survolée, avec translateY(-4px) */
-  --ombre-elue: var(--halo-orange), 0 18px 36px rgba(2, 4, 26, 0.55);  /* carte élue, avec translateY(-4px) scale(1.02) */
   --largeur-max: 1280px;                              /* conteneur de page */
   /* Marge à gauche et à droite. Sur un téléphone tenu couché, elle évite aussi l'encoche de l'écran. */
   --marge-page: max(clamp(20px, 4vw, 40px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
@@ -165,7 +181,7 @@ button {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(180deg, var(--nuit) 0%, var(--nuit-claire) 48%, #0B0F2E 100%);
+  background: linear-gradient(180deg, var(--nuit) 0%, var(--nuit-claire) 48%, var(--nuit-fin) 100%);
 }
 
 /* Sur téléphone, la fenêtre grandit quand les barres du navigateur se replient : le fond prend d'avance
@@ -183,9 +199,9 @@ button {
   position: absolute;
   inset: -12%;
   background:
-    radial-gradient(52% 48% at 84% 10%, rgba(86, 110, 255, 0.45) 0%, transparent 70%),
-    radial-gradient(46% 42% at 8% 40%, rgba(150, 70, 220, 0.34) 0%, transparent 70%),
-    radial-gradient(42% 38% at 58% 96%, rgba(255, 140, 70, 0.18) 0%, transparent 70%);
+    radial-gradient(52% 48% at 84% 10%, var(--lueur-1) 0%, transparent 70%),
+    radial-gradient(46% 42% at 8% 40%, var(--lueur-2) 0%, transparent 70%),
+    radial-gradient(42% 38% at 58% 96%, var(--lueur-3) 0%, transparent 70%);
   animation: lueurs-respirent 26s ease-in-out infinite alternate;
 }
 
@@ -257,7 +273,7 @@ button {
 }
 
 /* À l'intérieur d'un bloc, le contour passe en orange. */
-:is(.entete, .programme, .ajout, .barre-bas, .repli, .tournoi, .goat-liste) :focus-visible {
+:is(.entete, .tiroir, .programme, .ajout, .barre-bas, .repli, .tournoi, .goat-liste) :focus-visible {
   outline-color: var(--orange);
 }
 
@@ -316,8 +332,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0 24px;
-  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .logo {
@@ -340,14 +355,14 @@ button {
   display: flex;
 }
 
-/* Le logo et le bouton du son (hors maquette) se partagent le début de l'en-tête. Sur un petit écran,
-   le menu passe à la ligne et le bouton du son reste en haut à droite. */
+/* Le début de l'en-tête : le bouton du menu (hors maquette), puis le logo. Le bouton du son (hors maquette)
+   est tout au bout de l'en-tête. */
 .entete__marque {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 4px;
 }
 
 .son {
@@ -360,6 +375,7 @@ button {
   cursor: pointer;
   width: 48px;
   min-height: 72px;
+  margin-left: auto; /* tout au bout, quand les rubriques ne sont pas dans l'en-tête */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -384,21 +400,128 @@ button {
   text-transform: uppercase;
 }
 
-.nav {
-  display: flex;
-  flex-wrap: wrap;
+/* ---------- Le menu : deux mondes (hors maquette) ----------
+   Le site a deux mondes : « GOTY Club » (la liste, le tournoi, un jour un profil) et « Goaty Games » (les
+   cartes). La balise <html> dit celui où l'on est (« data-monde », posé par js/app.js) : le logo, les
+   rubriques et l'habit de la page suivent.
+   - En dessous de 1 040 px de large : un bouton à gauche du logo ouvre un tiroir, qui glisse depuis la gauche
+     et ne prend que la place de ce qu'il contient. Dedans, les deux mondes l'un sous l'autre, chacun peint à
+     ses couleurs : on voit la porte avant de la passer.
+   - À partir de 1 040 px : les rubriques du monde où l'on est, puis une « porte », un bouton aux couleurs de
+     l'autre monde, qui y mène.
+   Ce menu a remplacé celui de la maquette le 30 novembre 2026 : avec les cartes, il comptait cinq rubriques,
+   qui ne tenaient plus sur un téléphone. Son comportement est dans js/menu.js ; ses textes dans index.html. */
+
+/* Ce qui n'appartient qu'à un monde (« data-du-monde ») ne se montre que dans celui-là. Tant que le site n'a
+   pas dit où l'on est, c'est « GOTY Club ». */
+html:not([data-monde='goaty']) [data-du-monde='goaty'],
+html[data-monde='goaty'] [data-du-monde='goty'] {
+  display: none;
 }
 
-.nav__lien {
+/* Et la porte ne mène jamais au monde où l'on est déjà. */
+html:not([data-monde='goaty']) .mondes__porte[data-monde='goty'],
+html[data-monde='goaty'] .mondes__porte[data-monde='goaty'] {
+  display: none;
+}
+
+/* Goaty Games n'est pas encore ouvert au public. Tant que le site ne dit pas qu'il l'est ici (« data-goaty-ouvert »,
+   posé par js/app.js : voir GOATY_GAMES_EN_LIGNE dans js/menu.js), le menu ne le propose pas : ni son groupe
+   dans le tiroir, ni sa porte dans l'en-tête. */
+html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='goaty'] {
+  display: none;
+}
+
+/* La gemme de Goaty Games, à la place de l'étoile du logo. */
+.logo__gemme {
+  color: var(--orange);
+  display: flex;
+}
+
+/* Le bouton qui ouvre le tiroir. */
+.menu-bouton {
   -webkit-appearance: none;
   appearance: none;
-  margin: 0;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0 -10px;
+  padding: 0;
   border: 0;
+  border-radius: var(--rayon-bouton);
   background: transparent;
+  color: var(--clair);
   cursor: pointer;
-  min-height: 72px;
-  padding: 0 16px;
-  font-family: var(--police-texte);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.menu-bouton[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Le logo et le son font la hauteur de l'en-tête, pas les pastilles du menu : leur contour se dessine autour. */
+.entete :is(.menu-bouton, .mondes__lien, .mondes__porte):focus-visible {
+  outline-offset: 2px;
+}
+
+/* --- Le tiroir --- */
+
+/* Le voile posé sur la page pendant que le tiroir est ouvert : un clic dessus le referme. */
+.tiroir-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(4, 2, 8, 0.56);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.tiroir-voile.est-ouvert {
+  opacity: 1;
+}
+
+/* Le tiroir ne prend que la place de ce qu'il contient : un panneau posé en haut à gauche, pas un rideau sur
+   toute la hauteur. On voit encore la page à côté et en dessous. */
+.tiroir {
+  box-sizing: border-box;
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  left: max(8px, env(safe-area-inset-left, 0px));
+  z-index: 61;
+  width: min(74vw, 276px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 4px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--nuit-profonde);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: 0 24px 48px rgba(2, 2, 10, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--clair);
+  translate: calc(-100% - 24px) 0;
+  transition: translate 0.32s var(--glisse); /* js/menu.js attend la fin de cette glissade pour ranger le tiroir */
+}
+
+.tiroir.est-ouvert {
+  translate: 0 0;
+}
+
+.tiroir__haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-left: 8px;
+}
+
+.tiroir__titre {
   font-weight: 700;
   font-size: 13px;
   line-height: 16px;
@@ -407,54 +530,205 @@ button {
   color: var(--doux);
 }
 
-.nav__lien[aria-current='page'] {
+.tiroir__fermer {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rayon-bouton);
+  background: transparent;
   color: var(--clair);
-  box-shadow: inset 0 -4px 0 var(--orange);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Avec « Tournoi du GOAT », le menu compte quatre entrées (la maquette en a trois). Sur un écran moyen,
-   elles se resserrent un peu pour que l'en-tête tienne encore sur une seule ligne. */
-@media (max-width: 900px) {
-  .entete__contenu {
-    gap: 0 16px;
-  }
-
-  .nav__lien {
-    padding: 0 10px;
-  }
+/* Un groupe : un petit bloc aux couleurs de son monde (« data-monde » lui donne ses couleurs à lui). */
+.tiroir__groupe {
+  overflow: hidden;
+  padding: 14px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--bord);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--lueur-1) 0%, transparent 62%),
+    linear-gradient(180deg, var(--nuit-claire) 0%, var(--nuit) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: var(--clair);
 }
 
-/* Entre 720 et 900 px (une tablette, un panneau étroit), le nom « Tournoi du GOAT » ne laisse plus la place
-   à tout le menu sur une ligne. Plutôt que de faire passer le menu sous le logo, ses deux rubriques les
-   plus longues s'écrivent sur deux lignes : l'en-tête garde sa hauteur. En dessous de 720 px, le menu
-   passe sous le logo, comme avant. */
-@media (min-width: 720px) and (max-width: 900px) {
-  .entete__contenu {
-    flex-wrap: nowrap;
+.tiroir__nom {
+  margin: 0 0 6px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tiroir__nom svg {
+  flex: none;
+  color: var(--orange);
+}
+
+.tiroir__lien {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--clair);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tiroir__lien svg {
+  flex: none;
+  color: var(--bleu);
+}
+
+/* La rubrique où l'on est : en clair, comme tout ce qui est choisi sur le site. */
+.tiroir__lien[aria-current='page'] {
+  background: var(--clair);
+  color: var(--encre);
+  box-shadow: 0 0 18px var(--lueur-choix);
+}
+
+.tiroir__lien[aria-current='page'] svg {
+  color: var(--encre);
+}
+
+/* --- Sur un grand écran : les rubriques du monde où l'on est, et la porte vers l'autre --- */
+
+.mondes {
+  display: none;
+}
+
+@media (min-width: 1040px) {
+  .menu-bouton {
+    display: none;
   }
 
-  .entete__marque {
-    flex: 1 0 auto;
-  }
-
-  .nav {
-    flex: 0 1 auto;
-    flex-wrap: nowrap;
+  .mondes {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
     min-width: 0;
+    padding: 8px 0;
   }
 
-  .nav__lien {
-    flex: 0 0 auto;
-    line-height: 15px;
+  .mondes__rubriques {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Une rubrique : une pastille. Celle où l'on est passe en clair. */
+  .mondes__lien {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--rayon-rond);
+    background: transparent;
+    color: var(--doux);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--police-texte);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 16px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
 
-  .nav__lien[data-ecran='creation'],
-  .nav__lien[data-ecran='goat'] {
-    flex-shrink: 1;
-    white-space: normal;
-    text-wrap: balance;
+  .mondes__lien[aria-current='page'] {
+    background: var(--clair);
+    color: var(--encre);
+    box-shadow: 0 0 18px var(--lueur-choix);
   }
+
+  /* La porte : un bouton aux couleurs de l'autre monde (« data-monde » les lui donne). */
+  .mondes__porte {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 40px;
+    margin: 0 4px 0 14px;
+    padding: 0 16px 0 12px;
+    border: 1px solid var(--bord);
+    border-radius: var(--rayon-rond);
+    background:
+      radial-gradient(120% 140% at 100% 0%, var(--lueur-1) 0%, transparent 70%),
+      linear-gradient(180deg, var(--nuit-claire) 0%, var(--nuit) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    color: var(--clair);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--police-titre);
+    font-weight: 900;
+    font-size: 13px;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: translate 0.15s var(--glisse), box-shadow 0.15s ease;
+  }
+
+  .mondes__porte svg {
+    flex: none;
+    color: var(--orange);
+  }
+}
+
+/* --- Le passage d'un monde à l'autre : un voile de la couleur du monde où l'on va, le temps que la page
+       change d'habit (js/menu.js le ferme, change d'écran, puis le rouvre) --- */
+
+.porte {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--nuit) 0%, var(--nuit-claire) 100%);
+  opacity: 0;
+  transition: opacity 0.42s ease;
+}
+
+.porte.est-fermee {
+  opacity: 1;
+  transition-duration: 0.14s;
 }
 
 /* ---------- Messages (sauvegarde impossible, nommés introuvables) ---------- */
@@ -2758,6 +3032,154 @@ button {
   }
 }
 
+/* ---------- Le profil (hors maquette) ----------
+   L'écran « Mon profil » reprend les blocs du hall du tournoi (« .goat », « .tournoi », « .categorie », les
+   lignes « .edition » du palmarès). Il n'ajoute que ses trois chiffres et le bloc où la roulette montre le
+   jeu qu'elle propose. */
+
+/* Les trois chiffres : tournois terminés, duels joués, GOTY élus. */
+.chiffres {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.chiffre {
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  box-shadow: var(--reflet);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: monte 0.5s var(--glisse) 0.3s backwards;
+}
+
+.chiffre__nombre {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  color: var(--orange);
+}
+
+.chiffre__nom {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bleu);
+}
+
+/* Un tournoi de l'historique : toute la ligne est un bouton, qui rouvre son récap. */
+.edition__bouton {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: 72px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: stretch;
+  font-family: var(--police-texte);
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.edition__fleche {
+  flex: none;
+  align-self: center;
+  margin: 0 16px 0 4px;
+  color: var(--orange);
+  display: flex;
+  transition: translate 0.15s var(--glisse);
+}
+
+.edition__bouton:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Un genre où la roulette n'a plus rien à proposer. */
+.profil .categorie:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Le jeu que la roulette propose : sa jaquette, et à côté son genre, son titre, son année, et pourquoi lui. */
+.roulette {
+  padding: 16px;
+  background: var(--creux);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.roulette__jaquette {
+  flex: 0 0 120px;
+}
+
+.roulette__jaquette .jaquette {
+  border-radius: 10px;
+  box-shadow: 0 10px 22px rgba(2, 4, 26, 0.5);
+}
+
+.roulette__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.roulette__genre {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bleu);
+}
+
+.roulette__titre {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.roulette__details {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.roulette__raison {
+  margin-bottom: 6px;
+}
+
+/* Pendant que la roulette tourne, seul le titre défile : le reste attend qu'elle s'arrête. */
+.roulette--tourne :is(.roulette__details, .roulette__raison, .bouton-discret) {
+  visibility: hidden;
+}
+
+.roulette--tourne .roulette__titre {
+  color: var(--doux);
+}
+
 /* --- Le bouton « Résumé » et la fiche d'un jeu (hors maquette) ---
    Le bouton « Résumé » ouvre la fiche d'un jeu sans l'élire ni le choisir. Dans la page, il est posé à côté de
    la carte du jeu, pas dedans (un bouton ne peut pas en contenir un autre) : une case les réunit, et le bouton
@@ -3791,33 +4213,10 @@ button {
    (sauf deux exceptions, signalées). Les couleurs sont en haut du fichier.
    Rien n'est repris d'une console : ni logo, ni symbole de manette, ni écran. */
 
-/* --- L'en-tête : le menu en pastilles, la rubrique ouverte en clair --- */
+/* --- L'en-tête : une bordure fine. (Le menu, ses pastilles et son tiroir sont écrits avec l'en-tête, plus haut.) --- */
 
 .entete {
   border-bottom: 1px solid var(--bord);
-}
-
-.nav {
-  align-items: center;
-  gap: 4px;
-  padding: 8px 0;
-}
-
-/* Exception à la mise en page : un lien du menu fait 40 px de haut au lieu de 72, pour former une pastille. */
-.nav__lien {
-  min-height: 40px;
-  border-radius: var(--rayon-rond);
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.nav__lien[aria-current='page'] {
-  color: var(--encre);
-  background: var(--clair);
-  box-shadow: 0 0 18px rgba(170, 190, 255, 0.55);
-}
-
-.entete .nav__lien:focus-visible {
-  outline-offset: 2px;
 }
 
 /* --- Accueil --- */
@@ -4152,7 +4551,7 @@ button {
    La maquette a été dessinée pour un grand écran. Sur un téléphone, l'en-tête prenait 173 px, la barre
    du bas un quart de l'écran, et la page d'une année faisait près de 14 000 px de long.
    En dessous de 600 px de large :
-   - l'en-tête tient en deux lignes fines : le logo, puis le menu ;
+   - l'en-tête tient sur une ligne : le bouton du menu, le logo, le son ;
    - la frise des années devient une bande qu'on fait glisser du doigt ;
    - les nommés s'affichent en grille de jaquettes, trois par ligne, comme une ludothèque ;
    - la barre du bas tient sur une ligne : une flèche, l'année, une flèche ;
@@ -4186,19 +4585,19 @@ button {
     white-space: nowrap;
   }
 
-  /* --- L'en-tête : le logo et le son sur une ligne, le menu sur la suivante --- */
+  /* --- L'en-tête : une seule ligne. Le bouton du menu, le logo, et le son tout au bout. --- */
 
   .entete__contenu {
-    gap: 0;
-    padding-bottom: 6px;
+    gap: 0 8px;
   }
 
   .logo {
-    min-height: 44px;
+    min-height: 52px;
     gap: 8px;
   }
 
-  .logo__etoile svg {
+  .logo__etoile svg,
+  .logo__gemme svg {
     width: 20px;
     height: 20px;
   }
@@ -4210,46 +4609,33 @@ button {
 
   .son {
     width: 44px;
-    min-height: 44px;
+    min-height: 52px;
     margin-right: -11px;
   }
 
-  /* Les quatre rubriques tiennent sur une ligne : quand la place manque, les deux plus longues (« Créer ma
-     liste », « Tournoi du GOAT ») s'écrivent sur deux lignes. Sur un très petit écran, la ligne se fait glisser. */
-  .nav {
-    flex: 1 1 100%;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 2px;
-    margin: 0 -8px;
-    padding: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+  /* --- Le profil --- */
+
+  .chiffres {
+    gap: 8px;
   }
 
-  .nav::-webkit-scrollbar {
-    display: none;
+  .chiffre {
+    padding: 12px;
   }
 
-  .nav__lien {
-    flex: 0 0 auto;
-    min-height: 40px;
-    padding: 0 clamp(8px, 2.9vw, 14px);
-    font-size: clamp(10.5px, 3.1vw, 12.5px);
-    line-height: 13px;
-    letter-spacing: 0.07em;
-    white-space: nowrap;
+  .chiffre__nom {
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.08em;
   }
 
-  .nav__lien[data-ecran='creation'],
-  .nav__lien[data-ecran='goat'] {
-    flex-shrink: 1;
-    white-space: normal;
-    text-wrap: balance;
+  .roulette {
+    padding: 12px;
+    gap: 14px;
   }
 
-  .entete .nav__lien:focus-visible {
-    outline-offset: -3px;
+  .roulette__jaquette {
+    flex-basis: 96px;
   }
 
   /* --- Accueil --- */
@@ -5353,18 +5739,6 @@ button {
   }
 }
 
-/* Un très petit téléphone (320 px de large) : le menu se resserre encore pour tenir sur sa ligne. */
-@media (max-width: 340px) {
-  .nav {
-    margin: 0 -10px;
-  }
-
-  .nav__lien {
-    padding: 0 6px;
-    letter-spacing: 0.03em;
-  }
-}
-
 /* Un téléphone tenu couché : l'écran est large mais très bas. La barre du bas s'affine. */
 @media (max-height: 520px) and (min-width: 601px) {
   .barre-bas__contenu {
@@ -5436,9 +5810,28 @@ button {
   }
 
   /* Les petits détails au survol (hors maquette). */
-  .nav__lien:not([aria-current='page']):hover {
+  .mondes__lien:not([aria-current='page']):hover {
     color: var(--clair);
     background: rgba(255, 255, 255, 0.09);
+  }
+
+  .menu-bouton:hover,
+  .tiroir__fermer:hover,
+  .tiroir__lien:not([aria-current='page']):hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .edition__bouton:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .edition__bouton:hover .edition__fleche {
+    translate: 4px 0;
+  }
+
+  .mondes__porte:hover {
+    translate: 0 -2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 20px var(--lueur-1);
   }
 
   .son:hover {
@@ -5545,7 +5938,7 @@ button {
     display: none;
   }
 
-  .nav__lien[aria-current='page'] {
+  :is(.mondes__lien, .tiroir__lien)[aria-current='page'] {
     text-decoration: underline;
   }
 

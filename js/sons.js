@@ -102,26 +102,71 @@ export function dureeDe(notes) {
   return Math.max(...notes.map((note) => note.t + note.d));
 }
 
+/** Une seconde de bruit blanc par contexte audio, fabriquée une fois : la matière des souffles et des froissements. */
+const bruits = new WeakMap();
+
+function bruitDe(contexte) {
+  if (!bruits.has(contexte)) {
+    const tampon = contexte.createBuffer(1, contexte.sampleRate, contexte.sampleRate);
+    const echantillons = tampon.getChannelData(0);
+    for (let i = 0; i < echantillons.length; i += 1) echantillons[i] = Math.random() * 2 - 1;
+    bruits.set(contexte, tampon);
+  }
+  return bruits.get(contexte);
+}
+
 /**
  * Joue une partition dans un « contexte audio » du navigateur, à partir de l'instant « depart ».
  * Chaque note démarre presque d'un coup (8 millièmes de seconde) puis s'éteint en douceur, comme une clochette.
+ *
+ * Les sons des cartes à collectionner (js/sons-cartes.js) se servent de quelques réglages de plus, tous facultatifs :
+ * - onde: 'bruit'   un souffle au lieu d'une note (la hauteur « f » ne compte plus) ; 'sawtooth' pour un timbre cuivré ;
+ * - filtre          { type, f, vers, q } : ne laisse passer qu'une partie du son ('bandpass' autour de f, 'lowpass'
+ *                   en dessous, 'highpass' au-dessus) ; « vers » fait glisser le filtre pendant la note ;
+ * - attaque         le temps que la note met à atteindre son volume, en secondes ;
+ * - relache         le temps qu'elle met à s'éteindre : avec lui, la note tient son volume puis s'éteint à la fin,
+ *                   comme un souffle ou un cor, au lieu de s'éteindre tout de suite comme une clochette.
  */
 export function jouerPartition(contexte, sortie, notes, depart) {
   for (const note of notes) {
     const debut = depart + note.t;
     const fin = debut + note.d;
-    const oscillateur = contexte.createOscillator();
+    let source;
+    if (note.onde === 'bruit') {
+      source = contexte.createBufferSource();
+      source.buffer = bruitDe(contexte);
+      source.loop = true;
+    } else {
+      source = contexte.createOscillator();
+      source.type = note.onde;
+      source.frequency.setValueAtTime(note.f, debut);
+      if (note.vers) source.frequency.exponentialRampToValueAtTime(note.vers, fin);
+    }
+
     const volume = contexte.createGain();
-    oscillateur.type = note.onde;
-    oscillateur.frequency.setValueAtTime(note.f, debut);
-    if (note.vers) oscillateur.frequency.exponentialRampToValueAtTime(note.vers, fin);
+    const attaque = Math.min(note.attaque || 0.008, note.d);
+    // Le volume est à zéro dès maintenant, pas seulement à partir du début de la note : sinon un souffle peut
+    // laisser passer un claquement, le temps d'un échantillon, avant que son volume ne soit réglé.
+    volume.gain.value = 0.0001;
     volume.gain.setValueAtTime(0.0001, debut);
-    volume.gain.linearRampToValueAtTime(note.v, debut + 0.008);
+    volume.gain.linearRampToValueAtTime(note.v, debut + attaque);
+    if (note.relache) volume.gain.setValueAtTime(note.v, Math.max(debut + attaque, fin - note.relache));
     volume.gain.exponentialRampToValueAtTime(0.0001, fin);
-    oscillateur.connect(volume);
+
+    let suite = source;
+    if (note.filtre) {
+      const filtre = contexte.createBiquadFilter();
+      filtre.type = note.filtre.type;
+      filtre.frequency.setValueAtTime(note.filtre.f, debut);
+      if (note.filtre.vers) filtre.frequency.exponentialRampToValueAtTime(note.filtre.vers, fin);
+      filtre.Q.value = note.filtre.q || 1;
+      source.connect(filtre);
+      suite = filtre;
+    }
+    suite.connect(volume);
     volume.connect(sortie);
-    oscillateur.start(debut);
-    oscillateur.stop(fin + 0.02);
+    source.start(debut);
+    source.stop(fin + 0.02);
   }
 }
 
@@ -170,9 +215,14 @@ export function creerSons(stockage) {
 
   /** Joue un son par son nom (voir PARTITIONS). Ne fait rien si le son est coupé. */
   function jouer(nom) {
+    jouerNotes(PARTITIONS[nom]);
+  }
+
+  /** Joue une suite de notes écrite ailleurs que dans PARTITIONS (les sons des cartes, par exemple). */
+  function jouerNotes(notes) {
     unSonPendantCeClic = true;
-    if (!actif || !PARTITIONS[nom] || !preparer()) return;
-    const lancer = () => jouerPartition(contexte, sortie, PARTITIONS[nom], contexte.currentTime + 0.01);
+    if (!actif || !Array.isArray(notes) || notes.length === 0 || !preparer()) return;
+    const lancer = () => jouerPartition(contexte, sortie, notes, contexte.currentTime + 0.01);
     if (contexte.state === 'running') {
       lancer();
       return;
@@ -190,6 +240,7 @@ export function creerSons(stockage) {
 
   return {
     jouer,
+    jouerNotes,
     estActif: () => actif,
 
     /** Coupe le son, ou le remet. Renvoie le nouvel état. */

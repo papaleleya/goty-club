@@ -1,6 +1,9 @@
 // GOTY Club : l'écran du tournoi du GOAT. Un duel après l'autre : deux jeux côte à côte, on en garde un,
 // l'autre est éliminé. Quand il n'en reste qu'un, c'est le sacre.
 // Chaque choix est enregistré tout de suite : on peut quitter le tournoi et le reprendre plus tard.
+// L'écran sert aussi à revoir un ancien tournoi, depuis l'historique du profil : « app.revu » dit alors lequel
+// (voir historiqueDe dans js/tournoi.js). On y retrouve son sacre, son parcours et son tableau ; on ne peut
+// plus rien y changer.
 
 import { nomDeCategorie } from './categories.js';
 import {
@@ -16,6 +19,7 @@ import {
   texteDuTournoi,
 } from './tournoi.js';
 import { ADRESSE_DU_SITE, TOURS_DE_L_AFFICHE, dessinerLAfficheDuTournoi } from './affiche.js';
+import { jourEnClair } from './profil.js';
 import { animer, attribut, copierGabarit, creer, ecrire, poserJaquette, prechargerJaquette, reglerJauge } from './dom.js';
 
 /** La largeur d'une jaquette à l'écran, dite au navigateur pour qu'il charge la bonne taille d'image. */
@@ -80,10 +84,19 @@ export function creerDuel(app) {
   let sacreAffiche = '';
   let tableauEntier = false; // un grand tournoi ne montre d'abord que ses derniers tours
 
+  /** Le tournoi que l'écran montre : celui qu'on revoit depuis le profil, sinon le tournoi en cours. */
+  const tournoiMontre = () => (app.revu ? app.revu.tournoi : app.goat.tournoi);
+
+  /**
+   * Le numéro de son édition. Le tournoi qui vient de finir est la dernière édition de son palmarès : son numéro
+   * est la longueur du palmarès. Un tournoi qu'on revoit connaît le sien.
+   */
+  const editionMontree = (tournoi) => (app.revu ? app.revu.edition : editionsDe(app.goat, tournoi).length);
+
   // ---------- Affichage ----------
 
   function afficher() {
-    const tournoi = app.goat.tournoi;
+    const tournoi = tournoiMontre();
     if (!tournoi) return; // sans tournoi, le chef d'orchestre ramène au hall du GOAT
     const etat = etatDuTournoi(tournoi);
     arene.hidden = etat.termine;
@@ -146,8 +159,7 @@ export function creerDuel(app) {
     tourAffiche = 0;
     const jeu = etat.vainqueur;
     const nombre = tournoi.participants.length;
-    // Le tournoi qui vient de finir est la dernière édition de son palmarès : son numéro est la longueur du palmarès.
-    const edition = editionsDe(app.goat, tournoi).length;
+    const edition = editionMontree(tournoi);
     const cle = `${tournoi.categorie || tournoi.source}|${edition}|${jeu.id}|${nombre}|${tournoi.choix}`;
     if (cle !== sacreAffiche) {
       sacreAffiche = cle;
@@ -301,7 +313,7 @@ export function creerDuel(app) {
 
   /** « Voir les 16 autres duels » : le tableau montre tout le tournoi, ou revient à ses derniers tours. */
   function deplierLeTableau() {
-    const tournoi = app.goat.tournoi;
+    const tournoi = tournoiMontre();
     if (!tournoi) return;
     const etat = etatDuTournoi(tournoi);
     if (!etat.termine) return;
@@ -313,11 +325,11 @@ export function creerDuel(app) {
 
   /** « Partager mon GOAT » : la fenêtre de partage, avec l'affiche du tournoi et son récap en texte. */
   function partager() {
-    app.relireLeGoat(); // au cas où un autre tournoi aurait été joué dans un autre onglet
-    const tournoi = app.goat.tournoi;
+    if (!app.revu) app.relireLeGoat(); // au cas où un autre tournoi aurait été joué dans un autre onglet
+    const tournoi = tournoiMontre();
     if (!tournoi || !etatDuTournoi(tournoi).termine) return;
     const etat = etatDuTournoi(tournoi);
-    const edition = editionsDe(app.goat, tournoi).length;
+    const edition = editionMontree(tournoi);
     const arbre = arbreDuTournoi(tournoi, TOURS_DE_L_AFFICHE);
     app.partage.ouvrir({
       titre: 'Partager mon GOAT',
@@ -333,24 +345,28 @@ export function creerDuel(app) {
 
   function afficherLaBarre(etat) {
     duelPrecedent.disabled = etat.fait === 0;
-    pause.hidden = etat.termine;
+    duelPrecedent.hidden = Boolean(app.revu); // un tournoi qu'on revoit ne se rejoue pas
+    // Le bouton de droite : « Pause » pendant un tournoi ; « Mon profil » quand on revoit un ancien tournoi.
+    pause.hidden = etat.termine && !app.revu;
+    ecrire(pause, app.revu ? 'Mon profil' : 'Pause');
     if (enTransition) return; // la barre annonce le qualifié : on la laisse
     ecrire(compte, etat.termine ? 'GOAT' : `${etat.duel}/${etat.duels}`);
-    ecrire(libelle, etat.termine ? 'Tournoi terminé.' : etat.nomDuTour);
+    const jour = app.revu ? jourEnClair(app.revu.fini) : '';
+    ecrire(libelle, !etat.termine ? etat.nomDuTour : jour ? `Tournoi du ${jour}.` : 'Tournoi terminé.');
     ecrire(titre, '');
   }
 
   // ---------- Choisir, puis passer à la suite ----------
 
   function choisir(cote) {
-    if (enTransition || app.ecran !== 'duel') return;
+    if (enTransition || app.ecran !== 'duel' || app.revu) return;
     app.relireLeGoat(); // au cas où le tournoi aurait avancé dans un autre onglet
     const avant = app.goat.tournoi;
     if (!avant || etatDuTournoi(avant).termine) {
       afficher();
       return;
     }
-    app.changerGoat(jouer(app.goat, cote));
+    app.changerGoat(jouer(app.goat, cote, Date.now()));
     const etat = etatDuTournoi(app.goat.tournoi);
 
     // On montre le jeu gardé un instant : il prend l'allure d'un GOTY élu, l'autre s'efface.
@@ -408,6 +424,7 @@ export function creerDuel(app) {
 
   /** « Duel précédent » : annule le dernier choix, le duel d'avant se rejoue. */
   function annuler() {
+    if (app.revu) return;
     arreterLeMinuteur();
     aFeter = false;
     app.relireLeGoat();
@@ -426,7 +443,7 @@ export function creerDuel(app) {
     if (bouton) choisir(bouton.dataset.cote);
   });
   duelPrecedent.addEventListener('click', annuler);
-  pause.addEventListener('click', () => app.aller('goat'));
+  pause.addEventListener('click', () => app.aller(app.revu ? 'profil' : 'goat'));
   rejouer.addEventListener('click', () => app.aller('goat'));
   partagerLeGoat.addEventListener('click', partager);
   plusDuTableau.addEventListener('click', deplierLeTableau);
@@ -435,8 +452,9 @@ export function creerDuel(app) {
   // Au clavier : flèche gauche pour garder le jeu de gauche, flèche droite pour celui de droite.
   document.addEventListener('keydown', (evenement) => {
     if (app.ecran !== 'duel' || arene.hidden) return;
-    // Une fenêtre ouverte par-dessus le duel (la fiche d'un jeu) : les flèches ne choisissent rien derrière elle.
-    if (document.querySelector('dialog[open]')) return;
+    // Une fenêtre ouverte par-dessus le duel (la fiche d'un jeu), ou le tiroir du menu : les flèches ne
+    // choisissent rien derrière.
+    if (document.querySelector('dialog[open], .tiroir.est-ouvert')) return;
     if (evenement.key !== 'ArrowLeft' && evenement.key !== 'ArrowRight') return;
     if (evenement.altKey || evenement.ctrlKey || evenement.metaKey || evenement.shiftKey) return;
     evenement.preventDefault();

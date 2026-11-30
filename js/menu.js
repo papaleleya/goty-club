@@ -1,0 +1,165 @@
+// GOTY Club : le menu du site (hors maquette).
+// Le site a deux mondes. « GOTY Club » : le profil, la liste de GOTY et le tournoi du GOAT.
+// « Goaty Games » : les cartes à collectionner (les boosters, la collection). Chaque monde a son habit
+// (« Nuit bleue », « Rouge et noir ») et ses rubriques.
+// Sur téléphone et sur un écran moyen, un bouton ouvre un tiroir qui glisse depuis la gauche, avec les deux
+// mondes l'un sous l'autre. Sur un grand écran, les rubriques du monde où l'on est s'alignent dans l'en-tête,
+// suivies d'une « porte » vers l'autre monde. Le logo ramène à l'accueil du monde où l'on est.
+// Les textes et les dessins du menu sont dans index.html ; ses formes dans css/styles.css (« Le menu »).
+
+/** Les deux mondes : l'écran où mène leur logo, et leur porte. */
+export const MONDES = {
+  goty: { accueil: 'accueil' },
+  goaty: { accueil: 'cartes' },
+};
+
+/**
+ * La largeur de fenêtre à partir de laquelle les rubriques tiennent dans l'en-tête : en dessous, c'est le
+ * tiroir. À garder d'accord avec « @media (min-width: 1040px) » dans css/styles.css (un test les compare).
+ */
+export const LARGEUR_DU_GRAND_MENU = 1040;
+
+/**
+ * Goaty Games est-il ouvert à tout le monde ? Tant que c'est « false », les cartes ne se voient que là où le
+ * site est fabriqué (http://localhost:8000) : en ligne, le menu ne les propose pas et leurs adresses ramènent à
+ * l'accueil. Pour les ouvrir au public : écrire « true » ici, puis mettre en ligne.
+ */
+export const GOATY_GAMES_EN_LIGNE = false;
+
+/** Les adresses où le site est chez lui, en cours de fabrication. */
+const CHEZ_SOI = ['localhost', '127.0.0.1', '[::1]', ''];
+
+/**
+ * Vrai si ce monde se montre à cette adresse (« hote » : location.hostname). GOTY Club se montre partout ;
+ * Goaty Games seulement chez soi, tant qu'il n'est pas ouvert.
+ */
+export function mondeOuvert(monde, hote, enLigne = GOATY_GAMES_EN_LIGNE) {
+  return monde !== 'goaty' || enLigne === true || CHEZ_SOI.includes(hote);
+}
+
+/** Le voile qui couvre le passage d'un monde à l'autre : le temps qu'il met à se fermer, en millisecondes. */
+const FERMETURE_DE_LA_PORTE = 160;
+/** Le tiroir sort de la page une fois reparti : 0,32 s dans la feuille de style, et un peu de marge. */
+const DEPART_DU_TIROIR = 340;
+
+/**
+ * Où est un écran : son monde, et sa rubrique dans le menu (aucune pour l'accueil).
+ * Le choix d'un GOTY fait partie de « Liste GOTY », un duel de « Tournoi du GOAT ».
+ */
+export function lieuDe(ecran) {
+  if (ecran === 'cartes') return { monde: 'goaty', rubrique: 'cartes' };
+  if (ecran === 'collection') return { monde: 'goaty', rubrique: 'collection' };
+  if (ecran === 'profil') return { monde: 'goty', rubrique: 'profil' };
+  if (ecran === 'liste' || ecran === 'creation') return { monde: 'goty', rubrique: 'liste' };
+  if (ecran === 'goat' || ecran === 'duel') return { monde: 'goty', rubrique: 'goat' };
+  return { monde: 'goty', rubrique: null };
+}
+
+/** Le monde d'un écran : « goaty » pour les deux écrans des cartes, « goty » pour tous les autres. */
+export function mondeDe(ecran) {
+  return lieuDe(ecran).monde;
+}
+
+/**
+ * Branche le menu de la page. « app » est l'état du site (js/app.js) : on y lit l'écran affiché, et « app.aller »
+ * change d'écran. Rend de quoi mettre le menu d'accord avec l'écran, et de quoi fermer le tiroir.
+ */
+export function creerMenu(app) {
+  const bouton = document.getElementById('menu-bouton');
+  const tiroir = document.getElementById('tiroir');
+  const voile = document.getElementById('tiroir-voile');
+  const porte = document.getElementById('porte');
+  const rubriques = Array.from(document.querySelectorAll('.mondes__lien[data-ecran], .tiroir__lien[data-ecran]'));
+  const portes = Array.from(document.querySelectorAll('.mondes__porte[data-ecran]'));
+  const moinsDAnimations = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let attenteDuTiroir = 0;
+  let attenteDeLaPorte = 0;
+
+  const estOuvert = () => bouton.getAttribute('aria-expanded') === 'true';
+
+  function ouvrir() {
+    window.clearTimeout(attenteDuTiroir);
+    voile.hidden = false;
+    tiroir.hidden = false;
+    void tiroir.offsetWidth; // le navigateur prend note de la position de départ : la glissade peut partir
+    voile.classList.add('est-ouvert');
+    tiroir.classList.add('est-ouvert');
+    bouton.setAttribute('aria-expanded', 'true');
+    // Tant que le tiroir est ouvert, le reste de la page ne répond plus : ni clic, ni clavier.
+    for (const element of document.body.children) {
+      if (element !== tiroir && element !== voile && element !== porte) element.inert = true;
+    }
+    const depart = tiroir.querySelector('[aria-current="page"]') || tiroir.querySelector('.tiroir__lien:not(:disabled)');
+    depart.focus({ preventScroll: true });
+  }
+
+  function fermer({ rendreLeFocus = false } = {}) {
+    if (!estOuvert()) return;
+    voile.classList.remove('est-ouvert');
+    tiroir.classList.remove('est-ouvert');
+    bouton.setAttribute('aria-expanded', 'false');
+    for (const element of document.body.children) element.inert = false;
+    if (rendreLeFocus) bouton.focus({ preventScroll: true });
+    attenteDuTiroir = window.setTimeout(
+      () => {
+        voile.hidden = true;
+        tiroir.hidden = true;
+      },
+      moinsDAnimations.matches ? 0 : DEPART_DU_TIROIR,
+    );
+  }
+
+  /**
+   * Va à un écran depuis le menu. Si on change de monde, un voile de la couleur du monde d'arrivée couvre la
+   * page le temps que l'habit change. (Par le bouton Retour du navigateur, le changement est immédiat.)
+   */
+  function allerVers(ecran) {
+    fermer();
+    window.clearTimeout(attenteDeLaPorte);
+    const arrivee = mondeDe(ecran);
+    if (arrivee === mondeDe(app.ecran) || moinsDAnimations.matches) {
+      porte.classList.remove('est-fermee');
+      app.aller(ecran);
+      return;
+    }
+    porte.dataset.monde = arrivee;
+    porte.classList.add('est-fermee');
+    attenteDeLaPorte = window.setTimeout(() => {
+      app.aller(ecran);
+      attenteDeLaPorte = window.setTimeout(() => porte.classList.remove('est-fermee'), 60);
+    }, FERMETURE_DE_LA_PORTE);
+  }
+
+  bouton.addEventListener('click', () => {
+    if (estOuvert()) fermer({ rendreLeFocus: true });
+    else ouvrir();
+  });
+  document.getElementById('tiroir-fermer').addEventListener('click', () => fermer({ rendreLeFocus: true }));
+  voile.addEventListener('click', () => fermer({ rendreLeFocus: true }));
+  document.addEventListener('keydown', (evenement) => {
+    if (evenement.key !== 'Escape' || !estOuvert()) return;
+    evenement.preventDefault();
+    fermer({ rendreLeFocus: true });
+  });
+  for (const lien of [...rubriques, ...portes]) {
+    lien.addEventListener('click', () => allerVers(lien.dataset.ecran));
+  }
+  // Le logo ramène à l'accueil du monde où l'on est : les boosters, dans Goaty Games.
+  document.getElementById('logo').addEventListener('click', () => allerVers(MONDES[mondeDe(app.ecran)].accueil));
+  // Sur un grand écran, le tiroir n'a plus de bouton : si la fenêtre s'élargit, il se referme.
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= LARGEUR_DU_GRAND_MENU) fermer();
+  });
+
+  return {
+    /** Met le menu d'accord avec l'écran affiché : la rubrique où l'on est passe en clair. */
+    afficher(ecran) {
+      const { rubrique } = lieuDe(ecran);
+      for (const lien of rubriques) {
+        if (lien.dataset.ecran === rubrique) lien.setAttribute('aria-current', 'page');
+        else lien.removeAttribute('aria-current');
+      }
+    },
+    fermer,
+  };
+}

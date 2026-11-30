@@ -649,10 +649,85 @@ export function sacreDe(tournoi) {
   return sacre;
 }
 
-// ---------- Ce que le site retient : le tournoi en cours et les sacres ----------
+// ---------- Le carnet des duels : ce que le profil retient de chaque duel ----------
 
+/**
+ * Les duels déjà joués d'un tournoi, dans l'ordre où ils l'ont été : [{ gagnant, perdant }].
+ * Recalculés à partir des participants et des choix, comme etatDuTournoi.
+ */
+export function duelsDuTournoi(tournoi) {
+  const { participants, choix } = tournoi;
+  const nombre = participants.length;
+  let tableau = 1;
+  while (tableau * 2 <= nombre) tableau *= 2;
+  const enTrop = nombre - tableau; // les jeux en trop disputent un tour préliminaire
+  const joues = [];
+  let enLice = participants.map((_, rang) => rang);
+  let preliminaire = enTrop > 0;
+  while (enLice.length > 1) {
+    const duels = preliminaire ? enTrop : enLice.length / 2;
+    const qualifies = [];
+    for (let rang = 0; rang < duels; rang += 1) {
+      if (joues.length >= choix.length) return joues; // le duel en cours : on s'arrête là
+      const garde = choix[joues.length] === 'g' ? 0 : 1;
+      const gagnant = enLice[2 * rang + garde];
+      const perdant = enLice[2 * rang + 1 - garde];
+      qualifies.push(gagnant);
+      joues.push({ gagnant: participants[gagnant], perdant: participants[perdant] });
+    }
+    enLice = qualifies.concat(enLice.slice(2 * duels));
+    preliminaire = false;
+  }
+  return joues;
+}
+
+/**
+ * Le carnet : pour chaque jeu qui a joué un duel, combien il en a gagné et perdu, tous tournois confondus.
+ * { idDuJeu: { annee, title, studio, gagnes, perdus } }. Le titre et le studio y sont notés : un jeu ajouté à
+ * la main, ou retiré du site depuis, garde son nom dans le profil.
+ * « carnetAvec » y ajoute les duels joués d'un tournoi ; avec « sens » à -1, elle les en retire.
+ */
+export function carnetAvec(carnet, tournoi, sens = 1) {
+  const suite = { ...carnet };
+  const compter = (jeu, colonne) => {
+    const ligne = Object.prototype.hasOwnProperty.call(suite, jeu.id) ? suite[jeu.id] : { gagnes: 0, perdus: 0 };
+    const compte = { annee: jeu.annee, title: jeu.title, studio: jeu.studio, gagnes: ligne.gagnes, perdus: ligne.perdus };
+    compte[colonne] = Math.max(0, compte[colonne] + sens);
+    if (compte.gagnes === 0 && compte.perdus === 0) delete suite[jeu.id];
+    else suite[jeu.id] = compte;
+  };
+  for (const { gagnant, perdant } of duelsDuTournoi(tournoi)) {
+    compter(gagnant, 'gagnes');
+    compter(perdant, 'perdus');
+  }
+  return suite;
+}
+
+// ---------- Ce que le site retient : le tournoi en cours, les sacres, le carnet des duels et l'historique ----------
+
+/** L'historique garde les derniers tournois terminés, pas plus : au-delà, les plus anciens s'effacent. */
+export const TOURNOIS_GARDES = 60;
+
+/**
+ * « carnet » ne compte que les tournois terminés et ceux qu'on a abandonnés pour en lancer un autre. Les duels
+ * du tournoi en cours n'y sont pas encore : « Duel précédent » peut les défaire. Pour tout avoir, voir carnetComplet.
+ * « historique » : les tournois terminés, du plus ancien au plus récent, chacun avec ses participants, ses
+ * choix et l'instant où il a fini (« fini », en millisecondes, 0 si on ne le sait pas). C'est ce qui permet de
+ * revoir le récap d'un ancien tournoi. Le tournoi terminé affiché par « tournoi » en est toujours le dernier.
+ */
 export function goatVide() {
-  return { tournoi: null, sacres: { nommes: [], liste: [], categories: {} } };
+  return { tournoi: null, sacres: { nommes: [], liste: [], categories: {} }, carnet: {}, historique: [] };
+}
+
+/** Vrai si ces deux tournois sont le même : la même sorte, les mêmes jeux dans le même ordre, les mêmes choix. */
+function memeTournoi(a, b) {
+  return (
+    a.source === b.source &&
+    a.categorie === b.categorie &&
+    a.choix === b.choix &&
+    a.participants.length === b.participants.length &&
+    a.participants.every((jeu, rang) => jeu.id === b.participants[rang].id)
+  );
 }
 
 /**
@@ -707,24 +782,40 @@ export function nomDeLEdition(numero) {
   return `${ORDINAUX[numero - 1] || `${numero}e`} édition`;
 }
 
-/** Lance un tournoi : il remplace celui qui était en cours. Un tournoi null (pas assez de jeux) ne change rien. */
+/**
+ * Lance un tournoi : il remplace celui qui était en cours. Un tournoi null (pas assez de jeux) ne change rien.
+ * Les duels déjà joués du tournoi qu'on abandonne restent au carnet : la personne a bien fait ces choix.
+ */
 export function lancer(goat, tournoi) {
-  return tournoi ? { ...goat, tournoi } : goat;
+  if (!tournoi) return goat;
+  const abandonne = tournoiEnCours(goat);
+  return { ...goat, tournoi, carnet: abandonne ? carnetAvec(goat.carnet, abandonne) : goat.carnet };
 }
 
-/** Tranche le duel en cours. Si c'était la finale, le vainqueur est sacré : une édition de plus au palmarès. */
-export function jouer(goat, cote) {
+/**
+ * Tranche le duel en cours. Si c'était la finale, le vainqueur est sacré : une édition de plus au palmarès,
+ * tous les duels du tournoi entrent au carnet, et le tournoi rejoint l'historique. « maintenant » : l'instant
+ * du choix, en millisecondes (Date.now()), pour dater le tournoi dans l'historique.
+ */
+export function jouer(goat, cote, maintenant = 0) {
   if (!goat.tournoi) return goat;
   const tournoi = choisir(goat.tournoi, cote);
   if (tournoi === goat.tournoi) return goat;
   const sacre = sacreDe(tournoi);
   if (!sacre) return { ...goat, tournoi };
-  return { ...goat, tournoi, sacres: avecLesEditions(goat.sacres, tournoi, editionsDe(goat, tournoi).concat(sacre)) };
+  return {
+    ...goat,
+    tournoi,
+    sacres: avecLesEditions(goat.sacres, tournoi, editionsDe(goat, tournoi).concat(sacre)),
+    carnet: carnetAvec(goat.carnet, tournoi),
+    historique: goat.historique.concat([{ ...tournoi, fini: Number.isFinite(maintenant) && maintenant > 0 ? maintenant : 0 }]).slice(-TOURNOIS_GARDES),
+  };
 }
 
 /**
  * Annule le dernier choix. Si le tournoi était terminé, sa finale se rejoue : son édition, la dernière
- * de son palmarès, est retirée. Les éditions d'avant ne bougent pas.
+ * de son palmarès, est retirée, ses duels ressortent du carnet et le tournoi quitte l'historique (ils y
+ * rentreront à la nouvelle finale). Les éditions d'avant ne bougent pas.
  */
 export function revenir(goat) {
   if (!goat.tournoi) return goat;
@@ -734,12 +825,55 @@ export function revenir(goat) {
   const editions = editionsDe(goat, tournoi);
   const derniere = editions[editions.length - 1];
   const aRetirer = sacreAnnule && derniere && derniere.id === sacreAnnule.id && derniere.parmi === sacreAnnule.parmi;
-  return { ...goat, tournoi, sacres: aRetirer ? avecLesEditions(goat.sacres, tournoi, editions.slice(0, -1)) : goat.sacres };
+  const dernierGarde = goat.historique[goat.historique.length - 1];
+  return {
+    ...goat,
+    tournoi,
+    sacres: aRetirer ? avecLesEditions(goat.sacres, tournoi, editions.slice(0, -1)) : goat.sacres,
+    carnet: sacreAnnule ? carnetAvec(goat.carnet, goat.tournoi, -1) : goat.carnet,
+    historique: sacreAnnule && dernierGarde && memeTournoi(dernierGarde, goat.tournoi) ? goat.historique.slice(0, -1) : goat.historique,
+  };
 }
 
 /** Le tournoi en cours, s'il y en a un qui n'est pas terminé. */
 export function tournoiEnCours(goat) {
   return goat.tournoi && !etatDuTournoi(goat.tournoi).termine ? goat.tournoi : null;
+}
+
+/**
+ * L'historique tel que le profil l'affiche, du tournoi le plus récent au plus ancien :
+ * [{ numero, tournoi, edition, vainqueur, fini }]. « numero » est sa place dans l'historique (1 pour le plus
+ * ancien gardé) : c'est lui qu'on met dans l'adresse pour revoir le tournoi. « edition » : le numéro de son
+ * édition au palmarès de sa sorte de tournoi (la dernière édition est le tournoi le plus récent de cette sorte).
+ */
+export function historiqueDe(goat) {
+  const plusRecents = new Map(); // sorte de tournoi → combien de tournois plus récents de la même sorte
+  const liste = [];
+  for (let rang = goat.historique.length - 1; rang >= 0; rang -= 1) {
+    const tournoi = goat.historique[rang];
+    const sorte = tournoi.categorie || tournoi.source;
+    const apres = plusRecents.get(sorte) || 0;
+    plusRecents.set(sorte, apres + 1);
+    liste.push({
+      numero: rang + 1,
+      tournoi,
+      edition: Math.max(1, editionsDe(goat, tournoi).length - apres),
+      vainqueur: etatDuTournoi(tournoi).vainqueur,
+      fini: tournoi.fini || 0,
+    });
+  }
+  return liste;
+}
+
+/** Le tournoi de l'historique qui porte ce numéro (voir historiqueDe), ou null. */
+export function tournoiGarde(goat, numero) {
+  return historiqueDe(goat).find((entree) => entree.numero === numero) || null;
+}
+
+/** Tous les duels de la personne, à cet instant : le carnet, plus les duels déjà joués du tournoi en cours. */
+export function carnetComplet(goat) {
+  const enCours = tournoiEnCours(goat);
+  return enCours ? carnetAvec(goat.carnet, enCours) : goat.carnet;
 }
 
 /**
@@ -763,8 +897,27 @@ const PARTICIPANTS_MAX = 2048;
 /** Le plus long palmarès qu'on accepte de relire, pour une sorte de tournoi. Au-delà, on garde les dernières éditions. */
 const EDITIONS_MAX = 500;
 
+/** Le plus gros carnet qu'on accepte de relire : plus de jeux que le site n'en compte, avec de la marge. */
+const JEUX_DU_CARNET_MAX = 8000;
+
+/** Le plus grand nombre de duels qu'on accepte de relire pour un jeu. */
+const DUELS_MAX = 1000000;
+
+/**
+ * Dans la sauvegarde, un tournoi de l'historique ne garde de ses jeux que leurs identifiants : leur titre, leur
+ * studio et leur année sont déjà dans le carnet, puisque chaque jeu d'un tournoi terminé y a joué un duel.
+ * Soixante tournois de 256 jeux tiennent ainsi dans 200 kilooctets au lieu de plus d'un mégaoctet.
+ */
 export function pourSauvegardeDuGoat(goat) {
-  return { version: VERSION_DU_GOAT, tournoi: goat.tournoi, sacres: goat.sacres };
+  const historique = goat.historique.map((tournoi) => ({
+    source: tournoi.source,
+    categorie: tournoi.categorie,
+    auHasard: tournoi.auHasard,
+    jeux: tournoi.participants.map((jeu) => jeu.id),
+    choix: tournoi.choix,
+    fini: tournoi.fini || 0,
+  }));
+  return { version: VERSION_DU_GOAT, tournoi: goat.tournoi, sacres: goat.sacres, carnet: goat.carnet, historique };
 }
 
 function participantLu(valeur) {
@@ -797,6 +950,44 @@ function sacreLu(valeur) {
   return sacre;
 }
 
+/** Relit le carnet des duels : une ligne illisible est oubliée, les autres restent. */
+function carnetLu(valeur) {
+  const carnet = {};
+  if (!estUnObjet(valeur)) return carnet;
+  for (const [id, ligne] of Object.entries(valeur).slice(0, JEUX_DU_CARNET_MAX)) {
+    const jeu = participantLu({ ...(estUnObjet(ligne) ? ligne : {}), id });
+    if (!jeu) continue;
+    const gagnes = Number(ligne.gagnes);
+    const perdus = Number(ligne.perdus);
+    const lisibles = [gagnes, perdus].every((nombre) => Number.isInteger(nombre) && nombre >= 0 && nombre <= DUELS_MAX);
+    if (!lisibles || gagnes + perdus === 0) continue;
+    carnet[id] = { annee: jeu.annee, title: jeu.title, studio: jeu.studio, gagnes, perdus };
+  }
+  return carnet;
+}
+
+/**
+ * Relit l'historique : chaque tournoi retrouve ses jeux dans le carnet. Un tournoi dont un jeu manque, ou qui
+ * n'est pas terminé, est oublié : on ne pourrait pas en montrer le récap. Les autres restent.
+ */
+function historiqueLu(valeur, carnet) {
+  if (!Array.isArray(valeur)) return [];
+  const tournois = [];
+  for (const ligne of valeur.slice(-TOURNOIS_GARDES)) {
+    if (!estUnObjet(ligne) || !Array.isArray(ligne.jeux)) continue;
+    const participants = ligne.jeux.map((id) =>
+      typeof id === 'string' && Object.prototype.hasOwnProperty.call(carnet, id)
+        ? { id, annee: carnet[id].annee, title: carnet[id].title, studio: carnet[id].studio }
+        : null,
+    );
+    const tournoi = tournoiLu({ source: ligne.source, categorie: ligne.categorie, auHasard: ligne.auHasard, participants, choix: ligne.choix });
+    if (!tournoi || !etatDuTournoi(tournoi).termine) continue;
+    const fini = Number(ligne.fini);
+    tournois.push({ ...tournoi, fini: Number.isFinite(fini) && fini > 0 ? fini : 0 });
+  }
+  return tournois;
+}
+
 /**
  * Relit le palmarès d'une sorte de tournoi. Avant le 29 novembre 2026, le site ne gardait qu'un sacre
  * par sorte de tournoi, écrit seul : il devient la première édition.
@@ -819,6 +1010,20 @@ export function depuisSauvegardeDuGoat(donnees) {
       const editions = editionsLues(parCategorie[categorie.id]);
       if (editions.length > 0) goat.sacres.categories[categorie.id] = editions;
     }
+  }
+  // Le carnet des duels existe depuis le 30 novembre 2026. Une sauvegarde d'avant n'en a pas : les duels de
+  // son dernier tournoi, s'il est terminé, y entrent à la relecture (c'est le seul dont le détail a été gardé).
+  if (donnees.carnet === undefined) {
+    if (goat.tournoi && etatDuTournoi(goat.tournoi).termine) goat.carnet = carnetAvec({}, goat.tournoi);
+  } else {
+    goat.carnet = carnetLu(donnees.carnet);
+  }
+  // L'historique, lui aussi, date du 30 novembre 2026. Une sauvegarde d'avant n'a gardé que son dernier tournoi :
+  // s'il est terminé, il devient le premier de l'historique, sans date.
+  if (donnees.historique === undefined) {
+    if (goat.tournoi && etatDuTournoi(goat.tournoi).termine) goat.historique = [{ ...goat.tournoi, fini: 0 }];
+  } else {
+    goat.historique = historiqueLu(donnees.historique, goat.carnet);
   }
   return goat;
 }

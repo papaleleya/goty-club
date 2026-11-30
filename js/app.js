@@ -1,27 +1,36 @@
 // GOTY Club : le chef d'orchestre.
-// Il charge les nommés, garde la liste et le tournoi du GOAT en mémoire, affiche le bon écran selon
-// l'adresse (#accueil, #2007, #liste, #goat, #duel) et passe la main au module de chaque écran.
+// Il charge les nommés, garde la liste, le tournoi du GOAT et les cartes en mémoire, affiche le bon écran selon
+// l'adresse (#accueil, #2007, #liste, #goat, #duel, #cartes, #collection) et passe la main au module de chaque écran.
 
-import { anneesDe, listeVide, premiereAnneeLibre } from './logique.js';
+import { anneesDe, listeVide } from './logique.js';
 import { creerAccueil } from './ecran-accueil.js';
 import { creerCreation } from './ecran-creation.js';
 import { creerListe } from './ecran-liste.js';
+import { creerProfil } from './ecran-profil.js';
 import { creerGoat } from './ecran-goat.js';
 import { creerDuel } from './ecran-duel.js';
+import { creerCartes } from './ecran-cartes.js';
+import { creerCollection } from './ecran-collection.js';
+import { classeurVide, creerLaSerie, piocheDe } from './cartes.js';
 import { creerFete } from './fete.js';
 import { creerFiche } from './fiche.js';
+import { creerMenu, mondeDe, mondeOuvert } from './menu.js';
 import { creerPartage } from './partage.js';
 import { creerSons } from './sons.js';
-import { goatVide } from './tournoi.js';
+import { goatVide, tournoiGarde } from './tournoi.js';
 import { animer } from './dom.js';
 import {
   CLE,
+  CLE_DES_CARTES,
   CLE_DU_GOAT,
   chargerGoat,
+  chargerLesCartes,
   chargerListe,
   enregistrerGoat,
+  enregistrerLesCartes,
   enregistrerListe,
   stockageDuNavigateur,
+  texteDesCartes,
   texteDuGoat,
   texteEnregistre,
 } from './stockage.js';
@@ -30,8 +39,11 @@ const TITRES_DE_PAGE = {
   accueil: 'GOTY Club · Accueil',
   creation: 'GOTY Club · Créer ma liste',
   liste: 'GOTY Club · Ma liste',
+  profil: 'GOTY Club · Mon profil',
   goat: 'GOTY Club · Tournoi du GOAT',
   duel: 'GOTY Club · Tournoi du GOAT',
+  cartes: 'Goaty Games · Boosters',
+  collection: 'Goaty Games · Ma collection',
 };
 
 // Tout ce que les écrans ont besoin de connaître.
@@ -45,8 +57,16 @@ const app = {
   // La réserve ne s'affiche pas dans les listes de GOTY : elle nourrit les tournois par catégorie.
   liste: listeVide(), // la liste de la personne : ses GOTY et ses jeux ajoutés
   goat: goatVide(), // le tournoi du GOAT en cours et les GOAT déjà sacrés (voir js/tournoi.js)
-  ecran: 'accueil', // 'accueil', 'creation', 'liste', 'goat' (le hall du tournoi) ou 'duel' (le tournoi)
+  // Les cartes à collectionner (voir js/cartes.js) : une carte par jeu du catalogue, la pioche des boosters,
+  // et le classeur de la personne (ses cartes, ses gemmes, son stock de boosters).
+  serie: { cartes: [], parId: new Map() },
+  pioche: [],
+  classeur: classeurVide(),
+  cinematiques: {}, // le contenu de data/cinematiques.json : les cartes qui ont un film (voir js/ouverture.js)
+  ecran: 'accueil', // 'accueil', 'creation', 'liste', 'profil', 'goat' (le hall du tournoi), 'duel' (le tournoi),
+  // 'cartes' (les boosters) ou 'collection' (les cartes gagnées)
   annee: null, // l'année affichée par l'écran de création
+  revu: null, // le tournoi de l'historique qu'on est en train de revoir (voir historiqueDe dans js/tournoi.js), ou null
   fete: creerFete(document.getElementById('fete')), // les confettis
   sons: creerSons(stockageDuNavigateur()), // les petits sons
   partage: null, // la fenêtre de partage (voir js/partage.js), créée au démarrage
@@ -56,6 +76,8 @@ const app = {
   relireLaListe,
   changerGoat,
   relireLeGoat,
+  changerCartes,
+  relireLesCartes,
   mesurerLaBarre,
 };
 
@@ -63,15 +85,24 @@ const zones = {
   accueil: document.getElementById('ecran-accueil'),
   creation: document.getElementById('ecran-creation'),
   liste: document.getElementById('ecran-liste'),
+  profil: document.getElementById('ecran-profil'),
   goat: document.getElementById('ecran-goat'),
   duel: document.getElementById('ecran-duel'),
+  cartes: document.getElementById('ecran-cartes'),
+  collection: document.getElementById('ecran-collection'),
 };
-const liensDeNavigation = Array.from(document.querySelectorAll('.nav__lien'));
+let menu = null; // le menu du site (voir js/menu.js), branché au démarrage
+// Goaty Games (les cartes) n'est pas encore ouvert au public : en ligne, le menu ne le propose pas et ses
+// adresses ramènent à l'accueil (voir GOATY_GAMES_EN_LIGNE dans js/menu.js). La feuille de style lit cette marque.
+const goatyOuvert = mondeOuvert('goaty', location.hostname);
+document.documentElement.toggleAttribute('data-goaty-ouvert', goatyOuvert);
+const teinteDuNavigateur = document.querySelector('meta[name="theme-color"]');
 const alerteSauvegarde = document.getElementById('alerte-sauvegarde');
 let ecrans = null;
 let dejaAffiche = false;
 let texteConnu = null; // ce que contenait le stockage du navigateur la dernière fois qu'on l'a lu ou écrit
 let texteDuGoatConnu = null; // la même chose pour le tournoi du GOAT
+let texteDesCartesConnu = null; // et pour les cartes
 let sauvegardeEnPanne = false; // vrai tant que le dernier choix n'a pas pu être enregistré
 
 // ---------- Adresses : une par écran, pour que « Retour » et le rechargement fonctionnent ----------
@@ -79,15 +110,29 @@ let sauvegardeEnPanne = false; // vrai tant que le dernier choix n'a pas pu êtr
 function adresseDe(ecran, annee) {
   if (ecran === 'creation') return `#${annee}`;
   if (ecran === 'liste') return '#liste';
+  if (ecran === 'profil') return '#profil';
   if (ecran === 'goat') return '#goat';
   if (ecran === 'duel') return '#duel';
+  if (ecran === 'revoir') return `#revoir-${annee}`; // un tournoi de l'historique, par son numéro
+  if (ecran === 'cartes') return '#cartes';
+  if (ecran === 'collection') return '#collection';
   return '#accueil';
 }
 
 function lireLAdresse() {
   const texte = location.hash.slice(1);
   if (texte === 'liste') return { ecran: 'liste', annee: null };
+  if (texte === 'profil') return { ecran: 'profil', annee: null };
   if (texte === 'goat') return { ecran: 'goat', annee: null };
+  // Les écrans des cartes n'existent que si Goaty Games est ouvert ici. Sinon : l'accueil.
+  if (texte === 'cartes' && goatyOuvert) return { ecran: 'cartes', annee: null };
+  if (texte === 'collection' && goatyOuvert) return { ecran: 'collection', annee: null };
+  // Revoir un ancien tournoi : l'écran des duels, avec ce tournoi-là. S'il n'est plus dans l'historique : le profil.
+  const revoir = /^revoir-(\d{1,4})$/.exec(texte);
+  if (revoir) {
+    const revu = tournoiGarde(app.goat, Number(revoir[1]));
+    return revu ? { ecran: 'duel', annee: null, revu } : { ecran: 'profil', annee: null };
+  }
   // L'écran des duels n'existe que s'il y a un tournoi à montrer. Sinon : le hall du GOAT.
   if (texte === 'duel') return { ecran: app.goat.tournoi ? 'duel' : 'goat', annee: null };
   if (/^\d{1,6}$/.test(texte)) {
@@ -117,6 +162,7 @@ function appliquerLAdresse() {
   const destination = lireLAdresse();
 
   app.ecran = destination.ecran;
+  app.revu = destination.revu || null;
   if (destination.ecran === 'creation') {
     app.annee = destination.annee;
     if (location.hash !== adresseDe('creation', destination.annee)) {
@@ -124,13 +170,14 @@ function appliquerLAdresse() {
     }
   }
   // « #duel » sans tournoi : on remet dans la barre d'adresse celle du hall, que l'écran montre vraiment.
-  if (destination.ecran === 'goat' && location.hash !== adresseDe('goat')) {
+  if (destination.ecran === 'goat' && !destination.revu && location.hash !== adresseDe('goat')) {
     history.replaceState(null, '', adresseDe('goat'));
   }
 
   if (sauvegardeEnPanne) enregistrer(); // nouvel essai : le navigateur accepte peut-être de nouveau
   for (const ecran of Object.values(ecrans)) ecran.reinitialiser();
-  if (app.partage) app.partage.fermer(); // on change d'écran : la fenêtre de partage ne suit pas
+  if (menu) menu.fermer(); // on change d'écran : le tiroir du menu se referme
+  if (app.partage) app.partage.fermer(); // la fenêtre de partage ne suit pas
   if (app.fiche) app.fiche.fermer(); // la fiche d'un jeu non plus
   afficher();
   window.scrollTo(0, 0);
@@ -140,17 +187,26 @@ function appliquerLAdresse() {
   dejaAffiche = true;
 }
 
+/**
+ * L'habit de la page, celui du monde où l'on est : « Rouge et noir » sur les écrans des cartes (« goaty »),
+ * « Nuit bleue » partout ailleurs (« goty »). La feuille de style fait le reste (voir « L'habit de Goaty
+ * Games », à la fin de css/cartes.css). L'en-tête suit : son logo, ses rubriques, sa porte. Sur un
+ * téléphone, la barre du navigateur prend la couleur du haut de la page.
+ */
+function habiller() {
+  const racine = document.documentElement;
+  racine.dataset.monde = mondeDe(app.ecran);
+  const couleur = getComputedStyle(racine).getPropertyValue('--nuit').trim();
+  if (couleur && teinteDuNavigateur) teinteDuNavigateur.content = couleur;
+}
+
 function afficher() {
   document.title = TITRES_DE_PAGE[app.ecran];
+  habiller();
   for (const [nom, zone] of Object.entries(zones)) {
     zone.hidden = nom !== app.ecran;
   }
-  // Dans le menu, le tournoi fait partie de « Tournoi du GOAT ».
-  const rubrique = app.ecran === 'duel' ? 'goat' : app.ecran;
-  for (const lien of liensDeNavigation) {
-    if (lien.dataset.ecran === rubrique) lien.setAttribute('aria-current', 'page');
-    else lien.removeAttribute('aria-current');
-  }
+  if (menu) menu.afficher(app.ecran);
   ecrans[app.ecran].afficher();
   mesurerLaBarre();
 }
@@ -259,30 +315,45 @@ function relireLeGoat() {
   return true;
 }
 
-/** Si la liste ou le tournoi ont changé ailleurs, on les relit et on met l'écran à jour. */
+// ---------- Les cartes à collectionner ----------
+
+/** Chaque booster ouvert, chaque carte vendue passe par ici : le classeur est enregistré tout de suite. */
+function changerCartes(classeur) {
+  app.classeur = classeur;
+  const stockage = stockageDuNavigateur();
+  if (enregistrerLesCartes(classeur, stockage)) texteDesCartesConnu = texteDesCartes(stockage);
+}
+
+/**
+ * Relit le classeur s'il a changé ailleurs (dans un autre onglet, par exemple). Appelée avant chaque booster
+ * et chaque vente. Renvoie true si le classeur en mémoire a été remplacé.
+ */
+function relireLesCartes() {
+  const stockage = stockageDuNavigateur();
+  const texte = texteDesCartes(stockage);
+  if (texte === texteDesCartesConnu) return false;
+  texteDesCartesConnu = texte;
+  app.classeur = chargerLesCartes(stockage, Date.now());
+  return true;
+}
+
+/** Si la liste, le tournoi ou les cartes ont changé ailleurs, on les relit et on met l'écran à jour. */
 function resynchroniser() {
   const listeChangee = relireLaListe();
   const goatChange = relireLeGoat();
-  if (!listeChangee && !goatChange) return;
+  const cartesChangees = relireLesCartes();
+  if (!listeChangee && !goatChange && !cartesChangees) return;
   // Le tournoi affiché a disparu (remis à zéro ailleurs) : retour au hall du GOAT.
-  if (app.ecran === 'duel' && !app.goat.tournoi) aller('goat');
+  // Un tournoi qu'on revoit a peut-être changé de place dans l'historique : on relit l'adresse.
+  if (app.revu) appliquerLAdresse();
+  else if (app.ecran === 'duel' && !app.goat.tournoi) aller('goat');
   else afficher();
 }
 
 // ---------- Démarrage ----------
 
 function brancherLEntete() {
-  document.getElementById('logo').addEventListener('click', () => aller('accueil'));
-  for (const lien of liensDeNavigation) {
-    lien.addEventListener('click', () => {
-      if (lien.dataset.ecran === 'creation') {
-        // Déjà en train de créer : on reste sur l'année affichée. Sinon : la première année sans GOTY.
-        aller('creation', app.ecran === 'creation' ? app.annee : premiereAnneeLibre(app.nommes, app.liste));
-      } else {
-        aller(lien.dataset.ecran);
-      }
-    });
-  }
+  menu = creerMenu(app); // le logo, les rubriques, le tiroir du téléphone, la porte entre les deux mondes
   document.getElementById('evitement').addEventListener('click', () => titreDeLEcran().focus());
   brancherLesSons();
 }
@@ -331,6 +402,7 @@ async function demarrer() {
     chargerEnPlus('data/categories.json'),
     chargerEnPlus('data/reserve.json'),
     chargerEnPlus('data/notoriete.json'),
+    chargerEnPlus('data/cinematiques.json'),
   ]);
 
   try {
@@ -345,10 +417,11 @@ async function demarrer() {
     return;
   }
 
-  const [jaquettes, categories, reserve, notoriete] = await enPlus;
+  const [jaquettes, categories, reserve, notoriete, cinematiques] = await enPlus;
   app.jaquettes = jaquettes;
   app.categories = categories;
   app.notoriete = notoriete;
+  app.cinematiques = cinematiques;
   // Le catalogue : pour chaque année du site, ses nommés puis sa réserve. Sans le fichier de la réserve,
   // ce sont simplement les nommés.
   app.catalogue = Object.fromEntries(
@@ -360,6 +433,11 @@ async function demarrer() {
   app.liste = chargerListe(app.nommes, stockage);
   texteDuGoatConnu = texteDuGoat(stockage);
   app.goat = chargerGoat(stockage);
+  // Les cartes : une par jeu du catalogue. Sans la notoriété, elles sont presque toutes R ; le jeu marche quand même.
+  app.serie = creerLaSerie(app.nommes, app.catalogue, app.notoriete);
+  app.pioche = piocheDe(app.serie);
+  texteDesCartesConnu = texteDesCartes(stockage);
+  app.classeur = chargerLesCartes(stockage, Date.now());
   if (!stockage) {
     sauvegardeEnPanne = true;
     signalerLaSauvegarde(false);
@@ -371,8 +449,11 @@ async function demarrer() {
     accueil: creerAccueil(app),
     creation: creerCreation(app),
     liste: creerListe(app),
+    profil: creerProfil(app),
     goat: creerGoat(app),
     duel: creerDuel(app),
+    cartes: creerCartes(app),
+    collection: creerCollection(app),
   };
   brancherLEntete();
   window.addEventListener('hashchange', appliquerLAdresse);
@@ -384,7 +465,7 @@ async function demarrer() {
 
   // La liste peut changer dans un autre onglet : on la relit dès qu'on l'apprend, et quand la page revient à l'écran.
   window.addEventListener('storage', (evenement) => {
-    if (evenement.key === CLE || evenement.key === CLE_DU_GOAT || evenement.key === null) resynchroniser();
+    if (evenement.key === CLE || evenement.key === CLE_DU_GOAT || evenement.key === CLE_DES_CARTES || evenement.key === null) resynchroniser();
   });
   window.addEventListener('pageshow', (evenement) => {
     if (evenement.persisted) resynchroniser();

@@ -12,6 +12,7 @@
 <link rel="preload" href="polices/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/cartes.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -32,28 +33,74 @@
 <header class="entete">
   <div class="entete__contenu">
     <div class="entete__marque">
-      <button type="button" class="logo" id="logo">
-        <span class="logo__etoile" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
-        <span class="logo__nom">GOTY Club</span>
+      <!-- Le menu (hors maquette). Sur téléphone et sur un écran moyen, ce bouton ouvre le tiroir, écrit juste
+           après l'en-tête. Sur un grand écran, il s'efface : les rubriques s'alignent à droite du logo. -->
+      <button type="button" class="menu-bouton" id="menu-bouton" aria-label="Menu" aria-expanded="false" aria-controls="tiroir">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>
       </button>
-      <!-- Les petits sons du site : ce bouton les coupe ou les remet. Le choix est gardé d'une visite à l'autre.
-           Le haut-parleur montre des ondes quand le son est allumé, une croix quand il est coupé. -->
-      <button type="button" class="son" id="son" aria-pressed="true" aria-label="Son" title="Couper le son">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
-          <path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z"></path>
-          <g class="son__ondes"><path d="M16.5 9a4.5 4.5 0 010 6"></path><path d="M19 6.5a8 8 0 010 11"></path></g>
-          <g class="son__coupe"><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"></path></g>
-        </svg>
+      <!-- Le logo dit le monde où l'on est : l'étoile et « GOTY Club », ou la gemme et « Goaty Games » sur les
+           écrans des cartes. Il ramène à l'accueil de ce monde. Ce qui porte « data-du-monde » ne se montre que
+           dans ce monde-là (voir « Le menu » dans css/styles.css). -->
+      <button type="button" class="logo" id="logo">
+        <span class="logo__etoile" data-du-monde="goty" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+        <span class="logo__gemme" data-du-monde="goaty" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg></span>
+        <span class="logo__nom" data-du-monde="goty">GOTY Club</span>
+        <span class="logo__nom" data-du-monde="goaty">Goaty Games</span>
       </button>
     </div>
-    <nav class="nav" aria-label="Navigation principale">
-      <button type="button" class="nav__lien" data-ecran="accueil">Accueil</button>
-      <button type="button" class="nav__lien" data-ecran="creation">Créer ma liste</button>
-      <button type="button" class="nav__lien" data-ecran="liste">Ma liste</button>
-      <button type="button" class="nav__lien" data-ecran="goat">Tournoi du GOAT</button>
+    <!-- Sur un grand écran : les rubriques du monde où l'on est, puis la porte vers l'autre monde, peinte à ses
+         couleurs (« data-monde »). -->
+    <nav class="mondes" id="mondes" aria-label="Navigation principale">
+      <div class="mondes__rubriques" data-du-monde="goty">
+        <button type="button" class="mondes__lien" data-ecran="profil">Profil</button>
+        <button type="button" class="mondes__lien" data-ecran="liste">Liste GOTY</button>
+        <button type="button" class="mondes__lien" data-ecran="goat">Tournoi du GOAT</button>
+      </div>
+      <div class="mondes__rubriques" data-du-monde="goaty">
+        <button type="button" class="mondes__lien" data-ecran="collection">Collection</button>
+        <button type="button" class="mondes__lien" data-ecran="cartes">Boosters</button>
+      </div>
+      <button type="button" class="mondes__porte" data-monde="goaty" data-ecran="cartes"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>Goaty Games<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      <button type="button" class="mondes__porte" data-monde="goty" data-ecran="accueil"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>GOTY Club<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
     </nav>
+    <!-- Les petits sons du site : ce bouton les coupe ou les remet. Le choix est gardé d'une visite à l'autre.
+         Le haut-parleur montre des ondes quand le son est allumé, une croix quand il est coupé. -->
+    <button type="button" class="son" id="son" aria-pressed="true" aria-label="Son" title="Couper le son">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
+        <path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z"></path>
+        <g class="son__ondes"><path d="M16.5 9a4.5 4.5 0 010 6"></path><path d="M19 6.5a8 8 0 010 11"></path></g>
+        <g class="son__coupe"><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"></path></g>
+      </svg>
+    </button>
   </div>
 </header>
+
+<!-- Le menu du téléphone et des écrans moyens (hors maquette) : un tiroir qui glisse depuis la gauche et ne
+     prend que la place de ce qu'il contient. Deux groupes, chacun peint aux couleurs de son monde. Les mêmes
+     rubriques que sur un grand écran, dans le même ordre : un test les compare. -->
+<div class="tiroir-voile" id="tiroir-voile" hidden></div>
+<aside class="tiroir" id="tiroir" aria-label="Menu" hidden>
+  <div class="tiroir__haut">
+    <span class="tiroir__titre">Menu</span>
+    <button type="button" class="tiroir__fermer" id="tiroir-fermer" aria-label="Fermer le menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </div>
+  <section class="tiroir__groupe" data-monde="goty">
+    <h2 class="tiroir__nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>GOTY Club</h2>
+    <button type="button" class="tiroir__lien" data-ecran="profil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"></circle><path d="M4.5 20c1-3.6 4-5.4 7.5-5.4s6.5 1.8 7.5 5.4"></path></svg>Profil</button>
+    <button type="button" class="tiroir__lien" data-ecran="liste"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"></path><circle cx="4.8" cy="6.5" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="4.8" cy="12" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="4.8" cy="17.5" r="1.3" fill="currentColor" stroke="none"></circle></svg>Liste GOTY</button>
+    <button type="button" class="tiroir__lien" data-ecran="goat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0z"></path><path d="M8 5.5H4.5V7A3.5 3.5 0 008 10.5M16 5.5h3.5V7a3.5 3.5 0 01-3.5 3.5M12 13v4M8.5 20h7M9.5 17h5"></path></svg>Tournoi du GOAT</button>
+  </section>
+  <section class="tiroir__groupe" data-monde="goaty">
+    <h2 class="tiroir__nom"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>Goaty Games</h2>
+    <button type="button" class="tiroir__lien" data-ecran="collection"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="11" height="15" rx="2"></rect><path d="M5 7.5V18a2 2 0 002 2h7.5"></path></svg>Collection</button>
+    <button type="button" class="tiroir__lien" data-ecran="cartes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17h-11z"></path><path d="M6.5 7h11M6.5 17.5h11"></path><path d="M12 9.8l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"></path></svg>Boosters</button>
+  </section>
+</aside>
+<!-- Quand on passe d'un monde à l'autre par le menu, ce voile couvre la page un instant, de la couleur du monde
+     où l'on va. -->
+<div class="porte" id="porte" aria-hidden="true"></div>
 
 <!-- Affiché seulement si le navigateur refuse d'enregistrer la liste. -->
 <div class="bandeau" id="alerte-sauvegarde" role="alert" hidden><p class="bandeau__contenu"></p></div>
@@ -279,6 +326,89 @@
   </section>
 </main>
 
+<!-- ============ Écran : Mon profil (hors maquette) ============ -->
+<!-- Ce que la personne a fait en tournoi : ses tournois terminés (on peut revoir le récap de chacun), les jeux
+     qu'elle garde le plus souvent, et une roulette qui lui propose un jeu d'après ses goûts. Tout est calculé dans son navigateur, à partir de son
+     palmarès et du carnet de ses duels (voir js/profil.js et js/tournoi.js). Rien n'est envoyé nulle part. -->
+<main id="ecran-profil" hidden>
+  <section class="goat profil">
+    <div class="goat__entete">
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span>Mon</span>
+        <span class="contour">profil</span>
+      </h1>
+      <p class="hero__chapo">Ce que tu fais en tournoi est compté ici&nbsp;: tes tournois terminés, et les jeux que tu gardes le plus souvent. Ton profil reste sur cet appareil, personne d'autre ne le voit.</p>
+    </div>
+
+    <!-- Les trois chiffres du profil. Les nombres et leurs mots sont écrits par le JavaScript. -->
+    <ul class="chiffres">
+      <li class="chiffre"><span class="chiffre__nombre" id="profil-tournois-nombre">0</span> <span class="chiffre__nom" id="profil-tournois-nom">tournoi terminé</span></li>
+      <li class="chiffre"><span class="chiffre__nombre" id="profil-duels-nombre">0</span> <span class="chiffre__nom" id="profil-duels-nom">duel joué</span></li>
+      <li class="chiffre"><span class="chiffre__nombre" id="profil-goty-nombre">0</span> <span class="chiffre__nom" id="profil-goty-nom">GOTY élu</span></li>
+    </ul>
+
+    <!-- Affiché tant que la personne n'a joué aucun duel. -->
+    <div class="reprise" id="profil-vide" hidden>
+      <p class="reprise__texte"><strong>Tu n'as pas encore joué de tournoi.</strong> Chaque duel que tu joueras sera compté ici.</p>
+      <button type="button" class="bouton-plein" id="profil-vide-lancer">
+        <span>Lancer un tournoi</span>
+        <span class="bouton-plein__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+      </button>
+    </div>
+
+    <div class="tournois">
+      <section class="tournoi" id="profil-tournois" aria-labelledby="gc-profil-tournois" hidden>
+        <h2 class="tournoi__titre" id="gc-profil-tournois">Tes tournois</h2>
+        <!-- « 6 tournois terminés : 2 grands tournois, 2 en RPG… » : écrit par le JavaScript. -->
+        <p class="tournoi__aide" id="profil-tournois-resume"></p>
+        <!-- L'historique : chaque tournoi terminé, du plus récent au plus ancien. Un clic rouvre son récap. -->
+        <p class="tournoi__note" id="profil-tournois-aide">Clique sur un tournoi pour revoir son récap.</p>
+        <ol class="palmares-goat__precedentes" id="profil-tournois-liste"></ol>
+        <div class="tournoi__actions" id="profil-tournois-suite" hidden>
+          <button type="button" class="bouton-discret" id="profil-tournois-plus"></button>
+        </div>
+        <!-- Les tournois terminés avant que le site ne garde leur détail : seul leur GOAT est connu. -->
+        <p class="tournoi__note" id="profil-tournois-note" hidden></p>
+      </section>
+
+      <section class="tournoi" id="profil-jeux" aria-labelledby="gc-profil-jeux" hidden>
+        <h2 class="tournoi__titre" id="gc-profil-jeux">Les jeux que tu gardes le plus</h2>
+        <p class="tournoi__aide">Ceux qui ont gagné le plus de duels, tous tournois confondus.</p>
+        <ol class="palmares-goat__precedentes" id="profil-jeux-liste"></ol>
+      </section>
+
+      <!-- La roulette : on choisit un genre, elle propose un jeu. Les genres sont créés par le JavaScript, d'après
+           data/categories.json. Sans ce fichier, le bloc reste caché. -->
+      <section class="tournoi tournoi--large" id="profil-roulette" aria-labelledby="gc-profil-roulette" hidden>
+        <h2 class="tournoi__titre" id="gc-profil-roulette">La roulette</h2>
+        <p class="tournoi__aide">Choisis un genre&nbsp;: la roulette te propose un jeu qui pourrait te plaire, d'après tes GOTY, tes GOAT et les jeux que tu gardes en duel. Ça peut être un jeu que tu n'as jamais croisé, ou un jeu que tu as écarté un peu vite.</p>
+        <p class="tournoi__note" id="profil-roulette-gouts" hidden></p>
+        <div class="categories" id="profil-genres" role="group" aria-labelledby="gc-profil-roulette"></div>
+        <!-- Le jeu proposé : sa jaquette, son titre, et pourquoi lui. -->
+        <div class="roulette" id="profil-roulette-zone" hidden>
+          <div class="roulette__jaquette" id="profil-roulette-jaquette"></div>
+          <div class="roulette__texte">
+            <span class="roulette__genre" id="profil-roulette-genre"></span>
+            <span class="roulette__titre" id="profil-roulette-titre"></span>
+            <span class="roulette__details" id="profil-roulette-details"></span>
+            <span class="roulette__raison" id="profil-roulette-raison"></span>
+            <button type="button" class="bouton-discret" id="profil-roulette-resume" hidden>Résumé</button>
+          </div>
+        </div>
+        <div class="tournoi__actions">
+          <button type="button" class="bouton-orange" id="profil-roulette-lancer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>
+            <span id="profil-roulette-lancer-texte">Lancer la roulette</span>
+          </button>
+        </div>
+        <p class="tournoi__note" id="profil-roulette-note" hidden></p>
+      </section>
+    </div>
+
+    <p class="credit">Jaquettes et catégories : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+</main>
+
 <!-- ============ Écran 4 : GOAT, le hall du tournoi (hors maquette) ============ -->
 <main id="ecran-goat" hidden>
   <section class="goat">
@@ -334,11 +464,11 @@
         </div>
       </section>
 
-      <!-- Les tournois par catégorie : on choisit une catégorie (RPG, FPS…), puis le nombre de jeux.
+      <!-- Les tournois par catégorie : on choisit une catégorie (RPG, shooter…), puis le nombre de jeux.
            Les boutons sont créés par le JavaScript, d'après data/categories.json. Sans ce fichier, le bloc reste caché. -->
       <section class="tournoi tournoi--large" id="goat-categories" aria-labelledby="gc-tournoi-categories" hidden>
         <h2 class="tournoi__titre" id="gc-tournoi-categories">Les tournois par catégorie</h2>
-        <p class="tournoi__aide">RPG, FPS, plateforme, course… Choisis une catégorie, puis la taille du tournoi.</p>
+        <p class="tournoi__aide">RPG, shooter, plateforme, course… Choisis une catégorie, puis la taille du tournoi.</p>
         <div class="categories" id="goat-categories-choix" role="group" aria-labelledby="gc-tournoi-categories"></div>
         <!-- Affiché quand une catégorie est choisie : quelques-uns de ses jeux, et les tailles de tournoi qu'elle permet. -->
         <div class="categorie-choisie" id="goat-categorie-zone" hidden>
@@ -482,6 +612,104 @@
   </div>
 </main>
 
+<!-- ============ Écran 6 : Cartes, les boosters (hors maquette) ============
+     Une rubrique à part du reste du site : chaque jeu a sa carte, on les gagne en ouvrant des boosters.
+     Les nombres (boosters, gemmes, cartes, chances) sont écrits par js/ecran-cartes.js. -->
+<main id="ecran-cartes" hidden>
+  <section class="boosters">
+    <div class="boosters__entete">
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span>Les cartes</span>
+        <span class="contour">du club</span>
+      </h1>
+      <p class="hero__chapo">Chaque jeu du site a sa carte à collectionner, de la plus courante (R) à la plus rare (LR). Ouvre des boosters pour les gagner&nbsp;: cinq cartes par booster, tirées au sort.</p>
+    </div>
+
+    <!-- Ce que la personne a : ses boosters, ses gemmes, ses cartes. -->
+    <ul class="avoirs">
+      <li class="avoir">
+        <span class="avoir__nom">Boosters</span>
+        <strong class="avoir__nombre" id="cartes-stock"></strong>
+        <span class="avoir__note" id="cartes-recharge"></span>
+      </li>
+      <li class="avoir">
+        <span class="avoir__nom">Gemmes</span>
+        <strong class="avoir__nombre">
+          <svg class="gemme" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>
+          <span id="cartes-gemmes"></span>
+        </strong>
+        <span class="avoir__note">Tu en gagnes en vendant tes doubles.</span>
+      </li>
+      <li class="avoir">
+        <span class="avoir__nom">Ma collection</span>
+        <strong class="avoir__nombre" id="cartes-compte"></strong>
+        <span class="avoir__note" id="cartes-garantie"></span>
+      </li>
+    </ul>
+
+    <!-- La scène : le booster à ouvrir, puis ses cinq cartes. Tout y est posé par js/ouverture.js. -->
+    <div class="boosters__scene">
+      <div class="facons" id="cartes-facons" role="group" aria-label="Façon de retourner les cartes">
+        <span class="facons__nom">Les cartes se retournent</span>
+        <button type="button" class="facon" data-facon="pile" aria-pressed="true">Une par une</button>
+        <button type="button" class="facon" data-facon="rangee" aria-pressed="false">Les cinq posées</button>
+      </div>
+      <div id="cartes-scene"></div>
+      <div class="ouverture__actions">
+        <button type="button" class="bouton-orange" id="cartes-autre" hidden><span>Ouvrir un autre booster</span></button>
+        <button type="button" class="bouton-orange" id="cartes-acheter" hidden><span id="cartes-acheter-texte"></span></button>
+        <button type="button" class="modifier" id="cartes-tout" hidden>Tout retourner</button>
+        <button type="button" class="modifier" id="cartes-voir">Voir ma collection</button>
+      </div>
+      <p class="boosters__note" id="cartes-note" role="status"></p>
+    </div>
+
+    <p class="boosters__regles" id="cartes-regles"></p>
+
+    <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+</main>
+
+<!-- ============ Écran 7 : Ma collection de cartes (hors maquette) ============
+     Les cartes gagnées, de la plus rare à la plus courante. Tout est écrit par js/ecran-collection.js. -->
+<main id="ecran-collection" hidden>
+  <section class="classeur">
+    <div class="liste__entete">
+      <div class="liste__titres">
+        <h1 class="liste__titre" tabindex="-1" data-titre-ecran>Ma collection</h1>
+        <p class="liste__compte"><strong id="collection-compte"></strong><span class="liste__point"> · </span><span id="collection-indice"></span></p>
+      </div>
+      <div class="liste__actions">
+        <button type="button" class="bouton-plein" id="collection-ouvrir">
+          <span>Ouvrir des boosters</span>
+          <span class="bouton-plein__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+        </button>
+        <button type="button" class="modifier" id="collection-vendre" hidden>
+          <span id="collection-vendre-texte"></span>
+          <svg class="gemme" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="jauge" id="collection-jauge" role="progressbar" aria-label="Cartes gagnées" aria-valuemin="0">
+      <div class="jauge__plein"></div>
+    </div>
+
+    <p class="copie-ok" id="collection-message" role="status" hidden></p>
+
+    <!-- Une pastille par rareté, pour ne voir que celle-là. Créées par le JavaScript, avec leurs nombres. -->
+    <div class="raretes" id="collection-raretes" role="group" aria-label="Les cartes affichées"></div>
+
+    <ul class="classeur__grille" id="collection-grille"></ul>
+    <div class="classeur__suite" id="collection-suite-zone" hidden>
+      <button type="button" class="modifier" id="collection-suite"></button>
+    </div>
+    <p class="classeur__vide" id="collection-vide" hidden></p>
+
+    <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+</main>
+
 <!-- Si les nommés n'arrivent pas (fichier introuvable, réseau coupé). -->
 <main id="ecran-panne" hidden>
   <div class="panne">
@@ -588,6 +816,24 @@
   <div class="repli" id="partage-repli" hidden>
     <label class="repli__label" for="gc-texte">Copie automatique impossible ici. Sélectionne le texte et copie-le&nbsp;:</label>
     <textarea class="repli__texte" id="gc-texte" rows="6" readonly></textarea>
+  </div>
+</dialog>
+
+<!-- Une carte de la collection, en grand (hors maquette) : elle s'ouvre quand on clique sur une carte de
+     « Ma collection », et se ferme avec la croix, la touche Échap ou un clic à côté. Écrite par js/ecran-collection.js. -->
+<dialog class="carte-vue" id="carte-vue" aria-labelledby="carte-vue-titre">
+  <button type="button" class="partage__fermer carte-vue__fermer" id="carte-vue-fermer" aria-label="Fermer">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+  </button>
+  <div class="carte-vue__carte" id="carte-vue-carte"></div>
+  <h2 class="carte-vue__titre" id="carte-vue-titre" tabindex="-1"></h2>
+  <p class="carte-vue__detail" id="carte-vue-detail"></p>
+  <div class="carte-vue__actions">
+    <button type="button" class="modifier" id="carte-vue-resume">Résumé</button>
+    <button type="button" class="modifier" id="carte-vue-vendre" hidden>
+      <span id="carte-vue-vendre-texte"></span>
+      <svg class="gemme" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>
+    </button>
   </div>
 </dialog>
 
@@ -738,6 +984,25 @@
       <span class="edition__titre"></span>
       <span class="edition__details"></span>
     </span>
+  </li>
+</template>
+
+<!-- Un tournoi de l'historique, dans le profil : la jaquette de son GOAT, sa sorte, son GOAT, son édition.
+     Toute la ligne est un bouton : il rouvre le récap du tournoi. -->
+<template id="gabarit-tournoi-fait">
+  <li class="edition edition--bouton">
+    <button type="button" class="edition__bouton">
+      <span class="jaquette edition__jaquette">
+        <span class="jaquette__vide" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+        <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+      </span>
+      <span class="edition__texte">
+        <span class="edition__numero"></span>
+        <span class="edition__titre"></span>
+        <span class="edition__details"></span>
+      </span>
+      <span class="edition__fleche" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+    </button>
   </li>
 </template>
 

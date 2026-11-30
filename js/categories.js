@@ -1,4 +1,4 @@
-// GOTY Club : les catégories de jeux (RPG, FPS, plateforme…), pour les tournois par catégorie de la section GOAT.
+// GOTY Club : les catégories de jeux (RPG, shooter, plateforme…), pour les tournois par catégorie de la section GOAT.
 // Rien ici ne touche à la page ni au réseau : tout se teste seul (npm test).
 //
 // Les catégories d'un jeu sont déduites des étiquettes qu'IGDB lui donne (ses « genres », ses « thèmes »,
@@ -9,7 +9,7 @@
 /** Les catégories proposées, dans l'ordre où le site les affiche. */
 export const CATEGORIES = [
   { id: 'rpg', nom: 'RPG' },
-  { id: 'fps', nom: 'FPS' },
+  { id: 'fps', nom: 'Shooter' }, // les jeux de tir, FPS et TPS ; l'identifiant est resté « fps » pour les tournois déjà enregistrés
   { id: 'action-aventure', nom: 'Action et aventure' },
   { id: 'plateforme', nom: 'Plateforme' },
   { id: 'combat', nom: 'Combat' },
@@ -276,8 +276,11 @@ export function categoriesDe(etiquettes) {
   const premieres = etiquettes.premieres || [];
   const surTelephone = (nom) => TELEPHONES.includes(nom);
 
-  // FPS : un jeu de tir vu à la première personne. Quand le jeu propose aussi la vue de dos, il faut que
-  // ce soit un pur jeu de tir (Halo), pas un jeu d'aventure, de rôle ou de voitures où l'on peut viser (GTA).
+  // Shooter, première moitié : le jeu de tir vu à la première personne (FPS). Quand le jeu propose aussi la
+  // vue de dos, il faut que ce soit un pur jeu de tir (Halo, Battlefield), pas un jeu d'aventure, de rôle ou
+  // de voitures où l'on peut viser (GTA). La règle laisse encore passer des jeux où l'on tire sans que ce
+  // soit le cœur du jeu (Deus Ex, Dying Light, Metroid Prime, Ace Combat) : ils sont retirés à la main, dans
+  // data/categories-corrections.json.
   const fps = tir && premierePersonne && (!troisiemePersonne || (!aventure && !rpg && !g('Racing')));
 
   const trouvees = {
@@ -336,8 +339,30 @@ export function categoriesDe(etiquettes) {
     anime: estUneLicence(etiquettes.series || []),
   };
 
-  // Les jeux d'action qui n'ont trouvé leur place dans aucun genre : jeux de tir vus de dos (Max Payne,
-  // Gears of War, Splatoon), beat'em up, run and gun, infiltration. Ils vont dans « Action et aventure ».
+  // Shooter, seconde moitié : les purs jeux de tir sous un autre angle. Vus de dos (TPS : Gears of War,
+  // Max Payne, Splatoon), de côté ou de dessus (Metal Slug, Hotline Miami). « Shooter » est un genre précis :
+  // IGDB le dit de beaucoup de jeux où l'on tire sans que ce soit le cœur du jeu. On écarte donc les jeux
+  // d'aventure (Tomb Raider, Uncharted, Resident Evil, Alan Wake), les jeux de rôle (Mass Effect),
+  // l'infiltration (Splinter Cell, Hitman), les mondes ouverts (GTA), les beat'em up, la stratégie (Worms)
+  // et les jeux déjà rangés en plateforme (Mega Man). Un jeu d'aventure ou d'horreur où l'on tire
+  // (Resident Evil 4, Dead Space, Control) n'est pas un jeu de tir. Seuls les jeux de tir qui sont aussi des
+  // jeux de rôle (Destiny, Borderlands, The Division) ont les deux catégories, et de purs jeux de tir que
+  // les étiquettes rangent mal (Vanquish, Halo Infinite) sont ajoutés : tout cela à la main, dans
+  // data/categories-corrections.json.
+  if (
+    tir &&
+    !aventure &&
+    !rpg &&
+    !mainsNues &&
+    !t('Stealth', 'Open world') &&
+    !trouvees.plateforme &&
+    !g('Puzzle', 'Racing', 'Music', 'Sport', 'Fighting', 'Point-and-click', 'Turn-based strategy (TBS)', 'Real Time Strategy (RTS)', 'MOBA')
+  ) {
+    trouvees.fps = true;
+  }
+
+  // Les jeux d'action qui n'ont trouvé leur place dans aucun genre : beat'em up, infiltration, jeux de tir
+  // écartés ci-dessus. Ils vont dans « Action et aventure ».
   // L'horreur, le monde ouvert et l'indé ne comptent pas comme un genre ici : ils s'ajoutent aux autres.
   const aUnGenre = GENRES.some((id) => trouvees[id]);
   if (!aUnGenre && (tir || mainsNues || (action && (aventure || g('Platform'))))) trouvees['action-aventure'] = true;
