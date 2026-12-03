@@ -68,6 +68,39 @@ export function poserJaquette(bloc, jaquettes, id, place) {
 }
 
 /**
+ * Montre dans une balise « img » une image venue du service des comptes (une photo de profil, une bannière),
+ * d'après son adresse. Sans adresse, ou si l'image n'arrive pas, la balise reste cachée : ce qui est derrière
+ * elle se voit. L'image reste transparente tant qu'elle n'est pas arrivée, puis apparaît en fondu.
+ */
+export function poserImage(image, adresse) {
+  const voulue = adresse || '';
+  if (image.dataset.adresse === voulue) return; // la même image : rien à refaire
+  image.dataset.adresse = voulue;
+  image.classList.remove('est-chargee');
+  if (voulue === '') {
+    image.hidden = true;
+    image.removeAttribute('src');
+    return;
+  }
+  image.onload = () => image.classList.add('est-chargee');
+  image.onerror = () => {
+    image.hidden = true;
+  };
+  image.hidden = false;
+  image.src = voulue;
+  if (image.complete && image.naturalWidth > 0) image.classList.add('est-chargee');
+}
+
+/**
+ * Pose la photo d'un joueur dans son rond (« bloc » : un élément « .avatar », voir le gabarit du même nom).
+ * « lettre » : la première lettre de son pseudo, qu'on voit sans photo, ou tant qu'elle n'est pas arrivée.
+ */
+export function poserAvatar(bloc, lettre, adresse) {
+  ecrire(bloc.querySelector('.avatar__lettre'), lettre);
+  poserImage(bloc.querySelector('.avatar__image'), adresse);
+}
+
+/**
  * Charge une jaquette d'avance, sans l'afficher : elle sera déjà là quand son tour viendra.
  * « place » doit être la même largeur que celle donnée à poserJaquette, pour que le navigateur prenne la même image.
  */

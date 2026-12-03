@@ -1,15 +1,16 @@
 // GOTY Club : l'écran du profil d'un joueur (hors maquette), à l'adresse « #joueur-SonPseudo ».
-// C'est ce qu'un joueur montre aux autres, s'il l'a décidé dans « Mon profil public » : sa carte (son pseudo, ses
-// trois chiffres, son GOAT, ses jeux préférés), ses jeux préférés en détail, les vainqueurs de ses tournois, ses
-// avis sur des jeux, et sa liste de GOTY rangée par époque. Sous la carte, la personne qui regarde lit ce que sa propre liste a en
+// C'est ce qu'un joueur montre aux autres, s'il l'a décidé dans « Mon profil public » : sa carte (sa bannière, sa
+// photo, son statut, son pseudo, sa biographie, ses trois chiffres, son GOAT, ses jeux préférés), ses jeux
+// préférés avec ses avis, les jeux qu'il garde le plus en duel, les vainqueurs de ses tournois, ses avis sur des
+// jeux, et sa liste de GOTY rangée par époque. Tout le profil porte la couleur qu'il a choisie. Sous la carte, la personne qui regarde lit ce que sa propre liste a en
 // commun avec celle du joueur : ce calcul se fait ici, dans son navigateur, et rien n'en est envoyé.
 // Le profil est demandé au service des comptes à chaque visite (voir lireUnProfil dans js/nuage.js), puis relu
 // sans lui faire confiance (voir profilLu dans js/joueur.js). Ses avis sont demandés en même temps, à part (voir
 // lireLesAvisDUnJoueur) : s'ils n'arrivent pas, le profil s'affiche sans eux. Tout ce qui vient du joueur (son pseudo, les titres
 // de ses jeux) est écrit comme un texte, jamais comme du HTML.
 
-import { avisDUnJoueurLus, phraseDesAvisDUnJoueur } from './avis.js';
-import { copierGabarit, creer, ecrire, poserJaquette } from './dom.js';
+import { avisDUnJoueurLus, favorisLus, phraseDesAvisDUnJoueur } from './avis.js';
+import { copierGabarit, creer, ecrire, poserAvatar, poserImage, poserJaquette } from './dom.js';
 import { jeuDuCatalogue } from './fiche.js';
 import {
   PREFERES_SUR_LA_CARTE,
@@ -26,6 +27,7 @@ import {
   vainqueursDuJoueur,
 } from './joueur.js';
 import { compter, numero, premiereAnneeLibre } from './logique.js';
+import { initialeDe, presentationLue } from './presentation.js';
 import { libelleDUnJeu, resumeDesTournois, tournoisDuProfil } from './profil.js';
 
 const INSECABLE = String.fromCharCode(160);
@@ -37,7 +39,7 @@ const enMilliers = (nombre) => String(nombre).replace(/\B(?=(\d{3})+$)/g, INSECA
 const TITRE_DE_L_ONGLET = 'GOTY Club · Profil d\'un joueur';
 
 /** La largeur d'une jaquette à l'écran, dite au navigateur pour qu'il choisisse la bonne image. */
-const PLACE_DU_GOAT = '(min-width: 600px) 168px, 112px';
+const PLACE_DU_GOAT = '(min-width: 600px) 150px, 44px';
 const PLACE_D_UN_GOTY = '(min-width: 600px) 160px, 30vw';
 
 export function creerJoueur(app) {
@@ -55,6 +57,8 @@ export function creerJoueur(app) {
   const zoneDesPreferes = element('joueur-preferes');
   const zoneCommune = element('joueur-commun');
   const boutonCommun = element('joueur-commun-bouton');
+  const boutonSecond = element('joueur-commun-second');
+  const blocDesFavoris = element('joueur-favoris');
   const zoneDesBlocs = element('joueur-blocs');
   const blocDesJeux = element('joueur-jeux');
   const blocDesGoats = element('joueur-goats');
@@ -72,6 +76,7 @@ export function creerJoueur(app) {
   let agir = null; // ce que fait le bouton principal de l'état affiché
   let quitter = () => app.aller('accueil'); // et son second bouton
   let geste = null; // ce que fait le bouton posé sous la carte
+  let secondGeste = null; // et le second, quand il y en a deux
 
   /** Vrai si la personne connectée ici est ce joueur : c'est son propre profil qu'elle regarde. */
   function estLeMien(pseudo) {
@@ -80,6 +85,7 @@ export function creerJoueur(app) {
   }
 
   const reglerMonProfil = () => app.ecranDuCompte.ouvrir('vitrine');
+  const personnaliserMonProfil = () => app.presentation.ouvrir();
 
   /** Le titre d'un jeu tel que le site l'écrit aujourd'hui, s'il y est encore ; sinon celui que le joueur a gardé. */
   function titreDe(jeu) {
@@ -156,6 +162,21 @@ export function creerJoueur(app) {
   }
 
   function dessinerLaCarte() {
+    // Sa présentation : la couleur de son profil, sa bannière, sa photo, son statut, sa biographie.
+    const { presentation } = profil;
+    zoneDuProfil.dataset.teinte = presentation.teinte;
+    const banniere = element('joueur-banniere');
+    poserImage(banniere, app.compte.adresseDUneImage(presentation.banniere));
+    // Avec une bannière, la bande est plus haute : elle en prend la forme.
+    banniere.parentElement.classList.toggle('carte-joueur__bande--image', presentation.banniere !== '');
+    poserAvatar(element('joueur-avatar'), initialeDe(profil.pseudo), app.compte.adresseDUneImage(presentation.photo));
+    const statut = element('joueur-statut');
+    statut.hidden = presentation.statut === '';
+    ecrire(statut, presentation.statut);
+    const bio = element('joueur-bio');
+    bio.hidden = presentation.bio === '';
+    ecrire(bio, presentation.bio);
+
     ecrire(element('joueur-pseudo'), profil.pseudo);
     const depuis = element('joueur-depuis');
     depuis.hidden = profil.depuis === '';
@@ -179,8 +200,8 @@ export function creerJoueur(app) {
       ecrire(element('joueur-goat-titre'), titreDe(goat));
     }
 
-    // Ses jeux préférés, en petit : les premiers de son classement.
-    const preferes = jeuxPreferes(profil, PREFERES_SUR_LA_CARTE);
+    // Ses jeux préférés, en petit : ceux qu'il a choisis ; s'il n'en a pas choisi, les premiers de son classement.
+    const preferes = profil.favoris.length > 0 ? profil.favoris.map((favori) => favori.jeu) : jeuxPreferes(profil, PREFERES_SUR_LA_CARTE);
     zoneDesPreferes.hidden = preferes.length === 0;
     element('joueur-preferes-jeux').replaceChildren(
       ...preferes.map((jeu) => {
@@ -199,12 +220,15 @@ export function creerJoueur(app) {
    * commun, pour poser les étoiles.
    */
   function dessinerLeCommun(elus) {
-    let [titre, detail, libelle, enCommun] = ['', '', '', []];
+    let [titre, detail, libelle, second, enCommun] = ['', '', '', '', []];
     geste = null;
+    secondGeste = null;
     if (estLeMien(profil.pseudo)) {
       titre = 'C\'est ton profil, tel que les autres le voient.';
-      libelle = 'Régler mon profil public';
-      geste = reglerMonProfil;
+      libelle = 'Personnaliser mon profil';
+      geste = personnaliserMonProfil;
+      second = 'Régler mon profil public';
+      secondGeste = reglerMonProfil;
     } else if (elus > 0 && compter(app.nommes, app.liste) === 0) {
       titre = `Fais ta liste de GOTY pour la comparer à celle ${deQui(profil.pseudo)}.`;
       libelle = 'Créer ma liste de GOTY';
@@ -218,6 +242,9 @@ export function creerJoueur(app) {
     ecrire(element('joueur-commun-detail'), detail);
     ecrire(boutonCommun, libelle);
     boutonCommun.hidden = libelle === '';
+    ecrire(boutonSecond, second);
+    boutonSecond.hidden = second === '';
+    boutonCommun.parentElement.hidden = libelle === '' && second === '';
     return new Set(enCommun);
   }
 
@@ -231,10 +258,15 @@ export function creerJoueur(app) {
     dessinerLaCarte();
     const enCommun = dessinerLeCommun(elus);
 
-    // Ses jeux préférés : ceux qui gagnent le plus de duels dans ses tournois.
+    // Ses jeux préférés : ceux qu'il a choisis, chacun avec l'avis qu'il en a donné. Le titre d'un jeu ouvre sa fiche.
+    blocDesFavoris.hidden = profil.favoris.length === 0;
+    ecrire(element('gc-joueur-favoris'), `Les jeux préférés ${deQui(pseudo)}`);
+    element('joueur-favoris-liste').replaceChildren(...profil.favoris.map((favori) => app.avis.ligne(favori)));
+
+    // Les jeux qu'il garde le plus : ceux qui gagnent le plus de duels dans ses tournois.
     const classement = jeuxPreferes(profil);
     blocDesJeux.hidden = classement.length === 0;
-    ecrire(element('gc-joueur-jeux'), `Les jeux préférés ${deQui(pseudo)}`);
+    ecrire(element('gc-joueur-jeux'), `Les jeux que ${pseudo} garde le plus`);
     element('joueur-jeux-liste').replaceChildren(
       ...classement.map((jeu, rang) => ligne(jeu, numero(rang + 1), `${libelleDUnJeu(jeu)} · ${jeu.studio ? `${jeu.annee} · ${jeu.studio}` : jeu.annee}`)),
     );
@@ -257,7 +289,7 @@ export function creerJoueur(app) {
       avisAffiches = avis;
       joueurDesAvis = pseudo;
     }
-    zoneDesBlocs.hidden = blocDesJeux.hidden && blocDesGoats.hidden && blocDesAvis.hidden;
+    zoneDesBlocs.hidden = blocDesFavoris.hidden && blocDesJeux.hidden && blocDesGoats.hidden && blocDesAvis.hidden;
 
     // Sa liste de GOTY, par époque.
     const epoques = gotyParDecennie(app.nommes, profil.liste);
@@ -276,7 +308,7 @@ export function creerJoueur(app) {
       }),
     );
 
-    const rien = elus === 0 && classement.length === 0 && vainqueurs.length === 0 && !aDesAvis;
+    const rien = elus === 0 && classement.length === 0 && vainqueurs.length === 0 && !aDesAvis && profil.favoris.length === 0;
     vide.hidden = !rien;
     ecrire(vide, rien ? `${pseudo} n'a encore élu aucun GOTY ni terminé de tournoi.` : '');
 
@@ -313,7 +345,8 @@ export function creerJoueur(app) {
       montrerLEtat(estLeMien(pseudo) ? 'cache' : 'introuvable', pseudo);
       return;
     }
-    profil = lu;
+    // Sa présentation et ses jeux préférés viennent dans la même réponse : on les relit de la même façon.
+    profil = { ...lu, presentation: presentationLue(reponse.profil), favoris: favorisLus(app.catalogue, reponse.profil.favoris) };
     frais = true;
     // Ses avis : si le service ne les a pas rendus cette fois, on garde ceux qu'on montrait déjà.
     if (reponseDesAvis.ok) avis = avisDUnJoueurLus(app.catalogue, reponseDesAvis.avis);
@@ -332,13 +365,18 @@ export function creerJoueur(app) {
   boutonCommun.addEventListener('click', () => {
     if (geste) geste();
   });
+  boutonSecond.addEventListener('click', () => {
+    if (secondGeste) secondGeste();
+  });
 
   // La fenêtre du compte se referme. Si le bouton qui l'avait ouverte a disparu entre-temps (le profil a été
   // caché, ou montré, derrière elle), le focus n'a plus où revenir : le titre qui se voit le reprend.
-  element('compte').addEventListener('close', () => {
+  const reprendreLeFocus = () => {
     if (app.ecran !== 'joueur' || (document.activeElement && document.activeElement !== document.body)) return;
     (zoneDuProfil.hidden ? titreDeLEtat : titreDeLaCarte).focus({ preventScroll: true });
-  });
+  };
+  element('compte').addEventListener('close', reprendreLeFocus);
+  element('perso').addEventListener('close', reprendreLeFocus);
 
   // La personne se connecte, se déconnecte, ou règle son profil public pendant que l'écran est affiché : ce
   // qu'il montre a pu changer (c'est peut-être son profil). Les autres nouvelles du compte ne changent rien ici.
@@ -347,9 +385,16 @@ export function creerJoueur(app) {
     return `${etat.connecte}|${etat.pseudo}|${etat.visible}`;
   };
   let compteVu = cleDuCompte();
+  // Elle vient de personnaliser son profil (sa photo, son statut…) : si c'est le sien qu'elle regarde, il a changé.
+  const cleDeLaPresentation = () => JSON.stringify(app.compte.etat().presentation);
+  let presentationVue = cleDeLaPresentation();
   app.compte.ecouter(() => {
     const cle = cleDuCompte();
-    if (cle === compteVu) return;
+    const presentation = cleDeLaPresentation();
+    // La première fois qu'on apprend ce qu'elle avait mis, rien n'a changé pour autant.
+    const personnalise = presentation !== presentationVue && presentationVue !== 'null' && presentation !== 'null';
+    presentationVue = presentation;
+    if (cle === compteVu && !(personnalise && profil && estLeMien(profil.pseudo))) return;
     compteVu = cle;
     if (app.ecran === 'joueur' && app.joueur !== '') charger(app.joueur);
   });

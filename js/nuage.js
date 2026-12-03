@@ -15,6 +15,7 @@
 // comme une autre.
 
 import { SAUVEGARDES, adresseDuPseudo, connexionLue, pseudoNet } from './comptes.js';
+import { cleDImage } from './presentation.js';
 
 /** L'adresse du projet qui garde les comptes, et sa clé publique. */
 export const ADRESSE_DU_NUAGE = 'https://hauzvpzsnbvjtspjtewo.supabase.co';
@@ -22,6 +23,19 @@ export const CLE_PUBLIQUE = 'sb_publishable_PYSJxylzjdwfqRMSXZcHPQ_JE8r3-yk';
 
 /** Le temps qu'on laisse au service pour répondre, en millisecondes. Au-delà, c'est une panne. */
 const ATTENTE = 15000;
+
+/** Le temps qu'on lui laisse pour recevoir une présentation avec ses images : elles pèsent jusqu'à 350 Ko. */
+const ATTENTE_D_UN_ENVOI = 45000;
+
+/**
+ * L'adresse d'une image de profil (une photo, une bannière), d'après sa clé : c'est une balise « img » qui la
+ * demande, et le service rend le fichier (voir image() dans outils/comptes.sql). La clé publique du projet est
+ * dans l'adresse, puisqu'une balise ne peut pas l'envoyer autrement. Une chaîne vide si « cle » n'est pas une clé.
+ */
+export function adresseDUneImage(cle, { adresse = ADRESSE_DU_NUAGE, clePublique = CLE_PUBLIQUE } = {}) {
+  const nette = cleDImage(cle);
+  return nette === '' ? '' : `${adresse}/rest/v1/rpc/image?la_cle=${nette}&apikey=${encodeURIComponent(clePublique)}`;
+}
 
 const estUnObjet = (valeur) => Boolean(valeur) && typeof valeur === 'object' && !Array.isArray(valeur);
 
@@ -37,9 +51,10 @@ export function nomDeLaPanne({ statut, donnees }) {
   if (code === 'invalid_credentials') return 'identifiants';
   if (code === 'weak_password') return 'mot-de-passe-faible';
   if (code === 'same_password') return 'meme-mot-de-passe'; // changer de mot de passe pour le même
-  // Un garde-fou des tables. Celui des sauvegardes : elle dépasse la taille permise. Un autre (une adresse
-  // e-mail qui n'en est pas une) : c'est un refus.
-  if (code === '23514') return message.includes('sauvegardes_taille') ? 'trop-gros' : 'refus';
+  // Un garde-fou des tables. Celui des sauvegardes : elle dépasse la taille permise. Celui des images : ce
+  // n'est pas un JPEG, ou il est trop lourd. Un autre (une adresse e-mail qui n'en est pas une) : c'est un refus.
+  if (code === '23514') return message.includes('sauvegardes_taille') ? 'trop-gros' : message.includes('"images_') ? 'image' : 'refus';
+  if (code === '22023') return 'image'; // une image que le service n'a pas su lire
   if (code === 'P0001') return 'refus'; // refusé par les tables (un compte qui n'a pas la forme attendue)
   if (statut === 401 || CONNEXION_PERDUE.includes(code)) return 'session';
   if (statut >= 400 && statut < 500) return 'refus';
@@ -55,14 +70,14 @@ export function nomDeLaPanne({ statut, donnees }) {
  */
 export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, demander = (...reglages) => fetch(...reglages), horloge = () => Date.now(), attente = ATTENTE } = {}) {
   /** Envoie une demande et rend { statut, donnees }. « statut » vaut 0 si rien n'est revenu. */
-  async function appel(methode, chemin, { corps, jeton, preference } = {}) {
+  async function appel(methode, chemin, { corps, jeton, preference, patience = attente } = {}) {
     const entetes = { apikey: cle };
     if (corps !== undefined) entetes['Content-Type'] = 'application/json';
     // Le jeton de la personne connectée dit aux tables qui demande. La clé publique, elle, ne va jamais là.
     if (jeton) entetes.Authorization = `Bearer ${jeton}`;
     if (preference) entetes.Prefer = preference;
     const coupure = typeof AbortController === 'function' ? new AbortController() : null;
-    const minuteur = coupure ? setTimeout(() => coupure.abort(), attente) : 0;
+    const minuteur = coupure ? setTimeout(() => coupure.abort(), patience) : 0;
     try {
       const reponse = await demander(adresse + chemin, {
         method: methode,
@@ -209,6 +224,37 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       const reponse = await appel('POST', '/rest/v1/rpc/profil_visible', { corps: { le_pseudo: pseudoNet(pseudo) } });
       if (!reussie(reponse)) return echec(reponse);
       return { ok: true, profil: estUnObjet(reponse.donnees) ? reponse.donnees : null };
+    },
+
+    // ---------- La présentation du profil ----------
+
+    /** L'adresse d'une image de profil dans ce projet, d'après sa clé (voir adresseDUneImage, plus haut). */
+    adresseDUneImage(cleDeLImage) {
+      return adresseDUneImage(cleDeLImage, { adresse, clePublique: cle });
+    },
+
+    /**
+     * La présentation que la personne connectée a donnée à son profil : { ok: true, presentation }, la ligne de
+     * la table, à relire (voir presentationLue dans js/presentation.js).
+     */
+    async lireMaPresentation(connexion) {
+      const reponse = ligneDe(await appel('GET', '/rest/v1/profils?select=statut,bio,teinte,favoris,photo,banniere', { jeton: connexion.jeton }));
+      return reponse.ok ? { ok: true, presentation: reponse.ligne } : reponse;
+    },
+
+    /**
+     * Règle la présentation du profil de la personne connectée, en une fois : { statut, bio, teinte, favoris },
+     * et si on le dit « photo » et « banniere » (une chaîne vide pour retirer l'image ; sinon le fichier JPEG,
+     * en base64). Rend la présentation telle que le compte la garde : { ok: true, presentation }.
+     */
+    async reglerMaPresentation(connexion, { statut, bio, teinte, favoris, photo, banniere }) {
+      const corps = { le_statut: String(statut), la_bio: String(bio), la_teinte: String(teinte), les_favoris: Array.isArray(favoris) ? favoris.map(String) : [] };
+      if (typeof photo === 'string') corps.la_photo = photo;
+      if (typeof banniere === 'string') corps.la_banniere = banniere;
+      const reponse = await appel('POST', '/rest/v1/rpc/regler_ma_presentation', { jeton: connexion.jeton, corps, patience: Math.max(attente, ATTENTE_D_UN_ENVOI) });
+      if (!reussie(reponse)) return echec(reponse);
+      // Sans ligne en retour, le compte n'existe plus (il a été supprimé depuis un autre appareil).
+      return estUnObjet(reponse.donnees) ? { ok: true, presentation: reponse.donnees } : { ok: false, erreur: 'disparu' };
     },
 
     // ---------- Les avis ----------

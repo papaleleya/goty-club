@@ -9,6 +9,7 @@
 
 import { erreurDuPseudo, pseudoNet } from './comptes.js';
 import { dateEnFrancais, jeuDuCatalogue } from './fiche.js';
+import { FAVORIS_MAX, cleDImage } from './presentation.js';
 
 const INSECABLE = String.fromCharCode(160);
 const estUnObjet = (valeur) => Boolean(valeur) && typeof valeur === 'object' && !Array.isArray(valeur);
@@ -92,8 +93,9 @@ function avisLu(ligne) {
  * - nombre    : combien de joueurs ont noté ce jeu ;
  * - moyenne   : la moyenne de leurs notes, de 1 à 5, ou null si personne ne l'a noté ;
  * - critiques : combien d'avis ont un texte ;
- * - liste     : ces critiques, les plus récentes d'abord ([{ pseudo, profil, aMoi, note, texte, date, jour }] ;
- *               « profil » : son auteur montre son profil ; « aMoi » : c'est celle de la personne connectée) ;
+ * - liste     : ces critiques, les plus récentes d'abord ([{ pseudo, profil, photo, aMoi, note, texte, date, jour }] ;
+ *               « profil » : son auteur montre son profil ; « photo » : la clé de sa photo, ou une chaîne vide ;
+ *               « aMoi » : c'est celle de la personne connectée) ;
  * - leMien    : l'avis de la personne connectée, { note, texte }, ou null.
  */
 export function avisDUnJeuLus(reponse, moi = '') {
@@ -105,7 +107,7 @@ export function avisDUnJeuLus(reponse, moi = '') {
       if (!avis || avis.texte === '') return null;
       const pseudo = pseudoNet(ligne.pseudo);
       if (erreurDuPseudo(pseudo) !== '') return null;
-      return { pseudo, profil: ligne.profil === true, aMoi: moi !== '' && pseudo.toLowerCase() === String(moi).toLowerCase(), ...avis };
+      return { pseudo, profil: ligne.profil === true, photo: cleDImage(ligne.photo), aMoi: moi !== '' && pseudo.toLowerCase() === String(moi).toLowerCase(), ...avis };
     })
     .filter(Boolean)
     .slice(0, CRITIQUES_MAX);
@@ -147,6 +149,25 @@ export function avisDUnJoueurLus(catalogue, reponse) {
   // Au-delà de ce que la liste peut porter, c'est le service qui dit combien il y en a.
   const dits = entier(reponse.nombre) || 0;
   return { nombre: dits > AVIS_D_UN_JOUEUR_MAX ? dits : liste.length, liste };
+}
+
+/**
+ * Relit les jeux préférés d'un joueur, tels que son profil les rend ([{ jeu, note, texte, date }], dans l'ordre
+ * qu'il a choisi : voir profil_visible dans outils/comptes.sql), et y joint le jeu de chacun, pris dans le
+ * catalogue d'aujourd'hui : [{ jeu, annee, note, texte, date, jour }]. Un jeu préféré sur lequel il n'a pas
+ * donné d'avis a une note qui vaut null, et des textes vides. Un jeu que le site ne connaît pas est oublié.
+ */
+export function favorisLus(catalogue, lignes) {
+  const vus = new Set();
+  const liste = [];
+  for (const ligne of Array.isArray(lignes) ? lignes : []) {
+    const trouve = estUnObjet(ligne) && typeof ligne.jeu === 'string' ? jeuDuCatalogue(catalogue, ligne.jeu) : null;
+    if (!trouve || vus.has(trouve.jeu.id)) continue;
+    vus.add(trouve.jeu.id);
+    liste.push({ jeu: trouve.jeu, annee: trouve.annee, ...(avisLu(ligne) || { note: null, texte: '', date: '', jour: '' }) });
+    if (liste.length >= FAVORIS_MAX) break;
+  }
+  return liste;
 }
 
 /**

@@ -345,6 +345,11 @@
          appareils. Le bloc ne s'affiche que là où les comptes sont ouverts (voir COMPTES_EN_LIGNE dans
          js/comptes.js). Sa phrase, son état et ses boutons sont réglés par js/ecran-compte.js. -->
     <section class="compte" id="profil-compte" aria-labelledby="gc-profil-compte" hidden>
+      <!-- La photo de la personne connectée, ou la première lettre de son pseudo. -->
+      <span class="avatar compte__avatar" id="profil-compte-avatar" hidden>
+        <span class="avatar__lettre" aria-hidden="true"></span>
+        <img class="avatar__image" alt="" width="256" height="256" decoding="async" referrerpolicy="no-referrer" hidden>
+      </span>
       <div class="compte__texte">
         <h2 class="compte__titre" id="gc-profil-compte">Ton compte</h2>
         <p class="compte__phrase" id="profil-compte-phrase"></p>
@@ -354,8 +359,9 @@
         <button type="button" class="bouton-orange" id="profil-compte-creer">Créer un compte</button>
         <button type="button" class="bouton-discret" id="profil-compte-connecter">Se connecter</button>
         <button type="button" class="bouton-orange" id="profil-compte-choisir" hidden>Choisir</button>
-        <button type="button" class="bouton-discret" id="profil-compte-gerer" hidden>Mon compte</button>
+        <button type="button" class="bouton-discret" id="profil-compte-perso" hidden>Personnaliser mon profil</button>
         <button type="button" class="bouton-discret" id="profil-compte-public" hidden>Mon profil public</button>
+        <button type="button" class="bouton-discret" id="profil-compte-gerer" hidden>Mon compte</button>
         <button type="button" class="bouton-discret" id="profil-compte-quitter" hidden>Se déconnecter</button>
       </div>
     </section>
@@ -376,10 +382,10 @@
     </form>
 
     <!-- Les trois chiffres du profil. Les nombres et leurs mots sont écrits par le JavaScript. -->
-    <ul class="chiffres">
-      <li class="chiffre"><span class="chiffre__nombre" id="profil-tournois-nombre">0</span> <span class="chiffre__nom" id="profil-tournois-nom">tournoi terminé</span></li>
-      <li class="chiffre"><span class="chiffre__nombre" id="profil-duels-nombre">0</span> <span class="chiffre__nom" id="profil-duels-nom">duel joué</span></li>
-      <li class="chiffre"><span class="chiffre__nombre" id="profil-goty-nombre">0</span> <span class="chiffre__nom" id="profil-goty-nom">GOTY élu</span></li>
+    <ul class="totaux">
+      <li class="total"><span class="total__nombre" id="profil-tournois-nombre">0</span> <span class="total__nom" id="profil-tournois-nom">tournoi terminé</span></li>
+      <li class="total"><span class="total__nombre" id="profil-duels-nombre">0</span> <span class="total__nom" id="profil-duels-nom">duel joué</span></li>
+      <li class="total"><span class="total__nombre" id="profil-goty-nombre">0</span> <span class="total__nom" id="profil-goty-nom">GOTY élu</span></li>
     </ul>
 
     <!-- Affiché tant que la personne n'a joué aucun duel. -->
@@ -458,9 +464,10 @@
 </main>
 
 <!-- ============ Écran : le profil d'un joueur (hors maquette) ============ -->
-<!-- Ce qu'un joueur montre aux autres, à l'adresse « #joueur-SonPseudo » : sa carte (son pseudo, ses trois
-     chiffres, son GOAT, ses jeux préférés), ce que sa liste a en commun avec celle de la personne qui regarde,
-     ses jeux préférés, les vainqueurs de ses tournois, ses avis, et sa liste de GOTY rangée par époque. Un profil ne se
+<!-- Ce qu'un joueur montre aux autres, à l'adresse « #joueur-SonPseudo » : sa carte (sa bannière, sa photo, son
+     statut, son pseudo, sa biographie, ses trois chiffres, son GOAT, ses jeux préférés), ce que sa liste a en
+     commun avec celle de la personne qui regarde, ses jeux préférés avec ses avis, les jeux qu'il garde le plus
+     en duel, les vainqueurs de ses tournois, ses avis, et sa liste de GOTY rangée par époque. Un profil ne se
      voit que si son joueur l'a décidé, dans « Mon profil public » (voir la fenêtre du compte). Tout est écrit
      par js/ecran-joueur.js, d'après ce que le service des comptes en donne (voir js/joueur.js). -->
 <main id="ecran-joueur" hidden>
@@ -482,14 +489,19 @@
       <!-- La tête du profil : la carte du joueur, et à côté d'elle (dessous sur un écran étroit) ce que sa
            liste a en commun avec celle de la personne qui regarde. -->
       <div class="joueur__tete">
-        <!-- La carte du joueur : claire, comme ce qui est choisi. Sans tournoi terminé, pas de GOAT : la carte
-             n'a que son texte. -->
+        <!-- La carte du joueur : claire, comme ce qui est choisi. En haut, sa bannière (sans bannière : une
+             bande à la couleur de son profil) ; à cheval dessus, sa photo (sans photo : la première lettre de son
+             pseudo), et son statut à côté. Sans tournoi terminé, pas de GOAT. -->
         <div class="carte-joueur" id="joueur-carte">
-          <div class="carte-joueur__goat" id="joueur-goat">
-            <!-- Sa jaquette est posée ici par le JavaScript (une copie du gabarit « jaquette »). -->
-            <span class="carte-joueur__jaquette" id="joueur-goat-jaquette"></span>
-            <span class="carte-joueur__sur">Son GOAT</span>
-            <span class="carte-joueur__goat-titre" id="joueur-goat-titre"></span>
+          <div class="carte-joueur__bande">
+            <img class="carte-joueur__banniere" id="joueur-banniere" alt="" width="1200" height="400" decoding="async" referrerpolicy="no-referrer" hidden>
+          </div>
+          <div class="carte-joueur__tete">
+            <span class="avatar carte-joueur__avatar" id="joueur-avatar">
+              <span class="avatar__lettre" aria-hidden="true"></span>
+              <img class="avatar__image" alt="" width="256" height="256" decoding="async" referrerpolicy="no-referrer" hidden>
+            </span>
+            <p class="carte-joueur__statut" id="joueur-statut" hidden></p>
           </div>
           <div class="carte-joueur__texte">
             <h1 class="carte-joueur__nom" tabindex="-1" data-titre-ecran>
@@ -497,7 +509,16 @@
               <span class="carte-joueur__pseudo" id="joueur-pseudo"></span>
             </h1>
             <p class="carte-joueur__depuis" id="joueur-depuis"></p>
+            <p class="carte-joueur__bio" id="joueur-bio" hidden></p>
             <ul class="carte-joueur__chiffres" id="joueur-chiffres"></ul>
+          </div>
+          <div class="carte-joueur__goat" id="joueur-goat">
+            <!-- Sa jaquette est posée ici par le JavaScript (une copie du gabarit « jaquette »). -->
+            <span class="carte-joueur__jaquette" id="joueur-goat-jaquette"></span>
+            <span class="carte-joueur__goat-texte">
+              <span class="carte-joueur__sur">Son GOAT</span>
+              <span class="carte-joueur__goat-titre" id="joueur-goat-titre"></span>
+            </span>
           </div>
           <div class="carte-joueur__preferes" id="joueur-preferes" hidden>
             <span class="carte-joueur__preferes-nom" id="gc-joueur-preferes">Ses jeux préférés</span>
@@ -509,11 +530,21 @@
              tienne ; et si c'est ton profil, de quoi le régler. -->
         <div class="en-commun" id="joueur-commun" hidden>
           <p class="en-commun__texte"><strong id="joueur-commun-titre"></strong> <span class="en-commun__detail" id="joueur-commun-detail"></span></p>
-          <button type="button" class="bouton-orange" id="joueur-commun-bouton" hidden></button>
+          <div class="en-commun__gestes">
+            <button type="button" class="bouton-orange" id="joueur-commun-bouton" hidden></button>
+            <button type="button" class="bouton-discret" id="joueur-commun-second" hidden></button>
+          </div>
         </div>
       </div>
 
       <div class="tournois" id="joueur-blocs" hidden>
+        <!-- Ses jeux préférés : ceux qu'il a choisis, chacun avec l'avis qu'il en a donné s'il y en a un. Un clic
+             sur un jeu ouvre sa fiche. -->
+        <section class="tournoi tournoi--large" id="joueur-favoris" aria-labelledby="gc-joueur-favoris" hidden>
+          <h2 class="tournoi__titre" id="gc-joueur-favoris"></h2>
+          <p class="tournoi__aide">Avec son avis, quand il y en a un. Clique sur un jeu pour ouvrir sa fiche.</p>
+          <ul class="avis-liste" id="joueur-favoris-liste"></ul>
+        </section>
         <section class="tournoi" id="joueur-jeux" aria-labelledby="gc-joueur-jeux" hidden>
           <h2 class="tournoi__titre" id="gc-joueur-jeux"></h2>
           <p class="tournoi__aide">Ceux qui gagnent le plus de duels dans ses tournois.</p>
@@ -1219,7 +1250,7 @@
        donner. Tant qu'elle n'a rien décidé, personne ne le voit. -->
   <div class="compte-fenetre__partie" id="compte-vitrine" hidden>
     <p class="compte-fenetre__texte" id="compte-vitrine-etat" role="status"></p>
-    <p class="compte-fenetre__aide">Ce qu'on y voit&nbsp;: ton pseudo, le mois où tu as créé ton compte, tes GOTY, les vainqueurs de tes tournois, les jeux que tu gardes le plus en duel et tes avis. Jamais ton adresse e-mail.</p>
+    <p class="compte-fenetre__aide">Ce qu'on y voit&nbsp;: ton pseudo, ta photo, ta bannière, ton statut, ta biographie, tes jeux préférés, le mois où tu as créé ton compte, tes GOTY, les vainqueurs de tes tournois, les jeux que tu gardes le plus en duel et tes avis. Jamais ton adresse e-mail.</p>
     <div class="champ" id="compte-vitrine-zone" hidden>
       <label class="champ__label" for="compte-vitrine-lien">Le lien de ton profil</label>
       <input class="champ__entree" id="compte-vitrine-lien" type="text" readonly spellcheck="false" autocomplete="off">
@@ -1230,9 +1261,108 @@
       <button type="button" class="bouton-orange" id="compte-vitrine-montrer" hidden>Montrer mon profil</button>
       <button type="button" class="bouton-orange" id="compte-vitrine-copier" hidden>Copier le lien</button>
       <button type="button" class="modifier" id="compte-vitrine-voir" hidden>Voir mon profil</button>
+      <button type="button" class="modifier" id="compte-vitrine-perso">Personnaliser mon profil</button>
       <button type="button" class="bouton-discret" id="compte-vitrine-cacher" hidden>Ne plus le montrer</button>
     </div>
     <p class="compte-fenetre__aide">Tu peux changer d'avis quand tu veux.</p>
+  </div>
+</dialog>
+
+<!-- La fenêtre « Personnaliser mon profil » (hors maquette) : la photo, la bannière, le statut, la biographie,
+     la couleur et les jeux préférés de la personne connectée. Elle reprend l'allure de la fenêtre du compte.
+     Quand une image vient d'être choisie, le formulaire laisse la place à son cadrage. La photo est publique
+     (elle s'affiche dans les avis) ; le reste se voit sur le profil public, s'il est montré.
+     Voir js/ecran-presentation.js. -->
+<dialog class="partage compte-fenetre perso" id="perso" aria-labelledby="perso-titre">
+  <div class="partage__entete">
+    <h2 class="partage__titre" id="perso-titre" tabindex="-1">Personnaliser mon profil</h2>
+    <button type="button" class="partage__fermer" id="perso-fermer" aria-label="Fermer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+    </button>
+  </div>
+
+  <!-- En attendant que le compte réponde ; ou s'il ne répond pas. -->
+  <p class="compte-fenetre__texte" id="perso-etat" role="status" hidden></p>
+
+  <form class="compte-fenetre__partie" id="perso-formulaire" novalidate hidden>
+    <!-- L'aperçu : la bannière (sans bannière : une bande à la couleur du profil), et la photo par-dessus. -->
+    <div class="perso__apercu" id="perso-apercu">
+      <div class="perso__bande">
+        <img class="perso__banniere" id="perso-banniere" alt="" width="1200" height="400" decoding="async" referrerpolicy="no-referrer" hidden>
+      </div>
+      <span class="avatar perso__avatar" id="perso-avatar">
+        <span class="avatar__lettre" aria-hidden="true"></span>
+        <img class="avatar__image" alt="" width="256" height="256" decoding="async" referrerpolicy="no-referrer" hidden>
+      </span>
+    </div>
+    <div class="perso__images">
+      <div class="perso__image">
+        <span class="champ__label" id="gc-perso-photo">Photo de profil</span>
+        <div class="perso__gestes" role="group" aria-labelledby="gc-perso-photo">
+          <button type="button" class="modifier" id="perso-photo-choisir">Choisir une photo</button>
+          <button type="button" class="bouton-discret" id="perso-photo-retirer" hidden>Retirer</button>
+        </div>
+      </div>
+      <div class="perso__image">
+        <span class="champ__label" id="gc-perso-banniere">Bannière</span>
+        <div class="perso__gestes" role="group" aria-labelledby="gc-perso-banniere">
+          <button type="button" class="modifier" id="perso-banniere-choisir">Choisir une image</button>
+          <button type="button" class="bouton-discret" id="perso-banniere-retirer" hidden>Retirer</button>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="perso-fichier" accept="image/*" tabindex="-1" hidden>
+    <p class="compte-fenetre__aide">Ta photo est publique&nbsp;: elle s'affiche à côté de ton pseudo dans tes avis. Le reste se voit sur ton profil public, si tu le montres.</p>
+
+    <div class="champ">
+      <label class="champ__label" for="perso-statut">Statut</label>
+      <input class="champ__entree" id="perso-statut" name="statut" type="text" maxlength="60" autocomplete="off" aria-describedby="perso-statut-aide">
+      <p class="compte-fenetre__aide" id="perso-statut-aide">Une ligne, affichée tout en haut de ton profil. <span id="perso-statut-compte"></span></p>
+    </div>
+    <div class="champ">
+      <label class="champ__label" for="perso-bio">Biographie</label>
+      <textarea class="champ__entree avis__zone" id="perso-bio" name="bio" rows="4" maxlength="300" aria-describedby="perso-bio-aide"></textarea>
+      <p class="compte-fenetre__aide" id="perso-bio-aide">Quelques mots sur toi. <span id="perso-bio-compte"></span></p>
+    </div>
+
+    <fieldset class="perso__teintes">
+      <legend class="champ__label">Couleur de ton profil</legend>
+      <!-- Une pastille par couleur, écrite par le JavaScript d'après la liste de js/presentation.js. -->
+      <div class="perso__pastilles" id="perso-teintes"></div>
+    </fieldset>
+
+    <div class="perso__favoris">
+      <span class="champ__label" id="gc-perso-favoris">Tes jeux préférés</span>
+      <p class="compte-fenetre__aide">Sur ton profil, chacun s'affiche avec ton avis, si tu en as donné un. <span id="perso-favoris-aide"></span></p>
+      <ol class="perso__choisis" id="perso-favoris-liste" aria-labelledby="gc-perso-favoris"></ol>
+      <div class="champ" id="perso-recherche">
+        <label class="visuellement-cache" for="perso-cherche">Chercher un jeu à ajouter</label>
+        <input class="champ__entree" id="perso-cherche" type="search" placeholder="Chercher un jeu à ajouter" autocomplete="off" spellcheck="false">
+        <ul class="perso__resultats" id="perso-resultats" aria-label="Jeux trouvés" hidden></ul>
+        <p class="compte-fenetre__aide" id="perso-recherche-vide" role="status" hidden></p>
+      </div>
+    </div>
+
+    <p class="ajout__erreur" id="perso-erreur" role="alert" hidden></p>
+    <div class="partage__actions">
+      <button type="submit" class="bouton-orange" id="perso-valider">Enregistrer</button>
+      <button type="button" class="bouton-discret" id="perso-annuler">Annuler</button>
+    </div>
+  </form>
+
+  <!-- Le cadrage d'une image qu'on vient de choisir : on la fait glisser, on s'en approche. -->
+  <div class="compte-fenetre__partie" id="perso-cadrage" hidden>
+    <p class="compte-fenetre__texte">Fais glisser l'image pour la cadrer.</p>
+    <canvas class="perso__toile" id="perso-toile" width="512" height="512" tabindex="0" role="img" aria-label="L'image telle qu'elle sera gardée. Les flèches du clavier la déplacent."></canvas>
+    <div class="champ">
+      <label class="champ__label" for="perso-zoom">Zoom</label>
+      <input class="perso__zoom" id="perso-zoom" type="range" min="1" max="3" step="0.01" value="1">
+    </div>
+    <p class="ajout__erreur" id="perso-cadrage-erreur" role="alert" hidden></p>
+    <div class="partage__actions">
+      <button type="button" class="bouton-orange" id="perso-cadrage-garder">Garder ce cadrage</button>
+      <button type="button" class="bouton-discret" id="perso-cadrage-annuler">Annuler</button>
+    </div>
   </div>
 </dialog>
 
@@ -1465,6 +1595,54 @@
   </li>
 </template>
 
+<!-- La photo d'un joueur, en rond. Sans photo, ou tant qu'elle n'est pas arrivée : la première lettre de son
+     pseudo. Remplie par poserAvatar (js/dom.js). -->
+<template id="gabarit-avatar">
+  <span class="avatar">
+    <span class="avatar__lettre" aria-hidden="true"></span>
+    <img class="avatar__image" alt="" width="256" height="256" decoding="async" referrerpolicy="no-referrer" hidden>
+  </span>
+</template>
+
+<!-- Un jeu préféré, dans la fenêtre « Personnaliser mon profil » : sa jaquette, son titre, son année, la note
+     que la personne lui a donnée, et deux gestes : le monter d'un rang, le retirer. -->
+<template id="gabarit-favori">
+  <li class="favori">
+    <span class="jaquette favori__jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <span class="favori__texte">
+      <span class="favori__titre"></span>
+      <span class="favori__details"></span>
+    </span>
+    <span class="favori__gestes">
+      <button type="button" class="favori__geste favori__monter">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
+      </button>
+      <button type="button" class="favori__geste favori__retirer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+      </button>
+    </span>
+  </li>
+</template>
+
+<!-- Un jeu trouvé par la recherche de cette fenêtre : un bouton, qui l'ajoute aux jeux préférés. -->
+<template id="gabarit-jeu-trouve">
+  <li>
+    <button type="button" class="favori favori--trouve">
+      <span class="jaquette favori__jaquette">
+        <span class="jaquette__vide" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+        <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+      </span>
+      <span class="favori__texte">
+        <span class="favori__titre"></span>
+        <span class="favori__details"></span>
+      </span>
+    </button>
+  </li>
+</template>
+
 <!-- Cinq étoiles, remplies en proportion d'une note : une rangée pâle, et par-dessus la même en couleur, coupée
      à la bonne largeur par la feuille de style (« --part »). Ce que la rangée veut dire est écrit par le
      JavaScript, pour les lecteurs d'écran. -->
@@ -1475,12 +1653,18 @@
   </span>
 </template>
 
-<!-- Une critique, dans la fiche d'un jeu : qui l'a écrite, sa note, le jour, et son texte. Le pseudo est un lien
-     vers le profil du joueur quand il le montre. -->
+<!-- Une critique, dans la fiche d'un jeu : qui l'a écrite (sa photo, son pseudo), sa note, le jour, et son texte.
+     Le pseudo est un lien vers le profil du joueur quand il le montre. Sa photo n'est demandée que lorsqu'elle
+     approche de l'écran (« loading="lazy" ») : une fiche peut avoir cinquante critiques. -->
 <template id="gabarit-critique">
   <li class="critique">
     <p class="critique__tete">
-      <span class="critique__qui"></span>
+      <span class="critique__qui">
+        <span class="avatar critique__avatar">
+          <span class="avatar__lettre" aria-hidden="true"></span>
+          <img class="avatar__image" alt="" width="256" height="256" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+        </span>
+      </span>
       <span class="critique__note"></span>
     </p>
     <p class="critique__date"></p>

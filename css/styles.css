@@ -3037,8 +3037,10 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
    lignes « .edition » du palmarès). Il n'ajoute que ses trois chiffres et le bloc où la roulette montre le
    jeu qu'elle propose. */
 
-/* Les trois chiffres : tournois terminés, duels joués, GOTY élus. */
-.chiffres {
+/* Les trois chiffres : tournois terminés, duels joués, GOTY élus. Leurs classes s'appellent « totaux » et
+   « total », pas « chiffres » : ce nom-là est celui du grand chiffre de l'année, sur l'écran des nommés. Du
+   30 novembre au 3 décembre 2026, les deux portaient le même nom, et l'année s'affichait en trois cases. */
+.totaux {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3047,7 +3049,7 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   gap: 12px;
 }
 
-.chiffre {
+.total {
   min-width: 0;
   padding: 18px 20px;
   background: var(--verre);
@@ -3060,7 +3062,7 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   animation: monte 0.5s var(--glisse) 0.3s backwards;
 }
 
-.chiffre__nombre {
+.total__nombre {
   font-family: var(--police-titre);
   font-weight: 900;
   font-size: clamp(28px, 4vw, 40px);
@@ -3068,7 +3070,7 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   color: var(--orange);
 }
 
-.chiffre__nom {
+.total__nom {
   font-weight: 700;
   font-size: 13px;
   line-height: 16px;
@@ -3805,6 +3807,11 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   outline-color: var(--orange);
 }
 
+/* La photo de la personne connectée (sans photo : la première lettre de son pseudo). */
+.compte__avatar {
+  --taille: 56px;
+}
+
 .compte__texte {
   flex: 1 1 320px;
   min-width: 0;
@@ -4006,44 +4013,117 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   }
 }
 
-/* La carte du joueur : claire, avec l'anneau orange de ce qui est élu. */
+/* La carte du joueur : claire, avec l'anneau de ce qui est élu, à la couleur de son profil. En haut, sa
+   bannière (sans bannière : une bande de cette couleur) ; à cheval dessus, sa photo, et son statut à côté ;
+   puis son texte, et son GOAT à droite. */
 .carte-joueur {
   max-width: 760px;
-  padding: 28px;
+  padding: 0 28px 28px;
   border-radius: var(--rayon-bloc);
   background: var(--clair);
   color: var(--encre);
   box-shadow: var(--halo-orange), var(--ombre-bloc);
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 150px;
+  grid-template-areas:
+    'bande bande'
+    'tete goat'
+    'texte goat'
+    'preferes preferes';
   align-content: start;
-  gap: 20px 28px;
+  column-gap: 28px;
   animation: monte 0.5s var(--glisse) 0.1s backwards;
 }
 
-/* Un joueur qui n'a terminé aucun tournoi n'a pas de GOAT : la carte n'a que son texte. */
+/* Un joueur qui n'a terminé aucun tournoi n'a pas de GOAT : la carte n'a qu'une colonne. */
 .carte-joueur--sans-goat {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'bande'
+    'tete'
+    'texte'
+    'preferes';
 }
 
-.carte-joueur__goat {
+/* Sa bannière. Sans bannière, ou tant qu'elle n'est pas arrivée : une bande à la couleur de son profil. */
+.carte-joueur__bande {
+  grid-area: bande;
+  height: 132px;
+  margin: 0 -28px;
+  border-radius: var(--rayon-bloc) var(--rayon-bloc) 0 0;
+  background: var(--bande, var(--degrade-orange));
+  overflow: hidden;
+}
+
+/* Avec une bannière, la bande en prend la forme, trois fois plus large que haute, tant que la place le permet :
+   on y voit ce qu'on a cadré (en entier sur un téléphone, à un cinquième près sur un grand écran). */
+/* (La largeur est redite : sans elle, la hauteur la plus grande rétrécirait aussi la bande en largeur.) */
+.carte-joueur__bande--image {
+  min-width: calc(100% + 56px);
+  height: auto;
+  max-height: 200px;
+  aspect-ratio: 3 / 1;
+}
+
+.carte-joueur__banniere,
+.perso__banniere {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.carte-joueur__banniere.est-chargee,
+.perso__banniere.est-chargee {
+  opacity: 1;
+}
+
+/* Sa photo, à cheval sur la bannière, et son statut à côté d'elle, juste sous la bannière. */
+.carte-joueur__tete {
+  grid-area: tete;
   min-width: 0;
+  margin-top: -48px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.carte-joueur__avatar {
+  --taille: 108px;
+  border: 4px solid var(--clair);
+  box-shadow: 0 8px 18px rgba(14, 20, 63, 0.28);
+}
+
+/* Son statut : une bulle, comme s'il le disait. */
+.carte-joueur__statut {
+  min-width: 0;
+  margin: 58px 0 0;
+  padding: 8px 14px;
+  border-radius: 4px 16px 16px 16px;
+  background: rgba(14, 20, 63, 0.08);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+.carte-joueur__texte {
+  grid-area: texte;
+  min-width: 0;
+  margin-top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
-.carte-joueur__jaquette {
-  display: block;
-  margin-bottom: 4px;
+.carte-joueur__nom {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
-.carte-joueur__jaquette .jaquette {
-  border-radius: 12px;
-  box-shadow: 0 10px 22px rgba(14, 20, 63, 0.35);
-}
-
-/* « Son GOAT », « Profil de » : une petite étiquette. */
+/* « Son GOAT », « Profil du joueur » : une petite étiquette. */
 .carte-joueur__sur {
   display: block;
   color: var(--orange-sombre);
@@ -4053,31 +4133,6 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   line-height: 16px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-/* Le titre de son GOAT, sur trois lignes au plus. */
-.carte-joueur__goat-titre {
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 18px;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.carte-joueur__texte {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.carte-joueur__nom {
-  margin: 0;
-  font-size: inherit;
-  font-weight: inherit;
 }
 
 /* Le pseudo, écrit comme le joueur l'a écrit : pas de capitales forcées. */
@@ -4097,6 +4152,16 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   color: var(--encre-douce);
   font-size: 14px;
   line-height: 20px;
+}
+
+/* Sa biographie : ses retours à la ligne sont gardés. */
+.carte-joueur__bio {
+  max-width: 56ch;
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 23px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* Ses trois chiffres : ses GOTY, ses tournois, ses duels. */
@@ -4126,9 +4191,49 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   color: var(--orange-sombre);
 }
 
+/* Son GOAT, à droite : sa jaquette, puis « Son GOAT » et son titre. */
+.carte-joueur__goat {
+  grid-area: goat;
+  align-self: start;
+  min-width: 0;
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.carte-joueur__jaquette {
+  display: block;
+}
+
+.carte-joueur__jaquette .jaquette {
+  border-radius: 12px;
+  box-shadow: 0 10px 22px rgba(14, 20, 63, 0.35);
+}
+
+.carte-joueur__goat-texte {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Le titre de son GOAT, sur trois lignes au plus. */
+.carte-joueur__goat-titre {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* Ses jeux préférés, en petites jaquettes, au pied de la carte. */
 .carte-joueur__preferes {
-  grid-column: 1 / -1;
+  grid-area: preferes;
+  margin-top: 22px;
   padding: 10px 12px;
   border-radius: var(--rayon-bouton);
   background: rgba(14, 20, 63, 0.07);
@@ -4205,6 +4310,12 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
 
 .en-commun__detail:empty {
   display: none;
+}
+
+.en-commun__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 /* Sur un grand écran, le bloc est à côté de la carte et fait sa hauteur : sa phrase s'écrit comme un titre. */
@@ -4356,6 +4467,350 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ---------- La personnalisation du profil (hors maquette) ----------
+   La photo d'un joueur, les couleurs qu'il peut donner à son profil, et la fenêtre « Personnaliser mon
+   profil ». Voir js/presentation.js et js/ecran-presentation.js. */
+
+/* La photo d'un joueur, en rond. Sans photo, ou tant qu'elle n'est pas arrivée : la première lettre de son
+   pseudo. Sa taille se règle avec « --taille ». */
+.avatar {
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  width: var(--taille, 40px);
+  height: var(--taille, 40px);
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--nuit-claire) 0%, var(--nuit-profonde) 100%);
+  color: var(--clair);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar[hidden] {
+  display: none;
+}
+
+.avatar__lettre {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: calc(var(--taille, 40px) * 0.44);
+  line-height: 1;
+}
+
+.avatar__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.avatar__image.est-chargee {
+  opacity: 1;
+}
+
+/* Les couleurs d'un profil. Un joueur en choisit une ; l'élément qui porte « data-teinte » (son profil,
+   l'aperçu de la fenêtre, une pastille) la reçoit. Elle remplace l'orange du site partout où il sert d'accent :
+   sur la nuit (« --orange » : chiffres, étoiles, étiquettes, cadres), sur un fond clair (« --orange-sombre »),
+   autour de sa carte (« --halo-orange »), et sur la bande de sa carte (« --bande »). Les boutons, eux,
+   restent ceux du site. La liste est aussi dans js/presentation.js et dans outils/comptes.sql ; un test les
+   compare, et refait le calcul des contrastes : au moins 7 pour « --orange » sur la nuit, au moins 4,5 pour
+   « --orange-sombre » sur le clair. */
+[data-teinte='orange'] {
+  --bande: linear-gradient(120deg, #FFC08A 0%, #FF8E44 100%);
+}
+
+[data-teinte='bleu'] {
+  --orange: #8DB8FF;
+  --orange-sombre: #1F53BA;
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(120, 165, 255, 0.55), 0 0 32px rgba(86, 134, 246, 0.8);
+  --bande: linear-gradient(120deg, #A3C7FF 0%, #4A78E8 100%);
+}
+
+[data-teinte='violet'] {
+  --orange: #BFA6FF;
+  --orange-sombre: #5B36C4;
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(170, 140, 255, 0.55), 0 0 32px rgba(134, 96, 240, 0.8);
+  --bande: linear-gradient(120deg, #CDB9FF 0%, #7C52E8 100%);
+}
+
+[data-teinte='rose'] {
+  --orange: #FF9BCF;
+  --orange-sombre: #A81F68;
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(255, 140, 200, 0.55), 0 0 32px rgba(240, 90, 165, 0.8);
+  --bande: linear-gradient(120deg, #FFB3DA 0%, #EE4F9E 100%);
+}
+
+[data-teinte='rouge'] {
+  --orange: #FF8E85;
+  --orange-sombre: #B3261E;
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(255, 130, 120, 0.55), 0 0 32px rgba(240, 85, 75, 0.8);
+  --bande: linear-gradient(120deg, #FFA79F 0%, #EC4B43 100%);
+}
+
+[data-teinte='vert'] {
+  --orange: #76E3A8;
+  --orange-sombre: #0D7240;
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(110, 225, 160, 0.55), 0 0 32px rgba(40, 180, 110, 0.8);
+  --bande: linear-gradient(120deg, #92EDBB 0%, #1FA865 100%);
+}
+
+[data-teinte='turquoise'] {
+  --orange: #6ADDEA;
+  --orange-sombre: #0A6A7A;
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(100, 220, 235, 0.55), 0 0 32px rgba(30, 170, 195, 0.8);
+  --bande: linear-gradient(120deg, #8AE8F2 0%, #169DB3 100%);
+}
+
+[data-teinte='or'] {
+  --orange: #FFD970;
+  --orange-sombre: #7F5B00;
+  --halo-orange: 0 0 0 3px #FFFFFF, 0 0 0 7px rgba(255, 215, 110, 0.55), 0 0 32px rgba(240, 180, 40, 0.8);
+  --bande: linear-gradient(120deg, #FFE595 0%, #E8A816 100%);
+}
+
+/* Sur son profil, les cadres de ses blocs prennent sa couleur. */
+.joueur__profil[data-teinte] .tournoi,
+.joueur__profil[data-teinte] .en-commun {
+  border-color: color-mix(in srgb, var(--orange) 46%, transparent);
+}
+
+/* La fenêtre « Personnaliser mon profil ». L'aperçu : la bannière (ou la bande de couleur), la photo par-dessus. */
+.perso__apercu {
+  position: relative;
+  padding-bottom: 30px;
+}
+
+.perso__bande {
+  height: 112px;
+  border-radius: var(--rayon-tuile);
+  background: var(--bande, var(--degrade-orange));
+  overflow: hidden;
+}
+
+/* Avec une bannière : sa forme, pour la voir en entier. */
+.perso__bande--image {
+  height: auto;
+  aspect-ratio: 3 / 1;
+}
+
+.perso__avatar {
+  --taille: 84px;
+  position: absolute;
+  left: 16px;
+  bottom: 0;
+  border: 4px solid #151D58;
+}
+
+.perso__images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.perso__image {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perso__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Les couleurs : une pastille ronde par couleur ; celle qui est choisie a un anneau clair. */
+.perso__teintes {
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.perso__teintes legend {
+  padding: 0;
+}
+
+/* (Un « legend » ne suit pas l'écart d'une colonne : c'est la rangée qui s'écarte de lui. Sa marge laisse la
+   place de l'anneau de la pastille choisie, qui dépasse de six points.) */
+.perso__pastilles {
+  margin-top: 14px;
+  padding: 0 6px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.perso__pastille {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bande);
+  cursor: pointer;
+}
+
+.perso__pastille--choisie {
+  box-shadow: 0 0 0 3px #151D58, 0 0 0 6px var(--clair);
+}
+
+.perso__pastille:focus-within {
+  outline: 3px solid var(--clair);
+  outline-offset: 8px;
+}
+
+/* Les jeux préférés : ceux qui sont choisis, puis la recherche et ce qu'elle trouve. */
+.perso__favoris {
+  min-width: 0;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perso__choisis,
+.perso__resultats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.perso__choisis:empty {
+  display: none;
+}
+
+.perso__resultats[hidden] {
+  display: none;
+}
+
+.favori {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bouton);
+  background: var(--creux);
+  color: var(--clair);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.favori__jaquette {
+  flex: none;
+  width: 36px;
+  border-radius: 6px;
+}
+
+.favori__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.favori__titre {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.favori__details {
+  color: var(--doux);
+  font-size: 13px;
+  line-height: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.favori__gestes {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.favori__geste {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--bord);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--clair);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.favori__geste:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.favori--trouve {
+  cursor: pointer;
+}
+
+/* Le cadrage d'une image : on la fait glisser dans son cadre. Une photo se cadre en rond, comme on la verra. */
+.perso__toile {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--rayon-tuile);
+  background: var(--nuit-profonde);
+  box-shadow: 0 0 0 2px var(--bord-fort);
+  cursor: grab;
+  touch-action: none;
+}
+
+.perso__toile:active {
+  cursor: grabbing;
+}
+
+.perso__toile--photo {
+  max-width: 300px;
+  border-radius: 50%;
+}
+
+.perso__zoom {
+  width: 100%;
+  accent-color: var(--orange);
+}
+
+@media (hover: hover) {
+  .favori--trouve:hover {
+    border-color: var(--bord-fort);
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .favori__geste:not(:disabled):hover {
+    border-color: var(--bord-fort);
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 
 /* ---------- Les avis (hors maquette) ----------
@@ -4647,6 +5102,10 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
+}
+
+.critique__avatar {
+  --taille: 28px;
 }
 
 .critique__pseudo {
@@ -5651,30 +6110,50 @@ a.critique__pseudo {
 
   /* --- Le profil --- */
 
-  /* Le bloc du compte : le texte, puis ses boutons sur toute la largeur. */
+  /* Le bloc du compte : la photo à côté du texte, puis les boutons sur toute la largeur, l'un sous l'autre ;
+     les deux derniers, plus courts (« Mon compte », « Se déconnecter »), côte à côte. */
   .compte {
     padding: 16px;
     border-radius: 20px;
+    align-items: flex-start;
+    gap: 14px 12px;
+  }
+
+  .compte__texte {
+    flex: 1 1 0;
   }
 
   .compte__actions {
     flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .compte__actions > * {
-    flex: 1 1 auto;
+    grid-column: 1 / -1;
+    min-width: 0;
     justify-content: center;
   }
 
-  .chiffres {
+  #profil-compte-gerer,
+  #profil-compte-quitter {
+    grid-column: auto;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+
+  .totaux {
     gap: 8px;
   }
 
-  .chiffre {
+  .total {
     padding: 12px;
   }
 
-  .chiffre__nom {
+  .total__nom {
     font-size: 11px;
     line-height: 14px;
     letter-spacing: 0.08em;
@@ -5706,16 +6185,78 @@ a.critique__pseudo {
     gap: 12px;
   }
 
-  /* La carte : la jaquette de son GOAT à gauche, plus étroite, et le pseudo à sa droite. */
+  /* La carte : une seule colonne. Son GOAT passe sous son texte, en ligne : une petite jaquette et son titre. */
   .carte-joueur {
-    padding: 16px;
+    padding: 0 16px 16px;
     border-radius: 20px;
-    grid-template-columns: 104px minmax(0, 1fr);
-    gap: 14px 16px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'bande'
+      'tete'
+      'texte'
+      'goat'
+      'preferes';
   }
 
-  .carte-joueur--sans-goat {
-    grid-template-columns: minmax(0, 1fr);
+  .carte-joueur__bande {
+    height: 96px;
+    margin: 0 -16px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .carte-joueur__bande--image {
+    min-width: calc(100% + 32px);
+    height: auto;
+    max-height: 150px;
+  }
+
+  .carte-joueur__tete {
+    margin-top: -38px;
+    gap: 12px;
+  }
+
+  .carte-joueur__avatar {
+    --taille: 84px;
+  }
+
+  .carte-joueur__statut {
+    margin-top: 46px;
+    padding: 7px 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .carte-joueur__texte {
+    margin-top: 12px;
+  }
+
+  .carte-joueur__bio {
+    font-size: 14px;
+    line-height: 21px;
+  }
+
+  .carte-joueur__goat {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: var(--rayon-bouton);
+    background: rgba(14, 20, 63, 0.07);
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .carte-joueur__jaquette {
+    flex: none;
+    width: 44px;
+  }
+
+  .carte-joueur__jaquette .jaquette {
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  .carte-joueur__preferes {
+    margin-top: 10px;
   }
 
   .carte-joueur__pseudo {
@@ -5759,9 +6300,36 @@ a.critique__pseudo {
     line-height: 20px;
   }
 
-  .en-commun .bouton-orange {
+  .en-commun__gestes {
     align-self: stretch;
+  }
+
+  .en-commun__gestes > * {
+    flex: 1 1 auto;
     justify-content: center;
+  }
+
+  /* --- La photo, et la fenêtre « Personnaliser mon profil » --- */
+
+  .compte__avatar {
+    --taille: 48px;
+  }
+
+  .perso__images {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .perso__gestes > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Les huit couleurs sur deux rangées de quatre, plutôt que six et deux. */
+  .perso__pastilles {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+    justify-content: space-between;
+    gap: 16px 0;
   }
 
   .joueur__actions > * {

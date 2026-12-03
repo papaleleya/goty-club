@@ -1,6 +1,6 @@
 // GOTY Club : l'écran du compte (hors maquette) : le bloc « Ton compte » du profil, et sa fenêtre.
-// Le bloc propose de créer un compte ou de se connecter, puis dit qui est connecté et si tout est bien
-// enregistré. La fenêtre a quatre visages : le formulaire (créer un compte, se connecter), le choix entre deux
+// Le bloc propose de créer un compte ou de se connecter, puis dit qui est connecté (avec sa photo) et si tout
+// est bien enregistré. Son bouton « Personnaliser mon profil » ouvre une autre fenêtre (js/ecran-presentation.js). La fenêtre a quatre visages : le formulaire (créer un compte, se connecter), le choix entre deux
 // sauvegardes (quand le compte et l'appareil n'ont pas la même), « Mon compte » (l'adresse e-mail facultative,
 // le mot de passe à changer, ce que le site garde, la suppression), et « Mon profil public » (montrer son profil
 // aux autres ou non, et le lien à leur donner). Sous le bloc, un champ pour aller voir le profil d'un autre
@@ -16,8 +16,9 @@ import {
   pseudoNet,
   resumeEnClair,
 } from './comptes.js';
-import { ecrire } from './dom.js';
+import { ecrire, poserAvatar } from './dom.js';
 import { lienDuProfil } from './joueur.js';
+import { initialeDe } from './presentation.js';
 
 const TITRES = { inscription: 'Créer un compte', connexion: 'Se connecter', conflit: 'Deux sauvegardes', gestion: 'Mon compte', vitrine: 'Mon profil public' };
 const VALIDER = { inscription: 'Créer mon compte', connexion: 'Me connecter' };
@@ -37,6 +38,8 @@ function phraseDePanne(code) {
 export function creerEcranDuCompte(app) {
   const element = (id) => document.getElementById(id);
   const bloc = element('profil-compte');
+  const avatarDuBloc = element('profil-compte-avatar');
+  const boutonPerso = element('profil-compte-perso');
   const phrase = element('profil-compte-phrase');
   const etatDuBloc = element('profil-compte-etat');
   const finDuChapo = element('profil-chapo-fin');
@@ -106,12 +109,12 @@ export function creerEcranDuCompte(app) {
   let note = ''; // une précision à dire une fois dans le bloc (une adresse e-mail qui n'a pas pu être gardée)
   let demande = 0; // change à chaque ouverture de « Mon compte » : une réponse arrivée trop tard est jetée
 
-  ecrire(garde, `Le site garde ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, les avis que tu donnes, et ton adresse e-mail si tu la donnes. Rien d'autre.`);
+  ecrire(garde, `Le site garde ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, les avis que tu donnes, ce que tu mets sur ton profil (ta photo, ton statut, tes jeux préférés…), et ton adresse e-mail si tu la donnes. Rien d'autre.`);
   ecrire(
     element('compte-gestion-garde'),
-    `Ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, les avis que tu donnes, et ton adresse e-mail si tu la donnes. Rien d'autre : ni publicité, ni mouchard. Ces données sont gardées en France, chez Supabase, le service qui fait marcher les comptes.`,
+    `Ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, les avis que tu donnes, ce que tu mets sur ton profil (ta photo, ta bannière, ton statut, ta biographie, sa couleur, tes jeux préférés), et ton adresse e-mail si tu la donnes. Rien d'autre : ni publicité, ni mouchard. Ces données sont gardées en France, chez Supabase, le service qui fait marcher les comptes.`,
   );
-  ecrire(element('compte-suppression-aide'), `Ton compte est effacé pour de bon, avec tout ce qu'il garde en ligne, tes avis compris. ${enTete} restent sur cet appareil.`);
+  ecrire(element('compte-suppression-aide'), `Ton compte est effacé pour de bon, avec tout ce qu'il garde en ligne, tes avis et ta photo compris. ${enTete} restent sur cet appareil.`);
 
   // ---------- Le bloc du profil ----------
 
@@ -124,7 +127,11 @@ export function creerEcranDuCompte(app) {
     boutonCreer.hidden = etat.connecte;
     boutonConnecter.hidden = etat.connecte;
     boutonGerer.hidden = !etat.connecte;
+    boutonPerso.hidden = !etat.connecte;
     boutonPublic.hidden = !etat.connecte;
+    // Sa photo, dès qu'on la connaît ; en attendant, ou sans photo, la première lettre de son pseudo.
+    avatarDuBloc.hidden = !etat.connecte;
+    if (etat.connecte) poserAvatar(avatarDuBloc, initialeDe(etat.pseudo), etat.presentation ? app.compte.adresseDUneImage(etat.presentation.photo) : '');
     boutonQuitter.hidden = !etat.connecte;
     boutonChoisir.hidden = !(etat.connecte && etat.conflit);
 
@@ -156,13 +163,25 @@ export function creerEcranDuCompte(app) {
 
   /**
    * L'écran du profil s'affiche : le bloc se met à jour, et si on ne sait pas encore si la personne connectée
-   * montre son profil (elle vient de se connecter ici), on le demande à son compte. La réponse revient par
-   * l'écouteur, plus bas.
+   * montre son profil (elle vient de se connecter ici), on le demande à son compte. Pareil pour ce qu'elle a mis
+   * sur son profil (sa photo). Les réponses reviennent par l'écouteur, plus bas.
    */
   function afficher() {
     montrer();
+    demanderCeQuiManque();
+  }
+
+  // Vrai une fois qu'on a demandé au compte ce qui manquait, pour la connexion en cours : l'écouteur du compte
+  // ne le redemande pas à chaque nouvelle (une panne en ferait une boucle). L'écran, lui, le redemande à
+  // chaque fois qu'il s'affiche.
+  let demandeFaite = false;
+
+  function demanderCeQuiManque() {
     const etat = app.compte.etat();
-    if (etat.connecte && etat.visible === null) app.compte.lireLaVisibilite();
+    if (!etat.connecte) return;
+    demandeFaite = true;
+    if (etat.visible === null) app.compte.lireLaVisibilite();
+    if (etat.presentation === null) app.compte.lireMaPresentation();
   }
 
   // ---------- La fenêtre ----------
@@ -512,6 +531,12 @@ export function creerEcranDuCompte(app) {
   boutonChoisir.addEventListener('click', () => ouvrir('conflit'));
   boutonGerer.addEventListener('click', () => ouvrir('gestion'));
   boutonPublic.addEventListener('click', () => ouvrir('vitrine'));
+  boutonPerso.addEventListener('click', () => app.presentation.ouvrir());
+  // Depuis « Mon profil public » : cette fenêtre se ferme, celle de la personnalisation s'ouvre.
+  element('compte-vitrine-perso').addEventListener('click', () => {
+    fermer();
+    app.presentation.ouvrir();
+  });
   visite.addEventListener('submit', allerVoirUnJoueur);
   boutonMontrer.addEventListener('click', () => reglerLaVitrine(true));
   boutonCacher.addEventListener('click', () => reglerLaVitrine(false));
@@ -564,6 +589,10 @@ export function creerEcranDuCompte(app) {
   // Le compte prévient à chaque changement (connexion, envoi, panne, conflit, profil montré ou caché) : le bloc suit.
   app.compte.ecouter((etat) => {
     montrer();
+    // Elle vient de se connecter ici, devant ce bloc : on demande à son compte ce qu'on ne sait pas encore (sa
+    // photo, et si elle montre son profil), une seule fois.
+    if (!etat.connecte) demandeFaite = false;
+    else if (!demandeFaite && bloc.offsetParent !== null) demanderCeQuiManque();
     // La connexion a été perdue pendant que « Mon compte », le choix ou « Mon profil public » étaient ouverts :
     // la fenêtre n'a plus lieu d'être.
     if (!etat.connecte && (visage === 'gestion' || visage === 'conflit' || visage === 'vitrine') && !occupe) fermer();

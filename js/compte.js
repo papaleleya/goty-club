@@ -22,6 +22,7 @@ import {
   resumeDesSauvegardes,
   sauvegardeVide,
 } from './comptes.js';
+import { memePresentation, presentationLue } from './presentation.js';
 
 /** Le nom sous lequel la connexion est rangée dans le navigateur. */
 export const CLE_DU_COMPTE = 'goty-club.compte';
@@ -70,6 +71,10 @@ export function creerCompte({
   let aRefaire = false; // vrai si une autre visite a été demandée pendant celle-là
   let minuteur = null;
   let derniereVisite = 0;
+  // Ce que le compte a dit de la présentation de la personne (sa photo, son statut… : voir js/presentation.js),
+  // et de quel compte il s'agit. Gardé en mémoire seulement : après un rechargement de la page, on le redemande.
+  let presentation = null;
+  let presentationDe = '';
   const ecouteurs = new Set();
 
   // ---------- Ce que le navigateur retient ----------
@@ -107,6 +112,9 @@ export function creerCompte({
       provisoire: Boolean(compte.connexion && compte.provisoire),
       // Vrai si elle montre son profil aux autres, faux sinon, null tant qu'on ne l'a pas demandé au compte.
       visible: compte.connexion && typeof compte.visible === 'boolean' ? compte.visible : null,
+      // Ce qu'elle a mis sur son profil (sa photo, son statut… : voir js/presentation.js), ou null tant qu'on
+      // ne l'a pas demandé au compte.
+      presentation: presentationConnue(),
       synchro,
       panne,
       conflit,
@@ -582,6 +590,52 @@ export function creerCompte({
     return reponse;
   }
 
+  // ---------- La présentation du profil ----------
+
+  /** La présentation de la personne connectée, si on la connaît ; sinon null. */
+  function presentationConnue() {
+    return compte.connexion && presentationDe === compte.connexion.id ? presentation : null;
+  }
+
+  /** Retient ce que le compte dit de la présentation de la personne, et prévient si ça change quelque chose. */
+  function retenirLaPresentation(id, ligne) {
+    if (!compte.connexion || compte.connexion.id !== id) return;
+    const lue = presentationLue(ligne);
+    const connue = presentationConnue();
+    presentation = lue;
+    presentationDe = id;
+    if (!connue || !memePresentation(connue, lue)) prevenir();
+  }
+
+  /**
+   * Demande au compte la présentation que la personne a donnée à son profil : { ok: true, presentation } (voir
+   * presentationLue dans js/presentation.js). Elle a pu la changer depuis un autre appareil : c'est le compte
+   * qui fait foi (etat().presentation).
+   */
+  async function lireMaPresentation() {
+    if (!compte.connexion) return { ok: false, erreur: 'session' };
+    if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
+    const id = compte.connexion.id;
+    const reponse = await demander((connexion) => nuage.lireMaPresentation(connexion));
+    if (!reponse.ok) return reponse;
+    retenirLaPresentation(id, reponse.presentation);
+    return { ok: true, presentation: presentationLue(reponse.presentation) };
+  }
+
+  /**
+   * Règle la présentation du profil de la personne : { statut, bio, teinte, favoris }, et si on le dit
+   * « photo » et « banniere » (une chaîne vide pour retirer l'image, sinon le fichier JPEG en base64).
+   */
+  async function reglerMaPresentation(valeurs) {
+    if (!compte.connexion) return { ok: false, erreur: 'session' };
+    if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
+    const id = compte.connexion.id;
+    const reponse = await demander((connexion) => nuage.reglerMaPresentation(connexion, valeurs));
+    if (!reponse.ok) return reponse;
+    retenirLaPresentation(id, reponse.presentation);
+    return { ok: true, presentation: presentationLue(reponse.presentation) };
+  }
+
   // ---------- Les avis ----------
 
   /**
@@ -677,6 +731,12 @@ export function creerCompte({
     changerLeContact,
     lireLaVisibilite,
     montrerLeProfil,
+    lireMaPresentation,
+    reglerMaPresentation,
+    /** L'adresse d'une image de profil, d'après sa clé (voir adresseDUneImage dans js/nuage.js). */
+    adresseDUneImage(cle) {
+      return nuage ? nuage.adresseDUneImage(cle) : '';
+    },
     /**
      * Le profil qu'un joueur montre aux autres, d'après son pseudo (voir lireUnProfil dans js/nuage.js). Pas
      * besoin d'être connecté, ni même que le navigateur accepte d'enregistrer : il suffit que les comptes soient

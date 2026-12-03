@@ -20,8 +20,9 @@ import {
   texteNet,
 } from './avis.js';
 import { messageDErreur } from './comptes.js';
-import { copierGabarit, creer, ecrire, poserJaquette } from './dom.js';
+import { copierGabarit, creer, ecrire, poserAvatar, poserJaquette } from './dom.js';
 import { adresseDuJoueur } from './joueur.js';
+import { initialeDe } from './presentation.js';
 
 const INSECABLE = String.fromCharCode(160);
 
@@ -182,6 +183,8 @@ export function creerAvis(app) {
     } else {
       pseudo = creer('span', 'critique__pseudo', avis.pseudo);
     }
+    // Devant son pseudo, sa photo ; sans photo, la première lettre de son pseudo.
+    poserAvatar(bloc.querySelector('.critique__avatar'), initialeDe(avis.pseudo), app.compte.adresseDUneImage(avis.photo));
     qui.append(pseudo);
     if (avis.aMoi) qui.append(' ', creer('span', 'critique__toi', 'Toi'));
     bloc.querySelector('.critique__note').append(etoiles(avis.note, `Note${INSECABLE}: ${noteEnClair(avis.note)}`));
@@ -459,7 +462,8 @@ export function creerAvis(app) {
 
   /**
    * Un avis d'une liste : le jeu (sa jaquette, son année, son titre), la note, le jour, et le début du texte.
-   * Le titre ouvre la fiche du jeu : on y lit les avis des autres, et on y change le sien.
+   * Le titre ouvre la fiche du jeu : on y lit les avis des autres, et on y change le sien. Sert aussi pour un
+   * jeu préféré sur lequel le joueur n'a pas donné d'avis (« note » vaut null) : la ligne n'a alors que le jeu.
    */
   function ligne(avis) {
     const bloc = copierGabarit('gabarit-avis');
@@ -469,7 +473,8 @@ export function creerAvis(app) {
     const bouton = bloc.querySelector('.avis-ligne__jeu');
     bouton.setAttribute('aria-label', `Ouvrir la fiche de ${avis.jeu.title}`);
     bouton.addEventListener('click', () => app.fiche.ouvrir(avis.jeu.id));
-    bloc.querySelector('.avis-ligne__etoiles').append(etoiles(avis.note, `Note${INSECABLE}: ${noteEnClair(avis.note)}`));
+    if (estUneNote(avis.note)) bloc.querySelector('.avis-ligne__etoiles').append(etoiles(avis.note, `Note${INSECABLE}: ${noteEnClair(avis.note)}`));
+    else bloc.querySelector('.avis-ligne__note').hidden = true;
     dire(bloc.querySelector('.avis-ligne__date'), avis.date);
     // Un long texte n'est montré qu'en partie : « Lire la suite » montre le reste.
     const texte = bloc.querySelector('.avis-ligne__texte');
@@ -528,6 +533,7 @@ export function creerAvis(app) {
     ranger,
     enSaisie,
     liste,
+    ligne,
     /** Appelle « ecouteur » quand la personne publie, change ou efface un avis. Rend de quoi arrêter. */
     ecouter(ecouteur) {
       ecouteurs.add(ecouteur);

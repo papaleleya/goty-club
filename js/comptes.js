@@ -141,6 +141,7 @@ const MESSAGES = {
   session: 'Ta connexion a expiré. Reconnecte-toi.',
   disparu: 'Ce compte n\'existe plus.',
   'trop-gros': 'Ta sauvegarde est trop grosse pour être envoyée.',
+  image: 'Cette image n\'a pas pu être enregistrée. Choisis-en une autre.',
   appareil: 'Cet appareil refuse d\'enregistrer ta connexion.',
   ancien: 'Le site a changé depuis que cette page est ouverte. Recharge la page.',
   panne: 'Les comptes ne répondent pas pour l\'instant. Réessaie dans un moment.',

@@ -10,6 +10,7 @@ import { creerListe } from './ecran-liste.js';
 import { creerProfil } from './ecran-profil.js';
 import { creerEcranDuCompte } from './ecran-compte.js';
 import { creerJoueur } from './ecran-joueur.js';
+import { creerPresentation } from './ecran-presentation.js';
 import { creerGoat } from './ecran-goat.js';
 import { creerDuel } from './ecran-duel.js';
 import { creerCartes } from './ecran-cartes.js';
@@ -86,6 +87,7 @@ const app = {
   avis: null, // les avis des joueurs : le bloc de la fiche et les listes des profils (voir js/ecran-avis.js), créés au démarrage
   compte: null, // le compte de la personne (voir js/compte.js), préparé au démarrage : la connexion, et ses sauvegardes en ligne
   ecranDuCompte: null, // le bloc « Ton compte » du profil et sa fenêtre (voir js/ecran-compte.js), créés au démarrage
+  presentation: null, // la fenêtre « Personnaliser mon profil » (voir js/ecran-presentation.js), créée au démarrage
   aller,
   changerListe,
   relireLaListe,
@@ -493,6 +495,7 @@ async function demarrer() {
   app.avis = creerAvis(app); // avant la fiche, qui montre les avis du jeu, et avant les profils, qui en listent
   app.fiche = creerFiche(app);
   app.ecranDuCompte = creerEcranDuCompte(app); // avant les écrans : le profil l'affiche, le profil d'un joueur l'ouvre
+  app.presentation = creerPresentation(app); // la fenêtre « Personnaliser mon profil » : le bloc du compte et le profil d'un joueur l'ouvrent
   ecrans = {
     accueil: creerAccueil(app),
     creation: creerCreation(app),
