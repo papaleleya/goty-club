@@ -6,14 +6,20 @@
    Une carte se dessine donc pareil à 110 px de large et à 300 px. */
 
 /* ---------- Les raretés ----------
-   Cinq raretés, nommées comme dans les jeux gacha, et une matière pour chacune : R en bronze, SR en argent,
-   SSR en or, UR en platine, LR en diamant. « --teinte » sert aux lueurs et aux anneaux de l'ouverture d'un
+   Six raretés, nommées comme dans les jeux gacha, et une matière pour chacune : R en bronze, RR en jade, SR en
+   argent, SSR en or, UR en platine, LR en diamant. « --teinte » sert aux lueurs et aux anneaux de l'ouverture d'un
    booster ; « --holo » dit à quel point la jaquette brille. Les cadres eux-mêmes, avec l'écusson de la rareté,
    sont des images, dessinées par « npm run cadres ». */
 
 [data-rarete='r'] {
   --teinte: #E0A268;
   --teinte-claire: #F6D2A6;
+  --holo: 0;
+}
+
+[data-rarete='rr'] {
+  --teinte: #6FD6BB;
+  --teinte-claire: #D8FBF0;
   --holo: 0;
 }
 
@@ -145,6 +151,10 @@
   background-image: url('../images/cadres/r.svg');
 }
 
+[data-rarete='rr'] .carte-jeu__cadre {
+  background-image: url('../images/cadres/rr.svg');
+}
+
 [data-rarete='sr'] .carte-jeu__cadre {
   background-image: url('../images/cadres/sr.svg');
 }
@@ -189,6 +199,11 @@
 [data-rarete='r'] :is(.carte-jeu__platine, .carte-jeu__lustre, .carte-jeu__prisme) {
   -webkit-mask-image: url('../images/cadres/r-masque.svg');
   mask-image: url('../images/cadres/r-masque.svg');
+}
+
+[data-rarete='rr'] :is(.carte-jeu__platine, .carte-jeu__lustre, .carte-jeu__prisme) {
+  -webkit-mask-image: url('../images/cadres/rr-masque.svg');
+  mask-image: url('../images/cadres/rr-masque.svg');
 }
 
 [data-rarete='sr'] :is(.carte-jeu__platine, .carte-jeu__lustre, .carte-jeu__prisme) {
@@ -659,6 +674,10 @@
     background-image: url('../images/cadres/r-nu.svg');
   }
 
+  [data-rarete='rr'] .carte-jeu__cadre {
+    background-image: url('../images/cadres/rr-nu.svg');
+  }
+
   [data-rarete='sr'] .carte-jeu__cadre {
     background-image: url('../images/cadres/sr-nu.svg');
   }
@@ -897,6 +916,61 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--doux);
+}
+
+/* ---------- Un sachet en image ----------
+   Quand un booster a son image (voir IMAGES_DES_BOOSTERS dans js/booster.js), elle remplace le sachet dessiné
+   ci-dessus : le code pose alors « booster--image » sur le sachet, et l'adresse de l'image sur ses deux morceaux.
+   La même image sert aux deux, posée aux mêmes mesures : la languette en montre le haut, le sachet le reste.
+   « --languette » est la part du haut qui s'arrache (0.07 : les sept centièmes du haut). La languette descend un
+   peu plus bas que la déchirure, comme sur le sachet dessiné : tant qu'elle est là, elle couvre le bord déchiré.
+   L'image a déjà la forme du sachet : plus de face arrière ni de tranches, qui dépasseraient d'elle. */
+
+.booster--image .booster__arriere,
+.booster--image .booster__tranche,
+.booster--image .booster__marque,
+.booster--image .booster__embleme,
+.booster--image .booster__compte,
+.booster--image .booster__sachet::after {
+  display: none;
+}
+
+/* Le nom du booster est écrit dans l'image : celui-ci reste pour les lecteurs d'écran. */
+.booster--image .booster__nom {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Le sachet : l'image, moins la languette. Son bord du haut est déchiré ; l'image lui sert aussi de masque, pour
+   que le reflet qui le traverse ne dépasse pas de sa forme. */
+.booster--image .booster__sachet {
+  top: calc(var(--languette, 0.08) * 100%);
+  padding: 0;
+  clip-path: polygon(0% 0.77%, 4.55% 0.45%, 9.09% 1.15%, 13.64% 0.57%, 18.18% 0.36%, 22.73% 1.16%, 27.27% 2.4%, 31.82% 2.12%, 36.36% 2.04%, 40.91% 0.73%, 45.45% 1.49%, 50% 0.86%, 54.55% 0.61%, 59.09% 0.45%, 63.64% 0.71%, 68.18% 2.43%, 72.73% 2.19%, 77.27% 2.14%, 81.82% 2.12%, 86.36% 0.66%, 90.91% 0.94%, 95.45% 1.7%, 100% 1.96%, 100% 100%, 0% 100%);
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% calc(100% / (1 - var(--languette, 0.08)));
+  box-shadow: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+  -webkit-mask-size: 100% calc(100% / (1 - var(--languette, 0.08)));
+  mask-size: 100% calc(100% / (1 - var(--languette, 0.08)));
+}
+
+.booster--image .booster__languette {
+  height: calc((var(--languette, 0.08) + 0.025) * 100%);
+  clip-path: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 100% calc(100% / (var(--languette, 0.08) + 0.025));
 }
 
 /* ---------- L'ouverture d'un booster : la scène ----------
@@ -1152,7 +1226,9 @@
 /* La cinématique d'une carte, en trois temps (voir « La cinématique » dans js/ouverture.js).
    1. Le film sort de la lumière et prend tout l'écran, juste avant que la carte se retourne. Il tient toute la
       largeur, dans une bande de cinéma dont le haut et le bas se fondent dans la nuit ; il avance très
-      lentement vers nous. Le bouton « Passer » le passe ; un clic ailleurs ne fait rien.
+      lentement vers nous. Un film carré ou tout en hauteur, que la bande couperait, est montré en entier, dans
+      un cadre à sa forme (« .ouverture__cine--entier », plus bas). Le bouton « Passer » le passe ; un clic
+      ailleurs ne fait rien.
    2. Le retour : le film passe derrière la scène, grossit jusqu'à couvrir l'écran et pâlit, pendant que la
       scène réapparaît devant lui.
    3. L'ambiance : il reste en fond, de plus en plus pâle, jusqu'à sa fin. */
@@ -1285,6 +1361,48 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   scale: 1;
 }
 
+/* Un film carré ou tout en hauteur (voir cadrageDuFilm dans js/ouverture.js) : la bande de cinéma lui couperait
+   le haut et le bas, là où sont souvent son titre et ses textes. On le montre en entier : l'écran prend la forme
+   du film (« --forme » : sa largeur divisée par sa hauteur), aussi grand que la fenêtre le permet, et ses
+   quatre bords se fondent dans la nuit. Rien n'est coupé : c'est l'écran entier qui avance vers nous, pas le
+   film dans l'écran (« --plein-ecran » : le temps que le film garde l'écran). Au retour, il grossit jusqu'à
+   couvrir la fenêtre, comme les autres. */
+.ouverture__cine--entier .ouverture__ecran {
+  flex: none;
+  width: auto;
+  height: min(100%, 100vw / var(--forme, 1));
+  aspect-ratio: var(--forme, 1);
+  transform: scale(0.94);
+}
+
+.ouverture__cine--entier.ouverture__cine--visible .ouverture__ecran {
+  transform: none;
+  transition: scale 3.6s ease-in-out, transform var(--plein-ecran, 14s) linear;
+}
+
+.ouverture__cine--entier.ouverture__cine--fond .ouverture__ecran {
+  transform: none;
+  transition: scale 3.6s ease-in-out, transform 3.6s ease-in-out;
+}
+
+.ouverture__cine--entier .ouverture__ecran::before {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  background: none;
+  /* Autant d'ombre pleine que de flou : tout au bord, le film a disparu, et on ne voit pas son arête. */
+  box-shadow: inset 0 0 2vmin 2vmin #0A0203;
+}
+
+.ouverture__cine--entier .ouverture__ecran::after {
+  content: none;
+}
+
+.ouverture__cine--entier .ouverture__film {
+  scale: 1;
+  transition: none;
+}
+
 /* Les bords de l'écran s'assombrissent autour du film. */
 .ouverture__cine::after {
   content: '';
@@ -1390,6 +1508,32 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   gap: 24px;
 }
 
+/* La bannière : un dessin sur toute la largeur, le logo « Goaty Games » posé sur sa moitié calme, à gauche.
+   Le titre de la page est toujours là, pour les lecteurs d'écran (voir index.html). Sans l'image, le bloc garde
+   son fond sombre et le logo. */
+.boosters__banniere {
+  position: relative;
+  height: clamp(150px, 23vw, 270px);
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(14px, 4vw, 48px);
+  overflow: hidden;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  background: #2C0A10 url('../images/boosters/banniere.webp') 100% 40% / cover no-repeat;
+  box-shadow: var(--ombre-bloc);
+}
+
+.boosters__logo {
+  display: block;
+  width: auto;
+  height: 82%;
+  max-width: 56%;
+  object-fit: contain;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .boosters .hero__chapo {
   max-width: 680px;
 }
@@ -1460,10 +1604,12 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   gap: 14px;
 }
 
-/* La façon de retourner les cartes : deux pastilles. Les mêmes pastilles servent à choisir une rareté dans
-   « Ma collection ». Celle qui est choisie est claire, comme partout sur le site. */
+/* La façon de retourner les cartes : deux pastilles. Les mêmes pastilles servent, dans « Ma collection », à
+   choisir une rareté et à passer de ses cartes à celles qui manquent. Celle qui est choisie est claire, comme
+   partout sur le site. */
 .facons,
-.raretes {
+.raretes,
+.classeur__vues {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1481,7 +1627,8 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
 }
 
 .facon,
-.rarete {
+.rarete,
+.classeur__vue {
   -webkit-appearance: none;
   appearance: none;
   min-height: 44px;
@@ -1499,20 +1646,23 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
 }
 
 .facon[aria-pressed='true'],
-.rarete[aria-pressed='true'] {
+.rarete[aria-pressed='true'],
+.classeur__vue[aria-pressed='true'] {
   border-color: transparent;
   background: var(--clair);
   color: var(--encre);
   box-shadow: 0 0 20px rgba(255, 235, 228, 0.5);
 }
 
-.rarete__nombre {
+.rarete__nombre,
+.classeur__nombre {
   margin-left: 8px;
   font-weight: 400;
   color: var(--doux);
 }
 
-.rarete[aria-pressed='true'] .rarete__nombre {
+.rarete[aria-pressed='true'] .rarete__nombre,
+.classeur__vue[aria-pressed='true'] .classeur__nombre {
   color: var(--encre-douce);
 }
 
@@ -1548,6 +1698,33 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
 .classeur .modifier .gemme {
   width: 18px;
   height: 18px;
+}
+
+/* Ce qu'on regarde : la recherche, puis deux pastilles (ses cartes, celles qui manquent). Le champ de recherche
+   est celui d'une année (css/styles.css), en plus petit et arrondi comme les pastilles ; son libellé est écrit
+   dedans, sur un grand écran comme sur téléphone. */
+.classeur__filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.classeur .recherche {
+  flex: 0 1 320px;
+}
+
+.classeur .recherche__champ {
+  border-radius: var(--rayon-rond);
+}
+
+.classeur .recherche__entree {
+  height: 44px;
+}
+
+.classeur .recherche__entree::placeholder {
+  color: var(--doux);
+  opacity: 1;
 }
 
 /* Les cartes gagnées : de petites cartes, le titre dessous. */
@@ -1616,6 +1793,22 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   text-align: center;
 }
 
+/* Une carte qu'on n'a pas encore : éteinte. Un voile sombre la couvre, elle ne brille pas, ne se penche pas
+   (js/carte-jeu.js), et son titre est écrit plus pâle. Le voile est posé une fois : rien ne bouge, le navigateur
+   n'a rien à recalculer. (Une simple transparence laissait voir le rouge de la page à travers la carte.) */
+.carte-jeu--eteinte .carte-jeu__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgba(20, 4, 7, 0.72);
+  pointer-events: none;
+}
+
+.classeur__case--manquante .classeur__titre {
+  color: var(--doux);
+}
+
 .classeur__suite {
   display: flex;
   justify-content: center;
@@ -1637,7 +1830,9 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   }
 
   .facon:not([aria-pressed='true']):hover,
-  .rarete:not([aria-pressed='true']):hover {
+  .rarete:not([aria-pressed='true']):hover,
+  .classeur__vue:not([aria-pressed='true']):hover,
+  .presentoir__choix:not([aria-pressed='true']):hover {
     border-color: var(--bord-fort);
   }
 }
@@ -1721,6 +1916,318 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   height: 18px;
 }
 
+/* ---------- Le présentoir : choisir son booster ----------
+   Une fenêtre posée devant la page, comme la carte en grand. Une case par booster : un petit sachet de sa
+   couleur, son nom, ce qu'on a déjà de ses cartes, ce qu'il a tout en haut (« 18 LR · 31 UR »), et dessous ses
+   cartes les plus rares, en petites jaquettes. Celle du booster choisi est claire. */
+
+.presentoir {
+  box-sizing: border-box;
+  width: min(700px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--bord-fort);
+  border-radius: var(--rayon-bloc);
+  background: linear-gradient(180deg, #2C0A10 0%, #160507 100%);
+  box-shadow: 0 30px 80px rgba(24, 2, 5, 0.7), var(--reflet);
+  color: var(--clair);
+  overflow-y: auto;
+}
+
+@supports (height: 100dvh) {
+  .presentoir {
+    max-height: calc(100dvh - 32px);
+  }
+}
+
+/* Fermée, la fenêtre ne s'affiche pas du tout : la mise en page ne vaut que lorsqu'elle est ouverte. */
+.presentoir[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.presentoir::backdrop {
+  background: rgba(24, 2, 5, 0.76);
+}
+
+.presentoir__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.presentoir__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 28px;
+  text-transform: uppercase;
+}
+
+.presentoir__aide {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--doux);
+}
+
+.presentoir__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.presentoir__case {
+  min-width: 0;
+  display: flex;
+}
+
+.presentoir__choix {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 68px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  background: var(--creux);
+  color: var(--clair);
+  font-family: var(--police-texte);
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.presentoir__choix[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--clair);
+  color: var(--encre);
+  box-shadow: 0 0 20px rgba(255, 235, 228, 0.5);
+}
+
+/* Le petit sachet : le rouge du vrai, et la lumière du booster au milieu. Sans la lumière si le navigateur ne
+   sait pas mélanger une couleur (« color-mix ») : il garde alors la première ligne. */
+.presentoir__sachet {
+  --accent: #FFE9DC;
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 38px;
+  border-radius: 4px;
+  background: linear-gradient(165deg, #C4313F 0%, #5E141C 46%, #8A1B3A 100%);
+  background:
+    radial-gradient(74% 50% at 50% 46%, color-mix(in srgb, var(--accent) 88%, transparent) 0%, transparent 76%),
+    linear-gradient(165deg, #C4313F 0%, #5E141C 46%, #8A1B3A 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 2px 6px rgba(24, 2, 5, 0.5);
+}
+
+/* Sa languette. */
+.presentoir__sachet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
+  border-radius: 4px 4px 0 0;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.presentoir__textes {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.presentoir__nom {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.presentoir__compte {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--doux);
+}
+
+/* Ce que le booster a tout en haut : « 18 LR · 31 UR », ou « Sans LR · 5 UR ». */
+.presentoir__note {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bleu);
+}
+
+.presentoir__choix[aria-pressed='true'] .presentoir__compte {
+  color: var(--encre-douce);
+}
+
+.presentoir__choix[aria-pressed='true'] .presentoir__note {
+  color: var(--orange-sombre);
+}
+
+/* Ses cartes les plus rares : de petites jaquettes sous son nom, sur toute la largeur de la case, chacune cerclée
+   de la couleur de sa rareté (« --teinte », que pose data-rarete ; un arc-en-ciel pour une LR). Ce sont des images,
+   pas des cartes : rien n'y bouge. */
+.presentoir__vedettes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.presentoir__vedette {
+  min-width: 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--teinte, var(--bord-fort));
+  box-shadow: 0 3px 8px rgba(24, 2, 5, 0.5);
+}
+
+.presentoir__vedette[data-rarete='lr'] {
+  background: linear-gradient(135deg, #FF8FC7 0%, #FFD86B 34%, #8FE8B0 64%, #8AC6FF 100%);
+}
+
+.presentoir__vedette .jaquette {
+  border-radius: 6px;
+}
+
+/* Le petit sachet d'un booster qui a son image : l'image, en petit, à la place du rectangle rouge. */
+.presentoir__sachet--image {
+  border-radius: 0;
+  background: transparent 50% 50% / contain no-repeat;
+  box-shadow: none;
+}
+
+.presentoir__sachet--image::before {
+  display: none;
+}
+
+/* ---------- Les boosters de la semaine : le choix dans la page ----------
+   Quand le site n'a que quelques boosters (deux cette semaine : celui de tous les jeux et le Premium), on les
+   choisit dans la page, au-dessus de la scène, sans ouvrir de fenêtre. Ce sont les cases du présentoir, en plus
+   grand : le sachet, le nom, les cartes qu'on a déjà, et un mot sur ce que le booster a de particulier. */
+
+.packs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.packs__titre {
+  margin: 0;
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bleu);
+}
+
+/* (« .packs .presentoir__liste » : la liste est aussi celle du présentoir, dont les colonnes sont écrites plus bas
+   pour le téléphone ; il faut passer devant.) */
+.packs .presentoir__liste {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.packs .presentoir__choix {
+  min-height: 92px;
+  padding: 12px 16px;
+  gap: 4px 16px;
+}
+
+.packs .presentoir__sachet {
+  width: 44px;
+  height: 68px;
+}
+
+.packs .presentoir__nom {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 22px;
+  text-transform: uppercase;
+}
+
+/* Pendant qu'un booster s'ouvre, on ne peut pas en changer. */
+.packs .presentoir__choix:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- Les LR de la semaine ----------
+   Sous la scène, quand le booster choisi met des cartes en avant : ces cartes, en petit, et une phrase qui dit
+   ce que « en avant » veut dire. Ce sont de vraies cartes, au repos : rien n'y bouge. */
+
+.semaine {
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--reflet);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.semaine__texte {
+  margin: 0;
+  max-width: 76ch;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--doux);
+}
+
+.semaine__liste {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 132px));
+  gap: 16px;
+}
+
+.semaine__case {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.semaine__nom {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+.semaine__etat {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--doux);
+}
+
 /* ---------- Sur téléphone ---------- */
 
 @media (max-width: 600px) {
@@ -1797,8 +2304,116 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
     line-height: 15px;
   }
 
-  .rarete {
+  .rarete,
+  .classeur__vue {
     padding: 0 14px;
+  }
+
+  /* La recherche sur toute la largeur, les deux pastilles dessous. */
+  .classeur__filtres {
+    gap: 10px;
+  }
+
+  .classeur .recherche {
+    flex: 1 1 100%;
+  }
+
+  /* Les boosters de la semaine : l'un sous l'autre, chacun sur deux lignes (son nom, puis ses cartes et son mot).
+     Côte à côte, leurs textes se coupaient en trois ou quatre lignes. */
+  .packs .presentoir__liste {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .packs .presentoir__choix {
+    min-height: 60px;
+    padding: 8px 12px;
+    gap: 2px 12px;
+  }
+
+  .packs .presentoir__sachet {
+    width: 28px;
+    height: 43px;
+  }
+
+  .packs .presentoir__textes {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+
+  .packs .presentoir__nom {
+    flex: 1 1 100%;
+    font-size: 15px;
+    line-height: 19px;
+  }
+
+  /* Les LR de la semaine : cinq petites cartes sur une ligne, leur nom dessous. */
+  .semaine__liste {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  /* Tout petit : sous une carte de 57 px de large, « Cyberpunk » doit tenir sur une ligne. */
+  .semaine__nom {
+    font-size: 10px;
+    line-height: 13px;
+  }
+
+  .semaine__etat {
+    font-size: 10px;
+    line-height: 13px;
+  }
+
+  .boosters__banniere {
+    border-radius: 18px;
+  }
+
+  /* Le présentoir monte du bas de l'écran, comme la fenêtre de partage, et ses cases vont deux par deux. */
+  .presentoir {
+    width: 100%;
+    max-height: 88vh;
+    margin: auto 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .presentoir[open] {
+    gap: 12px;
+  }
+
+  .presentoir__titre {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .presentoir__liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .presentoir__choix {
+    gap: 8px 10px;
+    padding: 10px;
+  }
+
+  /* Trois jaquettes au lieu de quatre : plus grandes, on reconnaît mieux les jeux. */
+  .presentoir__vedettes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .presentoir__vedette:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@supports (height: 100dvh) {
+  @media (max-width: 600px) {
+    .presentoir {
+      max-height: 88dvh;
+    }
   }
 }
 

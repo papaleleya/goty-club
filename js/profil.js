@@ -81,6 +81,13 @@ export const JEUX_PAR_STUDIO = 2;
 /** Ni plus de trois jeux proposés parce qu'ils ressemblent au même jeu : sinon tout ressemblerait au GOAT. */
 export const JEUX_PAR_REFERENCE = 3;
 
+/**
+ * Pour choisir la raison donnée à la personne, certains critères parlent plus que d'autres, à poids égal : un
+ * studio ou un style visuel en disent plus qu'un thème répandu (un jeu sur trois est « de fantasy »). Ce réglage
+ * ne change que la phrase, jamais la note. L'époque, elle, ne se dit qu'en dernier recours (voir plus bas).
+ */
+const CE_QUE_DIT_UNE_RAISON = { ressemblance: 1, studio: 1.2, style: 1.3, theme: 1, categorie: 1, epoque: 1 };
+
 /** En dessous, un goût est trop faible pour être donné comme raison : on dit seulement que le jeu est connu. */
 const GOUT_QUI_SE_DIT = 0.15;
 
@@ -486,7 +493,8 @@ export function nombreAProposer({ catalogue, categoriesDesJeux = {}, carnet = {}
  *   pour son style visuel et pour sa durée de vie, et surtout sa ressemblance avec le jeu aimé dont il est le plus proche (la même
  *   série, un jeu semblable, les mêmes genres et les mêmes thèmes : voir proximiteDe). « duree » : sa durée de
  *   vie en heures, 0 si on ne la connaît pas.
- * - « raison » dit pourquoi ce jeu : { sorte, valeur }. « sorte » : le critère qui a le plus pesé, parmi
+ * - « raison » dit pourquoi ce jeu : { sorte, valeur }. « sorte » : le critère qui a le plus pesé (à poids égal,
+ *   un studio ou un style visuel passent devant ; l'époque ne vient qu'en dernier recours), parmi
  *   'ressemblance' (« valeur » : { id, title, annee, statut, lien }, le jeu aimé dont il est proche), 'studio',
  *   'categorie', 'theme', 'style', 'epoque' ; sinon 'connu' (rien de net, mais c'est un jeu très connu) ou 'decouverte'.
  * « catalogue » : les jeux du site, année par année. « goty », « goats » : les GOTY et les GOAT de la personne.
@@ -562,7 +570,13 @@ export function candidatsDeLaRoulette({ catalogue, categoriesDesJeux = {}, notor
       const niveau = Number(notoriete[jeu.id]) || 0;
       const score = parts.reduce((somme, part) => somme + part.part, 0) + POIDS_DE_LA_ROULETTE.notoriete * (niveau / NIVEAU_MAX) - COUT_D_UN_ECART * ecarts;
       const sansGoutNet = { sorte: niveau >= NIVEAU_D_UN_JEU_CONNU ? 'connu' : 'decouverte', valeur: null, part: GOUT_QUI_SE_DIT };
-      const raison = parts.filter((part) => part.seDit).reduce((meilleure, part) => (part.part > meilleure.part ? part : meilleure), sansGoutNet);
+      // La raison donnée : parmi les critères qui se disent et qui ont assez pesé, celui qui parle le plus (voir
+      // CE_QUE_DIT_UNE_RAISON). L'époque est la moins parlante (« les jeux des années 2010 », pour qui n'a élu
+      // que des jeux récents) : elle ne se dit que si rien d'autre ne se dit.
+      const dites = parts.filter((part) => part.seDit && part.part > GOUT_QUI_SE_DIT);
+      const horsEpoque = dites.filter((part) => part.sorte !== 'epoque');
+      const parle = (part) => part.part * CE_QUE_DIT_UNE_RAISON[part.sorte];
+      const raison = (horsEpoque.length > 0 ? horsEpoque : dites).reduce((meilleure, part) => (!meilleure || parle(part) > parle(meilleure) ? part : meilleure), null) || sansGoutNet;
       candidats.push({
         id: jeu.id,
         annee,

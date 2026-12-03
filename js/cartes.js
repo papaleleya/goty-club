@@ -1,18 +1,25 @@
 // GOTY Club : les cartes à collectionner, sans aucun affichage.
-// Chaque jeu du site a sa carte. On les obtient en ouvrant des boosters de cinq cartes ; les jeux les plus
-// connus sont les cartes les plus rares ; une carte en double se revend contre des gemmes.
+// Chaque jeu du site a sa carte. On les obtient en ouvrant des boosters de cinq cartes ; les jeux qui comptent
+// le plus (leur popularité, leurs notes, leur licence) sont les cartes les plus rares ; une carte en double se
+// revend contre des gemmes.
 // Rien ici ne touche à la page, au stockage ni à l'horloge : tout se teste seul (npm test). L'heure et le
 // hasard sont toujours donnés par celui qui appelle : le jour où le site aura des comptes, un serveur pourra
 // appliquer exactement les mêmes règles.
 //
 // Vocabulaire :
 // - carte    : { id, annee, title, studio, rarete, numero, nomme }. Une par jeu du catalogue.
-//              rarete = sa place dans RARETES (0 pour R, 4 pour LR) ;
+//              rarete = sa place dans RARETES (0 pour R, 5 pour LR) ;
 //              numero = sa place dans la collection entière, de 1 au nombre de jeux du site ;
 //              nomme  = vrai pour un nommé, faux pour un jeu de la réserve.
 // - série    : toutes les cartes du site, { cartes, parId } (voir creerLaSerie).
-// - pioche   : les cartes qu'un booster peut contenir, rangées par rareté : cinq listes, de R à LR.
-//              Le booster « Tous les jeux » pioche dans toute la série ; un booster à thème, dans une catégorie.
+// - pioche   : les cartes qu'un booster peut contenir, rangées par rareté : six listes, de R à LR.
+//              Le booster « Tous les jeux » pioche dans toute la série ; le Premium, dans les seuls nommés ; un
+//              booster à thème, dans une catégorie.
+// - booster  : { id, nom, garder, pioche, chances, garantie, enAvant }. Celui de tous les jeux, le Premium de la
+//              semaine, puis un par catégorie (voir boostersDe). Tous se prennent dans le même stock. Dans le
+//              Premium, les cartes rares sortent plus souvent, et quelques cartes sont « en avant » (voir PREMIUM).
+//              Dans un booster de catégorie, les cartes les plus rares sont retenues (voir AVANTAGE_MAX), et la LR
+//              garantie n'en sort pas.
 // - classeur : ce que la personne possède, { possedees, gemmes, stock, ouverts, sansLR, recentes }.
 //              possedees      = le nombre d'exemplaires de chaque carte, { "2007-1": 2 } ;
 //              gemmes         = sa monnaie ;
@@ -28,12 +35,15 @@ import { anneesDe } from './logique.js';
 // ---------- Les réglages du jeu ----------
 
 /**
- * Les raretés, de la plus courante à la plus rare, nommées comme dans les jeux gacha : R, SR, SSR, UR, LR.
+ * Les raretés, de la plus courante à la plus rare, nommées comme dans les jeux gacha : R, RR, SR, SSR, UR, LR.
  * « sigle » est ce qui s'écrit en gros sur la carte, « nom » ce qu'on lit en toutes lettres, « gemmes » la
  * valeur d'une carte : ce qu'on reçoit quand on revend un exemplaire en double.
+ * Une carte n'est jamais enregistrée avec sa rareté (le classeur ne garde que son identifiant) : ajouter une
+ * rareté au milieu de la liste, comme la RR le 2 décembre 2026, ne fait rien perdre à personne.
  */
 export const RARETES = [
   { id: 'r', sigle: 'R', nom: 'Rare', gemmes: 5 },
+  { id: 'rr', sigle: 'RR', nom: 'Double rare', gemmes: 8 },
   { id: 'sr', sigle: 'SR', nom: 'Super rare', gemmes: 12 },
   { id: 'ssr', sigle: 'SSR', nom: 'Super super rare', gemmes: 30 },
   { id: 'ur', sigle: 'UR', nom: 'Ultra rare', gemmes: 120 },
@@ -42,45 +52,125 @@ export const RARETES = [
 
 const LR = RARETES.length - 1;
 
+// La rareté de chaque carte est écrite dans data/raretes.json par « npm run raretes » (outils/raretes.js) : les LR
+// sont les jeux de l'année et ceux qu'on choisit à la main (data/raretes-corrections.json), le reste vient de la
+// popularité du jeu, de ses notes et de sa licence.
+// Les deux réglages qui suivent ne servent que si ce fichier manque : la rareté est alors calculée ici, à
+// l'ancienne, d'après la notoriété du jeu et sa place parmi les nommés de son année.
+
 /**
- * La rareté que donne chaque niveau de notoriété, de 0 (personne ne connaît le jeu) à 8 (tout le monde) :
- * voir « Notoriété » dans la notice. Plus un jeu est connu, plus sa carte est rare.
+ * Sans le fichier des raretés : la rareté que donne chaque niveau de notoriété, de 0 (personne ne connaît le
+ * jeu) à 8 (tout le monde) : voir « Notoriété » dans la notice. Elle ne donne jamais une LR : sans le fichier,
+ * seul le premier nommé de chaque année en est une.
  */
 const RARETE_DU_NIVEAU = [0, 0, 0, 0, 1, 2, 3, 4, 4];
 
 /**
- * Les têtes d'affiche : les trois premiers nommés de chaque année montent d'une rareté, et le tout premier
- * est toujours une LR. La notoriété vient du nombre de notes chez IGDB, qui sous-estime des jeux
- * anciens ou japonais (Final Fantasy VII, Shenmue) : leur place dans la liste rattrape ça, et chaque année
- * a sa LR.
+ * Sans le fichier des raretés : les trois premiers nommés de chaque année montent d'une rareté (jamais jusqu'à
+ * LR), et le tout premier est toujours une LR.
  */
 export const TETES_D_AFFICHE = 3;
-
-/**
- * Les cartes dont la rareté est choisie à la main, quand celle que donnent la notoriété et la place dans la
- * liste ne convient pas : { idDuJeu: idDeLaRareté }. Cyberpunk 2077 serait une UR ; c'est une LR. La raison
- * de chaque choix est dans la notice (« Les cartes à collectionner »). Un id ou une rareté inconnus sont ignorés.
- */
-export const RARETES_CHOISIES = {
-  '2020-13': 'lr',
-};
 
 /** Le nombre de cartes dans un booster. */
 export const CARTES_PAR_BOOSTER = 5;
 
 /**
- * Les chances de chaque rareté, en pour cent, pour les quatre premières cartes d'un booster, puis pour la
- * dernière, qui est toujours au moins une SSR.
+ * Les chances de chaque rareté (R, RR, SR, SSR, UR, LR), en pour cent, dans le booster de tous les jeux : pour
+ * les quatre premières cartes, puis pour la dernière, qui est toujours au moins une SR.
+ * Elles sont réglées sur le nombre de cartes de chaque rareté (voir data/raretes.json) : à partir de SR, plus une
+ * rareté est haute, moins une carte donnée de cette rareté a de chances de sortir, LR garantie comprise, et une
+ * LR donnée est la carte la plus dure à avoir du booster. Un test le vérifie : si le nombre de cartes d'une rareté
+ * change beaucoup, il dira de revoir ces nombres.
+ * Les LR y sont plus rares depuis le 3 décembre 2026 (0,05 % et 0,5 % avant) : avec un booster toutes les quinze
+ * minutes, la cible est d'une ou deux LR par semaine, et c'est le Premium qui en donne le plus (voir CADENCE).
+ * Les SSR et les UR, elles, y sortent plus souvent depuis le soir du même jour (avant : 3,5 % et 0,55 %, puis
+ * 22 % et 5 % pour la dernière carte) : une SSR ou mieux dans près de six boosters sur dix, une UR tous les sept
+ * boosters environ. Pour qu'une SR reste plus facile à avoir qu'une SSR, carte par carte, les SR sortent plus
+ * souvent aussi, et les R moins.
  */
-export const CHANCES = [60, 27, 10, 2.5, 0.5];
-export const CHANCES_DE_LA_DERNIERE = [0, 0, 80, 16.5, 3.5];
+export const CHANCES = [36, 30, 26.58, 6, 1.4, 0.02];
+export const CHANCES_DE_LA_DERNIERE = [0, 0, 57.25, 33, 9.5, 0.25];
 
-/** Au plus tard au trentième booster ouvert sans LR, la dernière carte en est une. */
-export const GARANTIE = 30;
+/**
+ * Dans le booster de tous les jeux, au plus tard au deux centième booster ouvert sans LR, la dernière carte en
+ * est une. Chaque booster a son seuil (voir boostersDe et garantieDe) : cent quarante pour le Premium, aucun pour
+ * un booster de catégorie. Le compte des boosters sans LR, lui, est commun à tous.
+ * (Trente jusqu'au 2 décembre 2026, quand il y avait une centaine de LR, puis cinquante jusqu'au 3 : une LR
+ * sortait alors tous les quarante boosters, trois par semaine pour qui en ouvre vingt par jour.)
+ */
+export const GARANTIE = 200;
 
-/** Le nombre de boosters gratuits qu'on peut avoir d'avance, et le temps qu'il faut pour en regagner un. */
+/**
+ * Le booster Premium : le booster « à taux augmentés » de la semaine (3 décembre 2026).
+ * - Sa pioche est plus petite : les nommés (les 70 jeux de chaque année), soit moins de la moitié des cartes du
+ *   site, mais toutes les UR et presque toutes les SSR ; et toutes les LR, même celle qui ne serait pas un nommé.
+ * - Les SSR, les UR et les LR y sortent plus souvent que du booster de tous les jeux (« chances » pour les quatre
+ *   premières cartes, « derniere » pour la cinquième), et la LR garantie y arrive plus tôt (« garantie »).
+ * - Quelques cartes y sont « en avant », comme dans un jeu gacha : quand une carte de leur rareté sort, c'est
+ *   l'une d'elles « partEnAvant » fois sur cent. Les autres cartes de cette rareté se partagent le reste : elles
+ *   y sont toutes, mais chacune sort bien moins souvent.
+ * Pour une nouvelle semaine : changer « enAvant » (les identifiants des cartes : voir data/nommes.json).
+ * Le site le compose au démarrage (js/app.js) ; un test vérifie la cible d'une ou deux LR par semaine.
+ * Ses SSR et ses UR ont été montées le soir du 3 décembre 2026, avec celles du booster de tous les jeux (avant :
+ * 5 % et 0,8 %, puis 28 % et 7,5 % pour la dernière carte) : une SSR ou mieux dans deux boosters sur trois, une
+ * UR tous les cinq boosters environ. De R à UR, une carte plus rare y reste plus dure à avoir, carte par carte.
+ */
+export const BOOSTER_PREMIUM = 'premium';
+export const PREMIUM = {
+  nom: 'Premium',
+  chances: [17.5, 37, 35.57, 8, 1.9, 0.03],
+  derniere: [0, 0, 48, 40, 11.5, 0.5],
+  garantie: 140,
+  // Skyrim, Cyberpunk 2077, World of Warcraft, Disco Elysium, Breath of the Wild.
+  enAvant: ['2011-1', '2020-13', '2004-2', '2019-4', '2017-1'],
+  partEnAvant: 80,
+};
+
+/**
+ * Ce qui sert à régler les chances : le nombre de boosters qu'on suppose ouverts chaque jour par un joueur moyen
+ * (deux stocks pleins), et le nombre de LR qu'il doit gagner par semaine avec le Premium, garantie comprise :
+ * une et demie en moyenne, la cible fixée le 3 décembre 2026 (le booster de tous les jeux en donne une environ).
+ * La garantie du Premium, 140, est une semaine de ce joueur : au pire, il gagne une LR par semaine.
+ * Ce ne sont pas des règles du jeu : le site ne s'en sert pas. Un test s'en sert pour dire si les chances et les
+ * garanties tiennent encore la cible le jour où l'on y touche.
+ */
+export const CADENCE = { boostersParJour: 20, lrParSemaine: [1, 1.5] };
+
+/**
+ * Dans un booster de catégorie, une carte rare ne doit pas devenir facile à avoir parce que sa catégorie a peu
+ * de cartes (décidé le 2 décembre 2026 : sans cette règle, la seule UR d'une petite catégorie sortait d'un
+ * booster sur quatre). Une carte de ces raretés y a donc au plus AVANTAGE_MAX fois plus de chances de sortir
+ * que du booster de tous les jeux ; ce que ces raretés y perdent va aux autres. Pour la même raison, la LR
+ * garantie ne sort pas d'un booster de catégorie. Les SSR sont retenues aussi depuis qu'elles sont peu
+ * nombreuses ; les SR ne le sont pas, pour que la dernière carte d'un booster reste au moins une SR partout.
+ * Le Premium n'est pas concerné : ses chances sont choisies à la main (voir PREMIUM).
+ */
+export const AVANTAGE_MAX = 3;
+export const RARETES_LIMITEES = ['ssr', 'ur', 'lr'];
+
+/**
+ * Les boosters par catégorie sont rangés pour l'instant (décidé le 2 décembre 2026) : le site n'ouvre que le
+ * booster de tous les jeux et, depuis le 3, le Premium de la semaine, où certaines cartes sortent plus souvent
+ * (voir PREMIUM). Tout ce qui fait marcher les boosters par catégorie reste ici, et reste testé (boostersDe,
+ * chancesDe, la fenêtre où l'on choisit son booster) : pour les revoir tels qu'ils étaient, écrire true.
+ */
+export const BOOSTERS_A_THEME = false;
+
+/** Les raretés limitées, par leur place dans RARETES. */
+const LIMITEES = new Set(RARETES_LIMITEES.map((id) => RARETES.findIndex((rarete) => rarete.id === id)).filter((rang) => rang >= 0));
+
+/**
+ * Le plus long compte de boosters sans LR qu'on retient : le plus grand des seuils de garantie. Au-delà, le
+ * compte reste au bout, en attendant un booster qui a le droit de donner la LR.
+ */
+const SANS_LR_MAX = Math.max(GARANTIE, PREMIUM.garantie);
+
+/**
+ * Le nombre de boosters gratuits qu'on peut avoir d'avance, et le temps qu'il faut pour en regagner un : un quart
+ * d'heure (vingt minutes jusqu'au 3 décembre 2026).
+ */
 export const STOCK_MAX = 10;
-export const RECHARGE = 20 * 60 * 1000;
+export const RECHARGE = 15 * 60 * 1000;
 
 /** Ce que coûte un booster quand le stock est vide. Plus que ce que rapportent ses cinq cartes revendues. */
 export const PRIX_DU_BOOSTER = 200;
@@ -97,36 +187,53 @@ const entier = (valeur, min, max) => {
 // ---------- Les cartes ----------
 
 /**
- * La rareté d'un jeu, de 0 (R) à 4 (LR), d'après son niveau de notoriété (0 à 8) et son rang
- * parmi les nommés de son année (0 pour le N°01 ; -1 pour un jeu de la réserve).
+ * Relit le fichier des raretés (data/raretes.json) : { lr: [ids], ur: [ids], ssr: [ids], sr: [ids], rr: [ids] },
+ * les jeux de chaque rareté. Un jeu qui n'y est pas est une R. Rend une Map id -> place dans RARETES, ou null si le fichier
+ * manque ou ne dit rien. Un jeu écrit deux fois garde sa rareté la plus haute ; ce qui est illisible est oublié.
+ */
+export function lireLesRaretes(donnees) {
+  if (!estUnObjet(donnees)) return null;
+  const raretes = new Map();
+  for (let rang = LR; rang >= 0; rang -= 1) {
+    const ids = donnees[RARETES[rang].id];
+    if (!Array.isArray(ids)) continue;
+    for (const id of ids) if (typeof id === 'string' && !raretes.has(id)) raretes.set(id, rang);
+  }
+  return raretes.size > 0 ? raretes : null;
+}
+
+/**
+ * Sans le fichier des raretés : la rareté d'un jeu, de 0 (R) à 5 (LR), d'après son niveau de notoriété (0 à 8)
+ * et son rang parmi les nommés de son année (0 pour le N°01 ; -1 pour un jeu de la réserve).
  */
 export function rareteDUnJeu(niveau, rang = -1) {
   if (rang === 0) return LR;
   const rarete = RARETE_DU_NIVEAU[entier(niveau, 0, RARETE_DU_NIVEAU.length - 1)];
-  return rang > 0 && rang < TETES_D_AFFICHE ? Math.min(rarete + 1, LR) : rarete;
+  return rang > 0 && rang < TETES_D_AFFICHE ? Math.min(rarete + 1, LR - 1) : rarete;
 }
 
 /**
  * Toutes les cartes du site : une par jeu du catalogue, dans l'ordre du site (année après année, les nommés
  * puis la réserve). « nommes » est le contenu de data/nommes.json, « catalogue » les nommés et la réserve
- * réunis (sans lui : les seuls nommés), « notoriete » le contenu de data/notoriete.json (sans lui : toutes
- * les cartes sont R, sauf les têtes d'affiche), « choisies » les raretés choisies à la main, qui passent
- * avant le calcul (RARETES_CHOISIES).
+ * réunis (sans lui : les seuls nommés), « raretes » le contenu de data/raretes.json : c'est lui qui dit la
+ * rareté de chaque carte. Sans lui, elle est calculée d'après « notoriete », le contenu de data/notoriete.json,
+ * et la place du jeu parmi les nommés (voir rareteDUnJeu) ; sans l'un ni l'autre, toutes les cartes sont R, sauf
+ * les têtes d'affiche.
  */
-export function creerLaSerie(nommes, catalogue = null, notoriete = null, choisies = RARETES_CHOISIES) {
+export function creerLaSerie(nommes, catalogue = null, notoriete = null, raretes = null) {
+  const connues = raretes instanceof Map ? raretes : lireLesRaretes(raretes);
   const cartes = [];
   for (const annee of anneesDe(nommes)) {
     const rangs = new Map(nommes[annee].map((jeu, rang) => [jeu.id, rang]));
     const jeux = catalogue && Array.isArray(catalogue[annee]) ? catalogue[annee] : nommes[annee];
     for (const jeu of jeux) {
       const rang = rangs.has(jeu.id) ? rangs.get(jeu.id) : -1;
-      const choisie = choisies && Object.prototype.hasOwnProperty.call(choisies, jeu.id) ? RARETES.findIndex((rarete) => rarete.id === choisies[jeu.id]) : -1;
       cartes.push({
         id: jeu.id,
         annee,
         title: jeu.title,
         studio: jeu.studio || '',
-        rarete: choisie >= 0 ? choisie : rareteDUnJeu(notoriete ? notoriete[jeu.id] : 0, rang),
+        rarete: connues ? connues.get(jeu.id) || 0 : rareteDUnJeu(notoriete ? notoriete[jeu.id] : 0, rang),
         numero: cartes.length + 1,
         nomme: rang >= 0,
       });
@@ -153,6 +260,241 @@ export function piocheDe(serie, garder = null) {
 /** Le nombre de cartes d'une pioche. */
 export function tailleDeLaPioche(pioche) {
   return pioche.reduce((total, cartes) => total + cartes.length, 0);
+}
+
+/**
+ * Les cartes en vue d'une pioche : ses « nombre » cartes les plus rares, la plus rare d'abord. Entre deux cartes
+ * de même rareté : la plus connue d'abord (« notoriete » : le contenu de data/notoriete.json, un niveau de 0 à 8
+ * par jeu), puis l'ordre du site. C'est ce qu'un booster montre de lui avant qu'on l'ouvre.
+ */
+export function vedettesDe(pioche, nombre = 4, notoriete = null) {
+  const niveau = (carte) => (estUnObjet(notoriete) && Number.isFinite(notoriete[carte.id]) ? notoriete[carte.id] : 0);
+  const vedettes = [];
+  for (let rarete = pioche.length - 1; rarete >= 0 && vedettes.length < nombre; rarete -= 1) {
+    const cartes = pioche[rarete].slice().sort((a, b) => niveau(b) - niveau(a) || a.numero - b.numero);
+    vedettes.push(...cartes.slice(0, nombre - vedettes.length));
+  }
+  return vedettes;
+}
+
+/**
+ * Les cartes qu'un booster montre de lui avant qu'on l'ouvre : ses cartes en avant s'il en a (toutes, dans l'ordre
+ * de ses réglages), sinon ses « nombre » cartes les plus rares (voir vedettesDe).
+ */
+export function vedettesDUnBooster(booster, nombre = 4, notoriete = null) {
+  if (booster.enAvant && booster.enAvant.cartes.length > 0) return booster.enAvant.cartes.slice();
+  return vedettesDe(booster.pioche, nombre, notoriete);
+}
+
+/** Vrai si la pioche contient au moins une LR : sinon, la LR garantie ne peut pas en sortir. */
+export function aUneLR(pioche) {
+  return pioche[LR].length > 0;
+}
+
+// ---------- Les boosters ----------
+
+/** L'identifiant du booster qui contient tous les jeux du site. Les autres portent celui de leur catégorie. */
+export const BOOSTER_DE_TOUS = 'tous';
+
+/**
+ * Les boosters qu'on peut ouvrir : celui de tous les jeux, le Premium si on en donne les réglages, puis un par
+ * catégorie, dans l'ordre des catégories. [{ id, nom, garder, pioche, chances, garantie, enAvant }] :
+ * - garder   : dit si une carte peut en sortir (null : toutes) ;
+ * - pioche   : ses cartes, rangées par rareté ;
+ * - chances  : les chances de chaque rareté, pour les quatre premières cartes et pour la dernière (voir
+ *              chancesDe). Dans un booster de catégorie, les raretés limitées sont plafonnées (AVANTAGE_MAX) ;
+ * - garantie : au bout de combien de boosters sans LR celui-ci en donne une à coup sûr (voir garantieDe) ; false
+ *              s'il ne la donne jamais, comme un booster de catégorie ;
+ * - enAvant  : ses cartes en avant, { cartes, ids, raretes, part } (voir PREMIUM), ou null.
+ * « categories » est la liste des catégories du site ([{ id, nom }], voir js/categories.js), « categoriesDesJeux »
+ * le contenu de data/categories.json. Une catégorie qui n'a pas de quoi remplir un booster n'a pas le sien. Sans
+ * le fichier des catégories, pas de booster de catégorie. « premium » : les réglages du Premium (PREMIUM), ou
+ * null pour ne pas en proposer.
+ */
+export function boostersDe(serie, categories = [], categoriesDesJeux = null, premium = null) {
+  const tous = piocheDe(serie);
+  const boosters = [{ id: BOOSTER_DE_TOUS, nom: 'Tous les jeux', garder: null, pioche: tous, chances: chancesDe(tous), garantie: GARANTIE, enAvant: null }];
+  const lePremium = premium ? boosterPremium(serie, premium) : null;
+  if (lePremium) boosters.push(lePremium);
+  if (!estUnObjet(categoriesDesJeux)) return boosters;
+  for (const categorie of categories) {
+    const garder = (carte) => Array.isArray(categoriesDesJeux[carte.id]) && categoriesDesJeux[carte.id].includes(categorie.id);
+    const pioche = piocheDe(serie, garder);
+    if (tailleDeLaPioche(pioche) < CARTES_PAR_BOOSTER) continue;
+    boosters.push({ id: categorie.id, nom: categorie.nom, garder, pioche, chances: chancesDe(pioche, tous), garantie: false, enAvant: null });
+  }
+  return boosters;
+}
+
+/**
+ * Le booster Premium, d'après ses réglages (voir PREMIUM) : les nommés, et toutes les LR du site (aujourd'hui,
+ * elles sont toutes des nommés ; le jour où un jeu de la réserve en deviendra une, elle y sera aussi), ses propres
+ * chances, sa garantie et ses cartes en avant. Une carte en avant qui n'est pas dans sa pioche (un identifiant
+ * inconnu, un jeu de la réserve) est oubliée. null si la série n'a pas de quoi remplir un tel booster.
+ */
+function boosterPremium(serie, reglages) {
+  const garder = (carte) => carte.nomme === true || carte.rarete === LR;
+  const pioche = piocheDe(serie, garder);
+  if (tailleDeLaPioche(pioche) < CARTES_PAR_BOOSTER) return null;
+  const voulues = Array.isArray(reglages.enAvant) ? reglages.enAvant : [];
+  const cartes = Array.from(new Set(voulues), (id) => serie.parId.get(id)).filter((carte) => carte && garder(carte));
+  const part = Math.min(Number(reglages.partEnAvant) || 0, 100);
+  return {
+    id: BOOSTER_PREMIUM,
+    nom: typeof reglages.nom === 'string' && reglages.nom ? reglages.nom : 'Premium',
+    garder,
+    pioche,
+    chances: chancesDe(pioche, null, { cartes: reglages.chances, derniere: reglages.derniere }),
+    garantie: garantieDe({ garantie: reglages.garantie }) || false,
+    enAvant:
+      cartes.length > 0 && part > 0
+        ? { cartes, ids: new Set(cartes.map((carte) => carte.id)), raretes: new Set(cartes.map((carte) => carte.rarete)), part }
+        : null,
+  };
+}
+
+/**
+ * Au bout de combien de boosters sans LR ce booster en donne une à coup sûr : son seuil. 0 s'il ne la donne
+ * jamais (« garantie » vaut false). Sans booster, ou s'il ne dit rien (ou seulement « vrai ») : le seuil du
+ * booster de tous les jeux.
+ */
+export function garantieDe(booster = null) {
+  if (!booster || booster.garantie === undefined || booster.garantie === true) return GARANTIE;
+  const seuil = Math.floor(Number(booster.garantie));
+  return Number.isFinite(seuil) && seuil > 0 ? seuil : 0;
+}
+
+/**
+ * Les boosters d'où cette carte peut sortir, celui où elle a le plus de chances d'abord (voir chanceDUneCarte).
+ * Une carte sans catégorie ne sort que du booster de tous les jeux.
+ */
+export function boostersDUneCarte(boosters, carte) {
+  return boosters
+    .filter((booster) => !booster.garder || booster.garder(carte))
+    .map((booster, rang) => ({ booster, rang, chance: chanceDUneCarte(booster, carte) }))
+    .sort((a, b) => b.chance - a.chance || a.rang - b.rang)
+    .map(({ booster }) => booster);
+}
+
+/**
+ * Les chances réelles d'un booster tiré de cette pioche, en pour cent : { cartes, derniere }, une liste par
+ * rareté pour les quatre premières cartes, une autre pour la dernière. Chaque liste fait cent, sauf si la
+ * pioche est vide. C'est ce que le tirage suit (voir tirerUnBooster), et ce que l'écran annonce.
+ * - Une rareté que la pioche n'a pas ne sort pas. Ses chances vont aux raretés courantes que la pioche contient
+ *   (R, RR, SR), en proportion : jamais aux raretés limitées (SSR, UR, LR), qui ne dépassent pas les chances des
+ *   réglages. Une carte rare ne devient donc pas facile à avoir parce qu'une autre rareté manque.
+ * - Avec « reference » (la pioche du booster de tous les jeux), les raretés limitées sont plafonnées plus bas
+ *   encore : une carte de ces raretés a au plus AVANTAGE_MAX fois plus de chances de sortir ici que du booster de
+ *   référence. Ce qu'elles y perdent va aux raretés courantes, en proportion.
+ * - « reglages » : les chances voulues, { cartes, derniere }, quand ce ne sont pas celles du booster de tous les
+ *   jeux (le Premium a les siennes). Les mêmes règles s'y appliquent.
+ */
+export function chancesDe(pioche, reference = null, reglages = null) {
+  const voulues = {
+    cartes: reglages && Array.isArray(reglages.cartes) ? reglages.cartes : CHANCES,
+    derniere: reglages && Array.isArray(reglages.derniere) ? reglages.derniere : CHANCES_DE_LA_DERNIERE,
+  };
+  const reparties = (chances) => {
+    const presentes = chances.map((chance, rarete) => pioche[rarete].length > 0);
+    const parts = chances.map(() => 0);
+    if (!presentes.some(Boolean)) return parts;
+
+    // Le plafond de chaque rareté, en pour cent. Une rareté qui n'est pas limitée n'en a pas ; une rareté limitée
+    // ne dépasse jamais les chances des réglages, ni, avec une référence, AVANTAGE_MAX fois ce que sort une de
+    // ses cartes du booster de référence.
+    const plafonds = chances.map((chance, rarete) => {
+      if (!LIMITEES.has(rarete)) return Infinity;
+      if (!reference || reference[rarete].length === 0) return chance;
+      return Math.min(chance, (AVANTAGE_MAX * chance * pioche[rarete].length) / reference[rarete].length);
+    });
+
+    // On partage ce qui reste en proportion des chances. Une rareté qui dépasserait son plafond y est ramenée,
+    // et le partage recommence sans elle. (Un cheveu de marge : un partage en pour cent ne tombe pas toujours
+    // juste au dernier chiffre.)
+    const libres = chances.map((chance, rarete) => presentes[rarete] && chance > 0);
+    let reste = 100;
+    for (;;) {
+      const poids = chances.reduce((somme, chance, rarete) => (libres[rarete] ? somme + chance : somme), 0);
+      if (poids <= 0) break;
+      const partDe = (rarete) => (chances[rarete] * reste) / poids;
+      const enTrop = chances.map((chance, rarete) => libres[rarete] && partDe(rarete) > plafonds[rarete] + 1e-9);
+      if (!enTrop.some(Boolean)) {
+        chances.forEach((chance, rarete) => {
+          if (libres[rarete]) parts[rarete] = partDe(rarete);
+        });
+        return parts;
+      }
+      enTrop.forEach((depasse, rarete) => {
+        if (!depasse) return;
+        parts[rarete] = plafonds[rarete];
+        reste -= plafonds[rarete];
+        libres[rarete] = false;
+      });
+    }
+
+    // Plus aucune rareté ne peut prendre ce qui reste d'après ses chances : il va à la plus haute des raretés
+    // sans plafond que la pioche contient (pour la dernière carte, faute de SR, une RR). S'il n'y en a pas (la
+    // pioche n'a que des SSR, des UR et des LR), il va à la plus basse qu'elle contient : il faut bien que cinq
+    // cartes sortent, et ce n'est pas à la LR d'en profiter.
+    let cible = -1;
+    for (let rarete = LR; rarete >= 0 && cible < 0; rarete -= 1) if (presentes[rarete] && plafonds[rarete] === Infinity) cible = rarete;
+    for (let rarete = 0; rarete <= LR && cible < 0; rarete += 1) if (presentes[rarete]) cible = rarete;
+    parts[cible] += reste;
+    return parts;
+  };
+  return { cartes: reparties(voulues.cartes), derniere: reparties(voulues.derniere) };
+}
+
+/**
+ * La part d'une carte parmi celles de sa rareté, dans ce booster : une sur N, sauf si le booster met des cartes
+ * en avant. Dans ce cas, les cartes en avant de cette rareté se partagent « part » pour cent, et les autres le
+ * reste. Une rareté sans carte en avant, ou toute en avant, se partage à égalité.
+ */
+function partDUneCarte(booster, carte) {
+  const voisines = booster.pioche[carte.rarete];
+  const enAvant = booster.enAvant;
+  if (!enAvant) return 1 / voisines.length;
+  const devant = voisines.filter((voisine) => enAvant.ids.has(voisine.id)).length;
+  if (devant === 0 || devant === voisines.length) return 1 / voisines.length;
+  return enAvant.ids.has(carte.id) ? enAvant.part / 100 / devant : (1 - enAvant.part / 100) / (voisines.length - devant);
+}
+
+/**
+ * La chance qu'une carte a de sortir d'un booster : le nombre d'exemplaires qu'on en attend par booster
+ * (0,004 : une fois sur 250). Les chances de sa rareté dans ce booster, partagées entre toutes ses cartes de
+ * cette rareté (une carte en avant en prend plus que les autres). La LR garantie n'est pas comptée. 0 si la
+ * carte ne sort pas de ce booster.
+ */
+export function chanceDUneCarte(booster, carte) {
+  const voisines = booster.pioche[carte.rarete];
+  if (!voisines.includes(carte)) return 0;
+  const { cartes, derniere } = booster.chances || chancesDe(booster.pioche);
+  return (((CARTES_PAR_BOOSTER - 1) * cartes[carte.rarete] + derniere[carte.rarete]) / 100) * partDUneCarte(booster, carte);
+}
+
+/**
+ * Tous les combien de boosters une LR sort, en moyenne, garantie comprise : 75 veut dire « une LR tous les 75
+ * boosters ». « chances » : { cartes, derniere }, en pour cent ; « garantie » : le seuil du booster (voir
+ * garantieDe ; 0 s'il n'en a pas). Infinity si aucune LR ne peut sortir.
+ * (La chance p qu'un booster contienne une LR ; avec une garantie au N-ième booster, une LR tous les
+ * (1 - (1 - p)^N) / p boosters.)
+ */
+export function boostersParLR(chances, garantie = 0) {
+  const sansLR = (1 - chances.cartes[LR] / 100) ** (CARTES_PAR_BOOSTER - 1) * (1 - chances.derniere[LR] / 100);
+  const chance = 1 - sansLR;
+  if (chance <= 0) return garantie > 0 ? garantie : Infinity;
+  return garantie > 0 ? (1 - sansLR ** garantie) / chance : 1 / chance;
+}
+
+/** Ce que la personne a d'une pioche : { total, uniques }, ses cartes et celles qu'elle possède déjà. */
+export function bilanDeLaPioche(pioche, classeur) {
+  let total = 0;
+  let uniques = 0;
+  for (const cartes of pioche) {
+    total += cartes.length;
+    for (const carte of cartes) if (exemplairesDe(classeur, carte.id) > 0) uniques += 1;
+  }
+  return { total, uniques };
 }
 
 // ---------- Le tirage ----------
@@ -190,20 +532,50 @@ function tirerUneCarte(cartes, dejaTirees, hasard) {
 }
 
 /**
- * Le contenu d'un booster : cinq cartes de la pioche, de la moins rare à la plus rare (la plus belle se
- * découvre en dernier). Quatre cartes suivent CHANCES ; la cinquième est au moins une SSR, ou une LR
- * si « lrGarantie » est vrai. « hasard » renvoie un nombre entre 0 et 1, comme Math.random.
+ * Tire une carte de cette rareté, dans un booster qui met des cartes en avant (« enAvant » : { ids, part }, voir
+ * PREMIUM) : « part » fois sur cent, c'est l'une des cartes en avant de cette rareté ; le reste du temps, l'une
+ * des autres. Une rareté sans carte en avant, ou toute en avant, se tire comme d'habitude. Si le groupe choisi
+ * est déjà tout entier dans le booster, la carte vient de l'autre : pas deux fois la même tant que c'est possible.
  */
-export function tirerUnBooster(pioche, hasard = Math.random, lrGarantie = false) {
+function tirerDansLaRarete(cartes, enAvant, dejaTirees, hasard, rarete) {
+  if (!enAvant || !(enAvant.part > 0)) return tirerUneCarte(cartes, dejaTirees, hasard);
+  // Un booster dit d'avance quelles raretés ont des cartes en avant : inutile de trier les autres.
+  if (enAvant.raretes && !enAvant.raretes.has(rarete)) return tirerUneCarte(cartes, dejaTirees, hasard);
+  const devant = cartes.filter((carte) => enAvant.ids.has(carte.id));
+  if (devant.length === 0 || devant.length === cartes.length) return tirerUneCarte(cartes, dejaTirees, hasard);
+  const autres = cartes.filter((carte) => !enAvant.ids.has(carte.id));
+  const aDuNeuf = (groupe) => groupe.some((carte) => !dejaTirees.has(carte.id));
+  let groupe = hasard() * 100 < enAvant.part ? devant : autres;
+  if (!aDuNeuf(groupe)) {
+    const autre = groupe === devant ? autres : devant;
+    if (aDuNeuf(autre)) groupe = autre;
+  }
+  return tirerUneCarte(groupe, dejaTirees, hasard);
+}
+
+/**
+ * Le contenu d'un booster : cinq cartes de la pioche, de la moins rare à la plus rare (la plus belle se
+ * découvre en dernier). Quatre cartes suivent CHANCES ; la cinquième est au moins une SR, ou une LR
+ * si « lrGarantie » est vrai. « hasard » renvoie un nombre entre 0 et 1, comme Math.random.
+ * « chances » : les chances propres au booster, { cartes, derniere } (voir chancesDe et boostersDe). Sans
+ * elles, ce sont celles que la pioche donne seule (chancesDe) : le tirage et ce que l'écran annonce suivent
+ * toujours le même calcul.
+ * « enAvant » : les cartes que le booster met en avant, { ids, part } (voir PREMIUM). La LR garantie suit la
+ * même règle : elle est le plus souvent l'une des LR en avant.
+ */
+export function tirerUnBooster(pioche, hasard = Math.random, lrGarantie = false, chances = null, enAvant = null) {
+  const reelles = chances || chancesDe(pioche);
+  const desPremieres = reelles.cartes;
+  const deLaDerniere = reelles.derniere;
   const tirees = [];
   const dejaTirees = new Set();
   for (let place = 0; place < CARTES_PAR_BOOSTER; place += 1) {
     const derniere = place === CARTES_PAR_BOOSTER - 1;
-    let chances = derniere ? CHANCES_DE_LA_DERNIERE : CHANCES;
-    if (derniere && lrGarantie) chances = RARETES.map((rarete, rang) => (rang === LR ? 100 : 0));
-    const rarete = tirerUneRarete(chances, pioche, hasard);
+    let voulues = derniere ? deLaDerniere : desPremieres;
+    if (derniere && lrGarantie) voulues = RARETES.map((rarete, rang) => (rang === LR ? 100 : 0));
+    const rarete = tirerUneRarete(voulues, pioche, hasard);
     if (rarete < 0) break; // la pioche est vide
-    const carte = tirerUneCarte(pioche[rarete], dejaTirees, hasard);
+    const carte = tirerDansLaRarete(pioche[rarete], enAvant, dejaTirees, hasard, rarete);
     dejaTirees.add(carte.id);
     tirees.push(carte);
   }
@@ -245,9 +617,13 @@ function stockAJour(classeur, maintenant) {
   return { nombre, repere: prochain > 0 ? maintenant - (RECHARGE - prochain) : maintenant };
 }
 
-/** Le nombre de boosters qu'il reste à ouvrir avant la LR garantie (1 : c'est le prochain). */
-export function avantLaGarantie(classeur) {
-  return Math.max(1, GARANTIE - classeur.sansLR);
+/**
+ * Le nombre de boosters qu'il reste à ouvrir avant la LR garantie (1 : c'est le prochain), pour ce booster : chacun
+ * a son seuil (voir garantieDe). Sans booster : celui de tous les jeux. 0 si ce booster ne la donne jamais.
+ */
+export function avantLaGarantie(classeur, booster = null) {
+  const seuil = garantieDe(booster);
+  return seuil > 0 ? Math.max(1, seuil - classeur.sansLR) : 0;
 }
 
 /**
@@ -266,13 +642,19 @@ export function moyenDOuvrir(classeur, maintenant) {
  * (c'est ce que la scène d'ouverture affiche, voir js/ouverture.js) ; « moyen » dit ce que le booster a coûté
  * ('stock' ou 'gemmes').
  * Un booster ouvert alors que le stock était plein lance le compte à rebours du suivant.
+ * « regles » : ce que ce booster a de particulier, { chances, garantie, enAvant } (un booster de boostersDe
+ * convient) : ses chances, le seuil de sa LR garantie (false s'il ne la donne jamais) et ses cartes en avant.
+ * Sans elles : les chances des réglages, et la garantie du booster de tous les jeux. Le compte des boosters sans
+ * LR est commun à tous les boosters : un booster qui ne peut pas donner la LR garantie compte quand même, le
+ * compte reste au bout, et elle sortira du premier booster qui en a le droit.
  */
-export function ouvrirUnBooster(classeur, pioche, maintenant, hasard = Math.random) {
+export function ouvrirUnBooster(classeur, pioche, maintenant, hasard = Math.random, regles = null) {
   const moyen = moyenDOuvrir(classeur, maintenant);
   if (!moyen || tailleDeLaPioche(pioche) === 0) return null;
 
-  const garantie = classeur.sansLR >= GARANTIE - 1 && pioche[LR].length > 0;
-  const tirees = tirerUnBooster(pioche, hasard, garantie);
+  const seuil = garantieDe(regles);
+  const garantie = seuil > 0 && classeur.sansLR >= seuil - 1 && pioche[LR].length > 0;
+  const tirees = tirerUnBooster(pioche, hasard, garantie, regles && regles.chances ? regles.chances : null, regles && regles.enAvant ? regles.enAvant : null);
   const possedees = { ...classeur.possedees };
   const cartes = tirees.map((carte) => {
     const nouvelle = !Object.prototype.hasOwnProperty.call(possedees, carte.id);
@@ -292,7 +674,7 @@ export function ouvrirUnBooster(classeur, pioche, maintenant, hasard = Math.rand
       gemmes: classeur.gemmes - (moyen === 'gemmes' ? PRIX_DU_BOOSTER : 0),
       stock,
       ouverts: classeur.ouverts + 1,
-      sansLR: aUneLR ? 0 : Math.min(classeur.sansLR + 1, GARANTIE),
+      sansLR: aUneLR ? 0 : Math.min(classeur.sansLR + 1, SANS_LR_MAX),
       // Les plus belles en premier, puis celles d'avant.
       recentes: tirees
         .map((carte) => carte.id)
@@ -410,7 +792,7 @@ export function depuisSauvegardeDesCartes(donnees, maintenant = 0) {
     classeur.stock = { nombre: entier(donnees.stock.nombre, 0, BOOSTERS_MAX), repere: maintenant > 0 ? Math.min(repere, maintenant) : repere };
   }
   classeur.ouverts = entier(donnees.ouverts, 0, GEMMES_MAX);
-  classeur.sansLR = entier(donnees.sansLR, 0, GARANTIE);
+  classeur.sansLR = entier(donnees.sansLR, 0, SANS_LR_MAX);
   if (Array.isArray(donnees.recentes)) {
     classeur.recentes = donnees.recentes.filter((id) => estUnId(id) && exemplairesDe(classeur, id) > 0).slice(0, RECENTES_MAX);
   }

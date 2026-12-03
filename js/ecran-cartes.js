@@ -1,9 +1,15 @@
-// GOTY Club : l'écran des boosters, la rubrique « Cartes » (hors maquette).
-// On y voit ce qu'on a (ses boosters, ses gemmes, ses cartes) et on y ouvre ses boosters : la scène est celle de
-// js/ouverture.js. Les règles du jeu (le tirage, le stock, les gemmes) sont dans js/cartes.js ; ici, on affiche,
-// et on enregistre le classeur dès qu'un booster est ouvert : les cartes sont gagnées avant même d'être retournées.
+// GOTY Club : l'écran des boosters, la rubrique « Boosters » de Goaty Games (hors maquette).
+// On y voit ce qu'on a (ses boosters, ses gemmes, ses cartes), on y choisit son booster (celui de tous les jeux,
+// le Premium de la semaine, ou celui d'une catégorie) et on l'ouvre : la scène est celle de js/ouverture.js. Les
+// règles du jeu (le tirage, le stock, les gemmes, les boosters) sont dans js/cartes.js ; ici, on affiche, et on
+// enregistre le classeur dès qu'un booster est ouvert : les cartes sont gagnées avant même d'être retournées.
+// Quand le site a peu de boosters (deux cette semaine), on les choisit dans la page, au-dessus de la scène ; avec
+// beaucoup (un par catégorie), dans une fenêtre, le présentoir.
 
 import {
+  AVANTAGE_MAX,
+  BOOSTER_DE_TOUS,
+  BOOSTER_PREMIUM,
   CARTES_PAR_BOOSTER,
   CHANCES,
   CHANCES_DE_LA_DERNIERE,
@@ -11,50 +17,210 @@ import {
   RARETES,
   STOCK_MAX,
   avantLaGarantie,
+  bilanDeLaPioche,
   bilanDuClasseur,
+  chancesDe,
   etatDuStock,
+  exemplairesDe,
+  garantieDe,
   moyenDOuvrir,
   ouvrirUnBooster,
+  tailleDeLaPioche,
+  vedettesDUnBooster,
 } from './cartes.js';
-import { enMilliers } from './carte-jeu.js';
+import { chargerLImage, creerPetitSachet, sachetDUnBooster } from './booster.js';
+import { creerCarteJeu, enMilliers, faireBrillerLesCartes } from './carte-jeu.js';
 import { creerOuverture } from './ouverture.js';
 import { SONS_DES_CARTES } from './sons-cartes.js';
-import { ecrire } from './dom.js';
+import { copierGabarit, creer, ecrire, poserJaquette } from './dom.js';
 
-/** Le nom du booster de la rubrique : il contient tous les jeux du site. */
-const NOM_DU_BOOSTER = 'Tous les jeux';
+/** Le nombre de cartes qu'une case du présentoir montre : les plus rares du booster. Sur téléphone, une de moins. */
+export const VEDETTES_PAR_BOOSTER = 4;
+
+/** Ce que la scène dit sous le booster fermé quand le stock est vide : un clic ne l'ouvrirait pas. */
+const SANS_BOOSTER_GRATUIT = "Plus de booster gratuit pour l'instant.";
+
+/** La largeur d'une de ces petites jaquettes à l'écran, dite au navigateur pour qu'il charge la plus petite image. */
+const LARGEUR_DES_VEDETTES = '48px';
+
+/** Jusqu'à ce nombre de boosters, on les choisit dans la page, au-dessus de la scène ; au-delà, dans une fenêtre. */
+export const BOOSTERS_DANS_LA_PAGE = 3;
+
+/** La largeur à l'écran d'une carte « de la semaine », dite au navigateur pour qu'il charge la bonne jaquette. */
+const LARGEUR_DES_CARTES_DE_LA_SEMAINE = '132px';
 
 /** Un temps d'attente écrit simplement : « 12 min 05 s », « 45 s ». */
 export function dureeEnClair(millisecondes) {
   const secondes = Math.max(0, Math.ceil((Number(millisecondes) || 0) / 1000));
   const minutes = Math.floor(secondes / 60);
   const reste = secondes % 60;
-  if (minutes === 0) return `${reste}\u00a0s`;
-  return `${minutes}\u00a0min ${String(reste).padStart(2, '0')}\u00a0s`;
+  if (minutes === 0) return `${reste} s`;
+  return `${minutes} min ${String(reste).padStart(2, '0')} s`;
 }
-
-/** Un pourcentage écrit à la française : « 60 % », « 2,5 % ». */
-const enPourcent = (chance) => `${String(chance).replace('.', ',')}\u00a0%`;
-
-/** Le rang écrit en toutes lettres de la dernière carte d'un booster. */
-const RANGS = ['première', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième'];
 
 /**
- * Les chances d'un booster, dites en une phrase : « Dans un booster : R 60 %, SR 27 %… La cinquième carte est
- * au moins une SSR. » Tout vient des réglages de js/cartes.js : si les chances changent, la phrase suit.
+ * Un pourcentage écrit à la française : « 60 % », « 2,5 % », « 60,3 % ». Au dixième près, et au centième sous
+ * 1 % : dans un petit booster, une UR sort 0,03 fois sur cent, pas « 0 fois ».
  */
-export function texteDesChances() {
-  const chances = RARETES.map((rarete, rang) => `${rarete.sigle} ${enPourcent(CHANCES[rang])}`).join(', ');
-  const plancher = CHANCES_DE_LA_DERNIERE.findIndex((chance) => chance > 0);
-  const rang = RANGS[CARTES_PAR_BOOSTER - 1] || 'dernière';
-  const derniere = plancher > 0 ? ` La ${rang} carte est au moins une ${RARETES[plancher].sigle}.` : '';
-  return `Dans un booster\u00a0: ${chances}.${derniere}`;
+function enPourcent(chance) {
+  if (chance > 0 && chance < 0.005) return `moins de 0,01 %`;
+  const arrondi = chance < 1 ? Math.round(chance * 100) / 100 : Math.round(chance * 10) / 10;
+  return `${String(arrondi).replace('.', ',')} %`;
 }
 
-/** Ce que l'écran dit du nombre de boosters qu'il reste avant la LR garantie. */
-export function texteDeLaGarantie(boosters) {
+/** « 1 carte », « 12 cartes ». */
+const tantDeCartes = (nombre) => `${enMilliers(nombre)} ${nombre > 1 ? 'cartes' : 'carte'}`;
+
+/** Le rang écrit en toutes lettres de la dernière carte d'un booster, et le nombre de celles qui la précèdent. */
+const RANGS = ['première', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième'];
+const NOMBRES = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq'];
+
+/**
+ * Les chances d'un booster, dites en clair : « Dans un booster, les quatre premières cartes : R 52 %, RR 30 %…
+ * La cinquième : SR 72,5 %, SSR 22 %, UR 5 %, LR 0,5 %. » Les deux listes sont écrites : la dernière carte n'a pas
+ * les chances des autres, et c'est d'elle que viennent la plupart des cartes rares. (Jusqu'au 2 décembre 2026, la
+ * phrase ne donnait que les chances des premières cartes : une LR y paraissait dix fois plus rare qu'elle n'est.)
+ * Sans booster : les chances des réglages de js/cartes.js. Avec un booster (voir boostersDe) : ses chances
+ * réelles (une rareté qu'il n'a pas ne sort pas) et les raretés qui lui manquent ; et aussi son nom et son nombre
+ * de cartes, sauf si « nommer » est faux (quand le site n'a qu'un booster, inutile de le nommer).
+ * Avec « reference », le nom du booster de tous les jeux, elle dit aussi quelles raretés ce booster retient :
+ * dans un booster de catégorie, une SSR, une UR ou une LR ne sort pas beaucoup plus souvent que de celui-là.
+ */
+export function texteDesChances(booster = null, reference = '', nommer = true) {
+  let chancesDuBooster = { cartes: CHANCES, derniere: CHANCES_DE_LA_DERNIERE };
+  if (booster) chancesDuBooster = booster.chances || chancesDe(booster.pioche);
+  const { cartes, derniere } = chancesDuBooster;
+  const liste = (chances) =>
+    RARETES.map((rarete, rang) => (chances[rang] > 0 ? `${rarete.sigle} ${enPourcent(chances[rang])}` : ''))
+      .filter(Boolean)
+      .join(', ');
+  const debut = booster && nommer ? `Dans un booster « ${booster.nom} » (${tantDeCartes(tailleDeLaPioche(booster.pioche))})` : 'Dans un booster';
+
+  // La dernière carte a ses propres chances : on écrit les deux listes. Si elle n'a rien de plus que les autres
+  // (un booster qui n'a qu'une rareté, par exemple), une seule suffit.
+  const pareilles = cartes.every((chance, rang) => Math.abs(chance - derniere[rang]) < 1e-9);
+  let phrase;
+  if (pareilles) {
+    phrase = `${debut} : ${liste(cartes)}.`;
+  } else {
+    const premieres = NOMBRES[CARTES_PAR_BOOSTER - 1] || String(CARTES_PAR_BOOSTER - 1);
+    const rang = RANGS[CARTES_PAR_BOOSTER - 1] || 'dernière';
+    phrase = `${debut}, les ${premieres} premières cartes : ${liste(cartes)}. La ${rang} : ${liste(derniere)}.`;
+  }
+
+  // Un booster de catégorie n'a pas toujours toutes les raretés : on le dit.
+  const absentes = booster ? RARETES.filter((rarete, rang) => booster.pioche[rang].length === 0).map((rarete) => rarete.sigle) : [];
+  if (absentes.length === 1) phrase += ` Ce booster ne contient pas de ${absentes[0]}.`;
+  else if (absentes.length > 1) phrase += ` Ce booster ne contient ni ${absentes.join(' ni ')}.`;
+
+  // Les raretés que ce booster retient : celles qui y sortent moins que ce que sa pioche donnerait seule.
+  if (booster && booster.chances && reference) {
+    const sansPlafond = chancesDe(booster.pioche);
+    const retenues = RARETES.filter((rarete, rang) => booster.chances.cartes[rang] < sansPlafond.cartes[rang] - 1e-9).map((rarete) => rarete.sigle);
+    const lesquelles = retenues.length > 1 ? `${retenues.slice(0, -1).join(', ')} ou ${retenues[retenues.length - 1]}` : retenues[0];
+    if (retenues.length > 0) phrase += ` Une carte ${lesquelles} y sort au plus ${AVANTAGE_MAX} fois plus souvent que d'un booster « ${reference} ».`;
+  }
+  return phrase;
+}
+
+/**
+ * Ce que l'écran dit de la LR garantie : le nombre de boosters qu'il reste avant elle. « ailleurs » est le nom du
+ * booster d'où elle sort, quand ce n'est pas du booster choisi : un booster de catégorie ne la donne pas.
+ */
+export function texteDeLaGarantie(boosters, ailleurs = '') {
+  if (ailleurs) {
+    if (boosters <= 1) return `Ta LR garantie t'attend dans le booster « ${ailleurs} ».`;
+    return `La LR garantie ne sort que du booster « ${ailleurs} ».`;
+  }
   if (boosters <= 1) return 'Ton prochain booster contient une LR.';
   return `Une LR est garantie dans ${boosters} boosters au plus.`;
+}
+
+/**
+ * Ce qu'une case du présentoir dit d'un booster : les cartes qu'on a déjà, sur toutes les siennes. En court
+ * (« 12 sur 1 284 »), comme dans les cases du haut de l'écran ; « enEntier » l'écrit pour les lecteurs d'écran
+ * (« 12 cartes sur 1 284 »).
+ */
+export function compteDUnBooster(bilan, enEntier = false) {
+  return `${enEntier ? tantDeCartes(bilan.uniques) : enMilliers(bilan.uniques)} sur ${enMilliers(bilan.total)}`;
+}
+
+/**
+ * Ce qu'un booster a tout en haut, dit en court dans sa case : « 18 LR · 31 UR », « Sans LR · 5 UR »,
+ * « Sans LR ni UR ». « enEntier » l'écrit pour les lecteurs d'écran : « 18 LR, 31 UR », « sans LR, 5 UR ».
+ */
+export function sommetDUnBooster(pioche, enEntier = false) {
+  const lr = RARETES.length - 1;
+  const ur = lr - 1;
+  const nombres = [lr, ur].map((rang) => ({ sigle: RARETES[rang].sigle, nombre: pioche[rang].length }));
+  if (nombres.every(({ nombre }) => nombre === 0)) return `${enEntier ? 'sans' : 'Sans'} ${nombres.map(({ sigle }) => sigle).join(' ni ')}`;
+  const morceaux = nombres.map(({ sigle, nombre }, place) => {
+    if (nombre > 0) return `${enMilliers(nombre)} ${sigle}`;
+    return `${enEntier || place > 0 ? 'sans' : 'Sans'} ${sigle}`;
+  });
+  return morceaux.join(enEntier ? ', ' : ' · ');
+}
+
+/**
+ * Ce qu'un lecteur d'écran dit d'une case du présentoir : « RPG : 12 cartes sur 1 284. 18 LR, 31 UR. Ses cartes
+ * les plus rares : Chrono Trigger, Final Fantasy VII. » « vedettes » : les cartes montrées dans la case.
+ */
+export function etiquetteDUnBooster(booster, bilan, vedettes = []) {
+  let texte = `${booster.nom} : ${compteDUnBooster(bilan, true)}. ${sommetDUnBooster(booster.pioche, true).replace(/^s/, 'S')}.`;
+  if (vedettes.length > 0) texte += ` Ses cartes les plus rares : ${vedettes.map((carte) => carte.title).join(', ')}.`;
+  return texte;
+}
+
+/**
+ * Le mot qui dit ce qu'un booster a de particulier, dans sa case de la page : « Toutes les cartes » pour celui de
+ * tous les jeux, « Taux augmentés » pour le Premium (plus de SSR, d'UR et de LR), et pour un autre ce qu'il a
+ * tout en haut (« 18 LR · 31 UR »).
+ */
+export function motDUnBooster(booster) {
+  if (booster.id === BOOSTER_DE_TOUS) return 'Toutes les cartes';
+  if (booster.id === BOOSTER_PREMIUM) return 'Taux augmentés';
+  return sommetDUnBooster(booster.pioche);
+}
+
+/** Ce qu'un lecteur d'écran dit d'une case de la page : « Premium : 12 cartes sur 2 240. Taux augmentés. » */
+export function etiquetteDUnPack(booster, bilan) {
+  return `${booster.nom} : ${compteDUnBooster(bilan, true)}. ${motDUnBooster(booster)}.`;
+}
+
+/**
+ * Le titre du bloc des cartes qu'un booster met en avant cette semaine : « Les 5 LR de la semaine », « La LR de la
+ * semaine », ou « Les 3 cartes de la semaine » si elles n'ont pas toutes la même rareté. Rien s'il n'en met aucune.
+ */
+export function titreDeLaSemaine(booster) {
+  const cartes = booster && booster.enAvant ? booster.enAvant.cartes : [];
+  if (cartes.length === 0) return '';
+  const memeRarete = cartes.every((carte) => carte.rarete === cartes[0].rarete);
+  if (cartes.length === 1) return `La ${memeRarete ? RARETES[cartes[0].rarete].sigle : 'carte'} de la semaine`;
+  return `Les ${cartes.length} ${memeRarete ? RARETES[cartes[0].rarete].sigle : 'cartes'} de la semaine`;
+}
+
+/**
+ * Ce que « en avant » veut dire, pour ce booster : « Quand une LR sort d'un booster « Premium », c'est l'une de ces
+ * cinq cartes 8 fois sur 10. Les 36 autres LR du booster sortent aussi, mais bien plus rarement. » La part vient
+ * des réglages du booster (voir PREMIUM dans js/cartes.js). Rien s'il ne met aucune carte en avant.
+ */
+export function texteDeLaSemaine(booster) {
+  const enAvant = booster ? booster.enAvant : null;
+  if (!enAvant || enAvant.cartes.length === 0) return '';
+  const nombre = enAvant.cartes.length;
+  const souvent = enAvant.part % 10 === 0 ? `${enAvant.part / 10} fois sur 10` : `dans ${enPourcent(enAvant.part)} des cas`;
+  const rang = enAvant.cartes[0].rarete;
+  const memeRarete = enAvant.cartes.every((carte) => carte.rarete === rang);
+  const sigle = RARETES[rang].sigle;
+  const quand = memeRarete ? `Quand une ${sigle} sort` : 'Quand une carte de leur rareté sort';
+  const laquelle = nombre > 1 ? `l'une de ces ${NOMBRES[nombre] || nombre} cartes` : 'cette carte';
+  let phrase = `${quand} d'un booster « ${booster.nom} », c'est ${laquelle} ${souvent}.`;
+  if (memeRarete) {
+    const autres = booster.pioche[rang].length - nombre;
+    if (autres > 1) phrase += ` Les ${enMilliers(autres)} autres ${sigle} du booster sortent aussi, mais bien plus rarement.`;
+    else if (autres === 1) phrase += ` L'autre ${sigle} du booster sort aussi, mais bien plus rarement.`;
+  }
+  return phrase;
 }
 
 export function creerCartes(app) {
@@ -68,12 +234,63 @@ export function creerCartes(app) {
   const acheter = document.getElementById('cartes-acheter');
   const texteDAchat = document.getElementById('cartes-acheter-texte');
   const tout = document.getElementById('cartes-tout');
+  const changer = document.getElementById('cartes-changer');
   const voir = document.getElementById('cartes-voir');
   const note = document.getElementById('cartes-note');
   const regles = document.getElementById('cartes-regles');
+  // Le présentoir : la fenêtre où l'on choisit son booster.
+  const presentoir = document.getElementById('presentoir');
+  const croix = document.getElementById('presentoir-fermer');
+  const titreDuPresentoir = document.getElementById('presentoir-titre');
+  const cases = document.getElementById('presentoir-liste');
+  // Les boosters de la semaine, choisis dans la page, et les cartes que le booster choisi met en avant.
+  const packs = document.getElementById('cartes-packs');
+  const listeDesPacks = document.getElementById('cartes-packs-liste');
+  const semaine = document.getElementById('cartes-semaine');
+  const titreDeSemaine = document.getElementById('cartes-semaine-titre');
+  const texteDeSemaine = document.getElementById('cartes-semaine-texte');
+  const cartesDeSemaine = document.getElementById('cartes-semaine-liste');
+  let arreterLesClinsDOeil = null; // de temps en temps, une carte de la semaine brille (voir faireBrillerLesCartes)
   let facon = 'pile'; // la façon de retourner les cartes : 'pile' (une par une) ou 'rangee' (les cinq posées)
+  let choisi = BOOSTER_DE_TOUS; // le booster choisi : celui de tous les jeux, le Premium, ou l'identifiant d'une catégorie
   let horloge = 0; // remet le stock à l'heure, chaque seconde, tant que l'écran est affiché
   let moyenAffiche; // ce que l'écran propose en ce moment : 'stock', 'gemmes' ou null (il faut attendre)
+
+  /** Le booster choisi. Si sa catégorie n'existe plus, c'est celui de tous les jeux. */
+  const boosterChoisi = () => app.boosters.find((booster) => booster.id === choisi) || app.boosters[0];
+
+  /** Où l'on choisit son booster : dans la page s'il y en a peu, sinon dans la fenêtre (« Changer de booster »). */
+  const parLaFenetre = () => app.boosters.length > BOOSTERS_DANS_LA_PAGE;
+  const dansLaPage = () => app.boosters.length > 1 && !parLaFenetre();
+
+  /**
+   * Le booster d'où sort la LR garantie : le booster choisi s'il la donne (celui de tous les jeux et le Premium la
+   * donnent, chacun à son seuil), sinon le premier qui la donne : un booster de catégorie ne la donne pas.
+   */
+  const boosterGaranti = () => {
+    const booster = boosterChoisi();
+    if (garantieDe(booster) > 0) return booster;
+    return app.boosters.find((candidat) => garantieDe(candidat) > 0) || null;
+  };
+
+  /**
+   * Son nom, quand ce n'est pas le booster choisi (sinon, rien). C'est aussi le booster auquel les chances d'un
+   * booster de catégorie sont comparées.
+   */
+  const nomDuGaranti = () => {
+    const garanti = boosterGaranti();
+    return garanti && garanti !== boosterChoisi() ? garanti.nom : '';
+  };
+
+  /**
+   * La phrase des chances, sous la scène : toujours les chances réelles du booster choisi. Tant qu'il n'y a qu'un
+   * booster, elle ne le nomme pas (« Dans un booster, les quatre premières cartes… ») ; avec plusieurs, elle donne
+   * son nom et son nombre de cartes.
+   */
+  const phraseDesChances = () => texteDesChances(boosterChoisi(), nomDuGaranti(), app.boosters.length > 1);
+
+  /** Le sachet du booster choisi : son nom, la couleur de la lumière qui en sort, et son image s'il en a une. */
+  const sachet = () => sachetDUnBooster(boosterChoisi());
 
   const ouverture = creerOuverture(document.getElementById('cartes-scene'), {
     sons: app.sons,
@@ -85,6 +302,9 @@ export function creerCartes(app) {
       const nouvelles = cartes.filter((carte) => carte.nouvelle).length;
       ecrire(note, `${nouvelles} ${nouvelles > 1 ? 'nouvelles cartes' : 'nouvelle carte'} sur ${cartes.length}.`);
       tout.hidden = true;
+      montrerLaCollection(); // les cartes sont retournées : le nombre de cartes et la LR garantie peuvent se dire
+      montrerLesPacks(); // on peut de nouveau changer de booster, et les comptes ont changé
+      montrerLaSemaine();
       moyenAffiche = undefined; // les boutons sont à refaire
       montrerLesBoutons();
     },
@@ -99,17 +319,18 @@ export function creerCartes(app) {
     ecrire(gemmes, enMilliers(app.classeur.gemmes));
   }
 
-  /** Ce qui ne change que lorsqu'on ouvre un booster : le nombre de cartes, la LR garantie. */
+  /** Ce qui ne change que lorsqu'on ouvre un booster ou qu'on en choisit un autre : le nombre de cartes, la LR garantie. */
   function montrerLaCollection() {
     const bilan = bilanDuClasseur(app.serie, app.classeur);
     ecrire(compte, `${enMilliers(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
-    ecrire(garantie, texteDeLaGarantie(avantLaGarantie(app.classeur)));
+    ecrire(garantie, texteDeLaGarantie(avantLaGarantie(app.classeur, boosterGaranti()), nomDuGaranti()));
   }
 
   /**
    * Les boutons sous la scène, selon ce que la personne peut faire. Tant qu'un booster est en train de s'ouvrir,
    * il n'y a que « Tout retourner ». Sinon : un booster gratuit l'attend sur la scène, ou elle peut en ouvrir un
-   * avec ses gemmes, ou elle doit attendre le prochain.
+   * avec ses gemmes, ou elle doit attendre le prochain. Et elle peut changer de booster, s'il y en a plusieurs :
+   * par ce bouton quand ils sont nombreux, sinon par leurs cases, dans la page.
    */
   function montrerLesBoutons() {
     const etat = ouverture.etat();
@@ -117,17 +338,21 @@ export function creerCartes(app) {
     if (etat === 'ouverture' || etat === 'cartes') {
       autre.hidden = true;
       acheter.hidden = true;
+      changer.hidden = true;
       return;
     }
+    changer.hidden = !parLaFenetre();
     if (moyen === moyenAffiche && etat !== 'vide') return;
     moyenAffiche = moyen;
+    // Sous le booster fermé : « Clique sur le booster pour l'ouvrir. », sauf s'il n'y a plus de booster gratuit.
+    ouverture.direEnAttente(moyen === 'stock' ? '' : SANS_BOOSTER_GRATUIT);
 
     const fini = etat === 'fini';
     autre.hidden = !(fini && moyen === 'stock');
     acheter.hidden = moyen !== 'gemmes';
     ecrire(texteDAchat, `Ouvrir un booster pour ${PRIX_DU_BOOSTER} gemmes`);
     if (fini) return; // les cinq cartes restent à l'écran, avec leur bilan : la note ne change pas
-    if (etat === 'vide') ouverture.montrerLeBooster({ nom: NOM_DU_BOOSTER });
+    if (etat === 'vide') ouverture.montrerLeBooster(sachet());
     if (moyen === 'stock') ecrire(note, '');
     else if (moyen === 'gemmes') ecrire(note, `Plus de booster gratuit pour l'instant. Tu peux en ouvrir un avec tes gemmes.`);
     else ecrire(note, `Plus de booster pour l'instant. Reviens un peu plus tard, ou vends tes doubles dans ta collection.`);
@@ -147,20 +372,163 @@ export function creerCartes(app) {
       montrerLesBoutons();
       return;
     }
-    const resultat = ouvrirUnBooster(app.classeur, app.pioche, Date.now());
+    const booster = boosterChoisi();
+    const resultat = ouvrirUnBooster(app.classeur, booster.pioche, Date.now(), Math.random, booster);
     if (!resultat) return;
 
     // Les cartes sont à elle dès maintenant : si la page se ferme pendant l'ouverture, rien n'est perdu.
     app.changerCartes(resultat.classeur);
-    if (etat !== 'attente') ouverture.montrerLeBooster({ nom: NOM_DU_BOOSTER });
+    if (etat !== 'attente') ouverture.montrerLeBooster(sachet());
     if (resultat.moyen === 'gemmes') app.sons.jouerNotes(SONS_DES_CARTES.gemmes);
     ecrire(note, '');
     autre.hidden = true;
     acheter.hidden = true;
+    changer.hidden = true;
     tout.hidden = false;
+    // Le stock et les gemmes changent tout de suite. Le nombre de cartes et le compte de la LR garantie, eux,
+    // attendent que les cinq cartes soient retournées (voir surFin) : sinon, un compte remis à zéro annonçait
+    // la LR pendant qu'elle était encore dans le sachet.
     montrerLesAvoirs();
-    montrerLaCollection();
     ouverture.ouvrir(resultat.cartes, { facon });
+    reglerLesPacks(true); // pendant qu'il s'ouvre, on ne change pas de booster
+  }
+
+  // ---------- Le présentoir : choisir son booster ----------
+
+  /**
+   * Une case du présentoir : un petit sachet (l'image du booster s'il en a une, sinon un rectangle de sa couleur),
+   * son nom, ce qu'on a déjà de ses cartes, ce qu'il a tout en haut (« 18 LR · 31 UR »), et ses cartes les plus
+   * rares en petites jaquettes : on voit ce qu'un booster a d'intéressant avant de l'ouvrir.
+   * « dansLaPage » : la case d'un booster de la semaine, posée dans la page. Plus simple : le sachet, le nom, les
+   * cartes qu'on a déjà, et un mot sur ce que le booster a de particulier. Ses cartes en avant, elles, sont
+   * montrées sous la scène (voir montrerLaSemaine).
+   */
+  function caseDuPresentoir(booster, pourLaPage = false) {
+    const bouton = creer('button', 'presentoir__choix');
+    bouton.type = 'button';
+    bouton.dataset.booster = booster.id;
+    bouton.setAttribute('aria-pressed', booster.id === boosterChoisi().id ? 'true' : 'false');
+    const dessin = creerPetitSachet(sachetDUnBooster(booster));
+    const bilan = bilanDeLaPioche(booster.pioche, app.classeur);
+    const textes = creer('span', 'presentoir__textes');
+    const element = creer('li', 'presentoir__case');
+    element.append(bouton);
+    if (pourLaPage) {
+      textes.append(
+        creer('span', 'presentoir__nom', booster.nom),
+        creer('span', 'presentoir__compte', compteDUnBooster(bilan, true)),
+        creer('span', 'presentoir__note', motDUnBooster(booster)),
+      );
+      bouton.setAttribute('aria-label', etiquetteDUnPack(booster, bilan));
+      bouton.append(dessin, textes);
+      return element;
+    }
+    textes.append(
+      creer('span', 'presentoir__nom', booster.nom),
+      creer('span', 'presentoir__compte', compteDUnBooster(bilan)),
+      creer('span', 'presentoir__note', sommetDUnBooster(booster.pioche)),
+    );
+    // Ses cartes les plus rares (ou, pour un booster qui en met en avant, celles-là) : la jaquette du jeu, cerclée
+    // de la couleur de sa rareté. Le nom vient au survol ; les lecteurs d'écran le lisent dans le nom du bouton.
+    const vedettes = vedettesDUnBooster(booster, VEDETTES_PAR_BOOSTER, app.notoriete).slice(0, VEDETTES_PAR_BOOSTER);
+    const rangee = creer('span', 'presentoir__vedettes');
+    rangee.setAttribute('aria-hidden', 'true');
+    for (const carte of vedettes) {
+      const vignette = creer('span', 'presentoir__vedette');
+      vignette.dataset.rarete = RARETES[carte.rarete].id;
+      vignette.title = `${RARETES[carte.rarete].sigle} : ${carte.title}`;
+      const jaquette = copierGabarit('gabarit-jaquette');
+      jaquette.querySelector('.jaquette__image').loading = 'lazy';
+      poserJaquette(jaquette, app.jaquettes, carte.id, LARGEUR_DES_VEDETTES);
+      vignette.append(jaquette);
+      rangee.append(vignette);
+    }
+    bouton.setAttribute('aria-label', etiquetteDUnBooster(booster, bilan, vedettes));
+    bouton.append(dessin, textes, rangee);
+    return element;
+  }
+
+  // ---------- Les boosters de la semaine : le choix dans la page ----------
+
+  /**
+   * Met les cases de la page à l'heure : celle du booster choisi est claire, et pendant qu'un booster s'ouvre
+   * aucune ne répond (on ne change pas de booster en cours de route).
+   */
+  function reglerLesPacks(occupe = ['ouverture', 'cartes'].includes(ouverture.etat())) {
+    const identifiant = boosterChoisi().id;
+    for (const bouton of listeDesPacks.querySelectorAll('[data-booster]')) {
+      bouton.disabled = occupe;
+      bouton.setAttribute('aria-pressed', bouton.dataset.booster === identifiant ? 'true' : 'false');
+    }
+  }
+
+  /** Les cases des boosters, dans la page, quand ils sont peu nombreux : refaites avec les comptes du moment. */
+  function montrerLesPacks() {
+    packs.hidden = !dansLaPage();
+    listeDesPacks.replaceChildren(...(packs.hidden ? [] : app.boosters.map((booster) => caseDuPresentoir(booster, true))));
+    reglerLesPacks();
+  }
+
+  /**
+   * Les cartes que le booster choisi met en avant cette semaine, sous la scène : de vraies cartes, en petit, leur
+   * nom dessous, et « Tu l'as. » sur celles qu'on a déjà. Rien si le booster n'en met aucune en avant.
+   */
+  function montrerLaSemaine() {
+    const booster = boosterChoisi();
+    const cartes = booster.enAvant ? booster.enAvant.cartes : [];
+    semaine.hidden = cartes.length === 0;
+    if (semaine.hidden) {
+      cartesDeSemaine.replaceChildren();
+      return;
+    }
+    ecrire(titreDeSemaine, titreDeLaSemaine(booster));
+    ecrire(texteDeSemaine, texteDeLaSemaine(booster));
+    cartesDeSemaine.replaceChildren(
+      ...cartes.map((carte) => {
+        const exemplaires = exemplairesDe(app.classeur, carte.id);
+        const bloc = creer('li', 'semaine__case');
+        bloc.append(creerCarteJeu(carte, { jaquettes: app.jaquettes, place: LARGEUR_DES_CARTES_DE_LA_SEMAINE }), creer('span', 'semaine__nom', carte.title));
+        if (exemplaires > 0) bloc.append(creer('span', 'semaine__etat', exemplaires > 1 ? `Tu en as ${exemplaires}.` : "Tu l'as."));
+        return bloc;
+      }),
+    );
+  }
+
+  function ouvrirLePresentoir() {
+    const etat = ouverture.etat();
+    if (etat === 'ouverture' || etat === 'cartes') return; // on ne change pas de booster pendant qu'il s'ouvre
+    app.relireLesCartes();
+    cases.replaceChildren(...app.boosters.map(caseDuPresentoir));
+    if (!presentoir.open) {
+      if (typeof presentoir.showModal === 'function') presentoir.showModal();
+      else presentoir.setAttribute('open', '');
+    }
+    titreDuPresentoir.focus({ preventScroll: true });
+  }
+
+  function fermerLePresentoir() {
+    cases.replaceChildren(); // ses cases sont refaites à chaque ouverture, avec les comptes du moment
+    if (!presentoir.open) return;
+    if (typeof presentoir.close === 'function') presentoir.close();
+    else presentoir.removeAttribute('open');
+  }
+
+  /** Le booster choisi se pose sur la scène, à la place de celui qui y était ou des cartes du dernier. */
+  function choisir(id) {
+    fermerLePresentoir();
+    const etat = ouverture.etat();
+    if (etat === 'ouverture' || etat === 'cartes') return;
+    if (!app.boosters.some((booster) => booster.id === id)) return;
+    if (id === boosterChoisi().id && etat === 'attente') return; // c'est déjà lui qui attend
+    choisi = id;
+    ecrire(note, '');
+    ecrire(regles, phraseDesChances());
+    montrerLaCollection(); // la LR garantie n'arrive pas au même moment d'un booster à l'autre
+    reglerLesPacks();
+    montrerLaSemaine();
+    moyenAffiche = undefined;
+    ouverture.montrerLeBooster(sachet());
+    montrerLesBoutons();
   }
 
   autre.addEventListener('click', () => {
@@ -168,7 +536,7 @@ export function creerCartes(app) {
     ecrire(note, '');
     autre.hidden = true;
     moyenAffiche = undefined;
-    ouverture.montrerLeBooster({ nom: NOM_DU_BOOSTER });
+    ouverture.montrerLeBooster(sachet());
     montrerLesBoutons();
   });
   acheter.addEventListener('click', () => ouvrir(true));
@@ -180,13 +548,42 @@ export function creerCartes(app) {
     facon = bouton.dataset.facon;
     for (const choix of facons.querySelectorAll('[data-facon]')) choix.setAttribute('aria-pressed', choix === bouton ? 'true' : 'false');
   });
+  changer.addEventListener('click', ouvrirLePresentoir);
+  croix.addEventListener('click', fermerLePresentoir);
+  cases.addEventListener('click', (evenement) => {
+    const bouton = evenement.target instanceof Element ? evenement.target.closest('[data-booster]') : null;
+    if (bouton) choisir(bouton.dataset.booster);
+  });
+  listeDesPacks.addEventListener('click', (evenement) => {
+    const bouton = evenement.target instanceof Element ? evenement.target.closest('[data-booster]') : null;
+    if (bouton && !bouton.disabled) choisir(bouton.dataset.booster);
+  });
+  // Un clic à côté de la fenêtre la ferme : c'est alors la fenêtre elle-même qui reçoit le clic, hors de son
+  // cadre. La touche Échap la ferme aussi : le navigateur s'en charge.
+  presentoir.addEventListener('click', (evenement) => {
+    if (evenement.target !== presentoir) return;
+    const cadre = presentoir.getBoundingClientRect();
+    const dedans =
+      evenement.clientX >= cadre.left && evenement.clientX <= cadre.right && evenement.clientY >= cadre.top && evenement.clientY <= cadre.bottom;
+    if (!dedans) fermerLePresentoir();
+  });
+  presentoir.addEventListener('close', () => cases.replaceChildren()); // fermée par la touche Échap
 
   function afficher() {
     app.relireLesCartes();
-    ecrire(regles, texteDesChances());
+    // Les images des sachets partent se charger : elles seront là quand on changera de booster.
+    for (const booster of app.boosters) {
+      const { image } = sachetDUnBooster(booster);
+      if (image) chargerLImage(image);
+    }
+    ecrire(regles, phraseDesChances());
     montrerLesAvoirs();
     montrerLaCollection();
+    montrerLesPacks();
+    montrerLaSemaine();
     montrerLesBoutons();
+    // De temps en temps, une carte de la semaine brille toute seule.
+    if (!arreterLesClinsDOeil) arreterLesClinsDOeil = faireBrillerLesCartes(cartesDeSemaine);
     clearInterval(horloge);
     horloge = setInterval(() => {
       montrerLesAvoirs();
@@ -198,7 +595,11 @@ export function creerCartes(app) {
   function reinitialiser() {
     clearInterval(horloge);
     horloge = 0;
+    if (arreterLesClinsDOeil) arreterLesClinsDOeil();
+    arreterLesClinsDOeil = null;
+    fermerLePresentoir();
     ouverture.vider();
+    cartesDeSemaine.replaceChildren();
     moyenAffiche = undefined;
     autre.hidden = true;
     acheter.hidden = true;

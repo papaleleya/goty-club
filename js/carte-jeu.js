@@ -58,9 +58,10 @@ const TITRE_TRES_LONG = 44;
  * Fabrique la carte d'un jeu. « carte » vient de la série (voir js/cartes.js).
  * - jaquettes : le contenu de data/jaquettes.json ;
  * - place     : la largeur de la carte à l'écran, dite au navigateur pour qu'il charge la bonne taille de jaquette ;
- * - cachee    : vrai pour une carte posée face cachée, qu'on retournera avec retourner().
+ * - cachee    : vrai pour une carte posée face cachée, qu'on retournera avec retourner() ;
+ * - eteinte   : vrai pour une carte qu'on n'a pas encore : elle est pâle, ne brille pas et ne se penche pas.
  */
-export function creerCarteJeu(carte, { jaquettes = null, place = '240px', cachee = false } = {}) {
+export function creerCarteJeu(carte, { jaquettes = null, place = '240px', cachee = false, eteinte = false } = {}) {
   if (!gabarit) {
     gabarit = document.createElement('template');
     gabarit.innerHTML = SQUELETTE.trim();
@@ -70,6 +71,7 @@ export function creerCarteJeu(carte, { jaquettes = null, place = '240px', cachee
   element.dataset.rarete = rarete.id;
   element.dataset.id = carte.id;
   if (cachee) element.classList.add('carte-jeu--cachee');
+  if (eteinte) element.classList.add('carte-jeu--eteinte');
 
   // Le sigle de la rareté est dessiné dans le cadre, qui est une image : on l'écrit aussi pour les lecteurs d'écran.
   element.querySelector('.carte-jeu__rarete').textContent = `${rarete.sigle}, ${rarete.nom}.`;
@@ -105,7 +107,7 @@ const DUREE_D_UN_CLIN_D_OEIL = 1900;
 const LARGEUR_D_UNE_PETITE_CARTE = 150;
 
 const CARTES_QUI_PEUVENT_BRILLER =
-  '.carte-jeu:is([data-rarete="ssr"], [data-rarete="ur"], [data-rarete="lr"]):not(.carte-jeu--cachee, .carte-jeu--vivante, .carte-jeu--brille, .est-visee)';
+  '.carte-jeu:is([data-rarete="ssr"], [data-rarete="ur"], [data-rarete="lr"]):not(.carte-jeu--cachee, .carte-jeu--eteinte, .carte-jeu--vivante, .carte-jeu--brille, .est-visee)';
 
 /**
  * Donne de temps en temps un clin d'œil à l'une des cartes rares qu'on voit dans cette zone : son lustre passe,
@@ -159,7 +161,7 @@ export function pencherLesCartes(zone) {
   zone.addEventListener('pointermove', (evenement) => {
     const carte = evenement.target instanceof Element ? evenement.target.closest('.carte-jeu') : null;
     if (carte !== visee) lacher();
-    if (!carte || carte.classList.contains('carte-jeu--cachee')) return;
+    if (!carte || carte.classList.contains('carte-jeu--cachee') || carte.classList.contains('carte-jeu--eteinte')) return;
     visee = carte;
     const cadre = carte.getBoundingClientRect();
     const x = Math.min(Math.max((evenement.clientX - cadre.left) / cadre.width, 0), 1);

@@ -4,11 +4,13 @@
 // la roulette, qui propose un jeu d'un genre choisi d'après les goûts de la personne. Rien n'est enregistré ici :
 // le profil se recalcule à chaque affichage, et la roulette ne retient ses propositions que tant que la page
 // reste ouverte.
+// En haut de l'écran, le bloc « Ton compte » : il est écrit par js/ecran-compte.js.
 // La roulette s'appuie aussi sur data/traits.json (les séries, les jeux proches, les thèmes, la durée de vie de
 // chaque jeu), chargé la première fois qu'on ouvre le profil. Sans lui, elle marche avec ce que le site sait déjà.
 
 import { CATEGORIES, nomDeCategorie } from './categories.js';
 import { animationsReduites, animer, copierGabarit, ecrire, poserJaquette } from './dom.js';
+import { creerEcranDuCompte } from './ecran-compte.js';
 import { jeuDuCatalogue } from './fiche.js';
 import { compter, gotyDe, numero } from './logique.js';
 import {
@@ -55,6 +57,7 @@ const TOURNOIS_MONTRES = 6;
 
 export function creerProfil(app) {
   const element = (id) => document.getElementById(id);
+  const compte = creerEcranDuCompte(app); // le bloc « Ton compte », en haut du profil, et sa fenêtre
   const vide = element('profil-vide');
   const blocDesTournois = element('profil-tournois');
   const listeDesTournois = element('profil-tournois-liste');
@@ -352,6 +355,7 @@ export function creerProfil(app) {
     ecrire(element('profil-goty-nombre'), elus);
     ecrire(element('profil-goty-nom'), `GOTY ${elus > 1 ? 'élus' : 'élu'} sur ${app.annees.length}`);
 
+    compte.afficher();
     vide.hidden = duels > 0 || tournois.total > 0;
     afficherLesTournois(tournois);
     afficherLeClassement(carnet);
@@ -361,6 +365,7 @@ export function creerProfil(app) {
 
   /** On quitte l'écran : la roulette s'arrête, et sa proposition s'efface. */
   function reinitialiser() {
+    compte.fermer();
     window.clearTimeout(attente);
     tour += 1;
     zone.hidden = true;

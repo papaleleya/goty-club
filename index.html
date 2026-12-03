@@ -329,7 +329,8 @@
 <!-- ============ Écran : Mon profil (hors maquette) ============ -->
 <!-- Ce que la personne a fait en tournoi : ses tournois terminés (on peut revoir le récap de chacun), les jeux
      qu'elle garde le plus souvent, et une roulette qui lui propose un jeu d'après ses goûts. Tout est calculé dans son navigateur, à partir de son
-     palmarès et du carnet de ses duels (voir js/profil.js et js/tournoi.js). Rien n'est envoyé nulle part. -->
+     palmarès et du carnet de ses duels (voir js/profil.js et js/tournoi.js). Rien n'est envoyé nulle part, sauf si
+     elle a un compte : ses sauvegardes y sont alors gardées (voir js/compte.js). -->
 <main id="ecran-profil" hidden>
   <section class="goat profil">
     <div class="goat__entete">
@@ -337,8 +338,26 @@
         <span>Mon</span>
         <span class="contour">profil</span>
       </h1>
-      <p class="hero__chapo">Ce que tu fais en tournoi est compté ici&nbsp;: tes tournois terminés, et les jeux que tu gardes le plus souvent. Ton profil reste sur cet appareil, personne d'autre ne le voit.</p>
+      <p class="hero__chapo">Ce que tu fais en tournoi est compté ici&nbsp;: tes tournois terminés, et les jeux que tu gardes le plus souvent. <span id="profil-chapo-fin">Ton profil reste sur cet appareil, personne d'autre ne le voit.</span></p>
     </div>
+
+    <!-- Le compte (hors maquette) : un pseudo et un mot de passe, pour retrouver ses sauvegardes sur tous ses
+         appareils. Le bloc ne s'affiche que là où les comptes sont ouverts (voir COMPTES_EN_LIGNE dans
+         js/comptes.js). Sa phrase, son état et ses boutons sont réglés par js/ecran-compte.js. -->
+    <section class="compte" id="profil-compte" aria-labelledby="gc-profil-compte" hidden>
+      <div class="compte__texte">
+        <h2 class="compte__titre" id="gc-profil-compte">Ton compte</h2>
+        <p class="compte__phrase" id="profil-compte-phrase"></p>
+        <p class="compte__etat" id="profil-compte-etat" role="status" hidden></p>
+      </div>
+      <div class="compte__actions">
+        <button type="button" class="bouton-orange" id="profil-compte-creer">Créer un compte</button>
+        <button type="button" class="bouton-discret" id="profil-compte-connecter">Se connecter</button>
+        <button type="button" class="bouton-orange" id="profil-compte-choisir" hidden>Choisir</button>
+        <button type="button" class="bouton-discret" id="profil-compte-gerer" hidden>Mon compte</button>
+        <button type="button" class="bouton-discret" id="profil-compte-quitter" hidden>Se déconnecter</button>
+      </div>
+    </section>
 
     <!-- Les trois chiffres du profil. Les nombres et leurs mots sont écrits par le JavaScript. -->
     <ul class="chiffres">
@@ -616,14 +635,20 @@
 
 <!-- ============ Écran 6 : Cartes, les boosters (hors maquette) ============
      Une rubrique à part du reste du site : chaque jeu a sa carte, on les gagne en ouvrant des boosters.
+     Deux boosters cette semaine : celui de tous les jeux, et le Premium (voir PREMIUM dans js/cartes.js). On les
+     choisit dans la page, au-dessus de la scène. Les boosters par catégorie sont rangés, voir BOOSTERS_A_THEME
+     dans js/cartes.js : avec eux reviendraient le bouton « Changer de booster » et sa fenêtre.
      Les nombres (boosters, gemmes, cartes, chances) sont écrits par js/ecran-cartes.js. -->
 <main id="ecran-cartes" hidden>
   <section class="boosters">
     <div class="boosters__entete">
-      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
-        <span>Les cartes</span>
-        <span class="contour">du club</span>
-      </h1>
+      <!-- La bannière : un dessin, et le logo de Goaty Games. Le titre de la page reste là pour les lecteurs
+           d'écran ; à l'œil, c'est le logo qui en tient lieu. (« loading="lazy" » : le logo n'est chargé que si
+           cet écran s'affiche, pas à chaque visite du site.) -->
+      <div class="boosters__banniere">
+        <h1 class="visuellement-cache" tabindex="-1" data-titre-ecran>Les cartes du club</h1>
+        <img class="boosters__logo" src="images/boosters/logo.webp" alt="" width="640" height="445" loading="lazy">
+      </div>
       <p class="hero__chapo">Chaque jeu du site a sa carte à collectionner, de la plus courante (R) à la plus rare (LR). Ouvre des boosters pour les gagner&nbsp;: cinq cartes par booster, tirées au sort.</p>
     </div>
 
@@ -651,6 +676,12 @@
 
     <!-- La scène : le booster à ouvrir, puis ses cinq cartes. Tout y est posé par js/ouverture.js. -->
     <div class="boosters__scene">
+      <!-- Les boosters de la semaine : une case par booster, écrite par js/ecran-cartes.js. Caché tant que le
+           site n'en a qu'un. -->
+      <div class="packs" id="cartes-packs" hidden>
+        <h2 class="packs__titre" id="cartes-packs-titre">Les boosters de la semaine</h2>
+        <ul class="presentoir__liste packs__liste" id="cartes-packs-liste" aria-labelledby="cartes-packs-titre"></ul>
+      </div>
       <div class="facons" id="cartes-facons" role="group" aria-label="Façon de retourner les cartes">
         <span class="facons__nom">Les cartes se retournent</span>
         <button type="button" class="facon" data-facon="pile" aria-pressed="true">Une par une</button>
@@ -661,10 +692,18 @@
         <button type="button" class="bouton-orange" id="cartes-autre" hidden><span>Ouvrir un autre booster</span></button>
         <button type="button" class="bouton-orange" id="cartes-acheter" hidden><span id="cartes-acheter-texte"></span></button>
         <button type="button" class="modifier" id="cartes-tout" hidden>Tout retourner</button>
+        <button type="button" class="modifier" id="cartes-changer" hidden>Changer de booster</button>
         <button type="button" class="modifier" id="cartes-voir">Voir ma collection</button>
       </div>
       <p class="boosters__note" id="cartes-note" role="status"></p>
     </div>
+
+    <!-- Les cartes que le booster choisi met en avant cette semaine. Caché s'il n'en met aucune. -->
+    <section class="semaine" id="cartes-semaine" aria-labelledby="cartes-semaine-titre" hidden>
+      <h2 class="packs__titre" id="cartes-semaine-titre"></h2>
+      <p class="semaine__texte" id="cartes-semaine-texte"></p>
+      <ul class="semaine__liste" id="cartes-semaine-liste"></ul>
+    </section>
 
     <p class="boosters__regles" id="cartes-regles"></p>
 
@@ -673,7 +712,8 @@
 </main>
 
 <!-- ============ Écran 7 : Ma collection de cartes (hors maquette) ============
-     Les cartes gagnées, de la plus rare à la plus courante. Tout est écrit par js/ecran-collection.js. -->
+     Les cartes gagnées, de la plus rare à la plus courante, ou celles qui manquent encore. On peut chercher une
+     carte par le nom du jeu, son studio ou son année. Tout est écrit par js/ecran-collection.js. -->
 <main id="ecran-collection" hidden>
   <section class="classeur">
     <div class="liste__entete">
@@ -699,8 +739,25 @@
 
     <p class="copie-ok" id="collection-message" role="status" hidden></p>
 
+    <!-- Ce qu'on regarde : ses cartes ou celles qui manquent, et la recherche. Sur un grand écran comme sur
+         téléphone, le libellé de la recherche est écrit dans le champ. -->
+    <div class="classeur__filtres">
+      <div class="recherche" role="search">
+        <label class="recherche__label visuellement-cache" for="collection-cherche">Chercher une carte</label>
+        <div class="recherche__champ">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M20 20l-4.6-4.6"></path></svg>
+          <input class="recherche__entree" id="collection-cherche" type="search" placeholder="Chercher une carte" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="classeur__vues" id="collection-vues" role="group" aria-label="Les cartes montrées">
+        <button type="button" class="classeur__vue" data-vue="miennes" aria-pressed="true"><span>Mes cartes</span><span class="classeur__nombre" id="collection-miennes"></span></button>
+        <button type="button" class="classeur__vue" data-vue="manquantes" aria-pressed="false"><span>Manquantes</span><span class="classeur__nombre" id="collection-manquantes"></span></button>
+      </div>
+    </div>
+
     <!-- Une pastille par rareté, pour ne voir que celle-là. Créées par le JavaScript, avec leurs nombres. -->
-    <div class="raretes" id="collection-raretes" role="group" aria-label="Les cartes affichées"></div>
+    <div class="raretes" id="collection-raretes" role="group" aria-label="Les raretés affichées"></div>
+    <p class="visuellement-cache" id="collection-annonce" role="status"></p>
 
     <ul class="classeur__grille" id="collection-grille"></ul>
     <div class="classeur__suite" id="collection-suite-zone" hidden>
@@ -822,7 +879,8 @@
 </dialog>
 
 <!-- Une carte de la collection, en grand (hors maquette) : elle s'ouvre quand on clique sur une carte de
-     « Ma collection », et se ferme avec la croix, la touche Échap ou un clic à côté. Écrite par js/ecran-collection.js. -->
+     « Ma collection », et se ferme avec la croix, la touche Échap ou un clic à côté. Écrite par js/ecran-collection.js.
+     Pour une carte qu'on n'a pas encore, elle dit de quels boosters elle peut sortir. -->
 <dialog class="carte-vue" id="carte-vue" aria-labelledby="carte-vue-titre">
   <button type="button" class="partage__fermer carte-vue__fermer" id="carte-vue-fermer" aria-label="Fermer">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
@@ -830,12 +888,139 @@
   <div class="carte-vue__carte" id="carte-vue-carte"></div>
   <h2 class="carte-vue__titre" id="carte-vue-titre" tabindex="-1"></h2>
   <p class="carte-vue__detail" id="carte-vue-detail"></p>
+  <p class="carte-vue__detail" id="carte-vue-boosters" hidden></p>
   <div class="carte-vue__actions">
     <button type="button" class="modifier" id="carte-vue-resume">Résumé</button>
     <button type="button" class="modifier" id="carte-vue-vendre" hidden>
       <span id="carte-vue-vendre-texte"></span>
       <svg class="gemme" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>
     </button>
+  </div>
+</dialog>
+
+<!-- Le choix d'un booster (hors maquette) : celui de tous les jeux, ou celui d'une catégorie. La fenêtre s'ouvre
+     avec « Changer de booster », sur l'écran des boosters, et se ferme avec la croix, la touche Échap, un clic à
+     côté, ou dès qu'on a choisi. Ses cases sont écrites par js/ecran-cartes.js : chacune montre aussi les cartes
+     les plus rares de son booster, en petites jaquettes. -->
+<dialog class="presentoir" id="presentoir" aria-labelledby="presentoir-titre">
+  <div class="presentoir__entete">
+    <h2 class="presentoir__titre" id="presentoir-titre" tabindex="-1">Choisir un booster</h2>
+    <button type="button" class="partage__fermer" id="presentoir-fermer" aria-label="Fermer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+    </button>
+  </div>
+  <p class="presentoir__aide">Chaque catégorie a son booster, qui ne contient que ses cartes. La LR garantie ne sort pas d'un booster de catégorie. Dans chaque case&nbsp;: les cartes que tu as déjà, et les cartes les plus rares du booster.</p>
+  <ul class="presentoir__liste" id="presentoir-liste"></ul>
+</dialog>
+
+<!-- La fenêtre du compte (hors maquette). Elle a trois visages, un seul affiché à la fois : le formulaire (créer
+     un compte, ou se connecter), le choix entre deux sauvegardes (quand le compte et l'appareil n'ont pas la
+     même), et « Mon compte » (l'adresse e-mail, le mot de passe, ce que le site garde, la suppression). Elle
+     reprend l'allure de la fenêtre de partage, et se ferme comme elle : la croix, la touche Échap, un clic à côté.
+     Voir js/ecran-compte.js. -->
+<dialog class="partage compte-fenetre" id="compte" aria-labelledby="compte-titre">
+  <div class="partage__entete">
+    <h2 class="partage__titre" id="compte-titre" tabindex="-1">Créer un compte</h2>
+    <button type="button" class="partage__fermer" id="compte-fermer" aria-label="Fermer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+    </button>
+  </div>
+
+  <!-- Créer un compte, ou se connecter : le même formulaire. L'adresse e-mail n'est demandée que pour créer. -->
+  <form class="compte-fenetre__partie" id="compte-formulaire" novalidate hidden>
+    <div class="champ">
+      <label class="champ__label" for="compte-pseudo">Pseudo</label>
+      <input class="champ__entree" id="compte-pseudo" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" aria-required="true" aria-describedby="compte-pseudo-aide">
+      <p class="compte-fenetre__aide" id="compte-pseudo-aide">3 à 20 caractères&nbsp;: des lettres sans accent, des chiffres, des tirets.</p>
+    </div>
+    <div class="champ">
+      <label class="champ__label" for="compte-mot-de-passe">Mot de passe</label>
+      <input class="champ__entree" id="compte-mot-de-passe" name="password" type="password" autocomplete="new-password" maxlength="72" aria-required="true" aria-describedby="compte-mot-de-passe-aide">
+      <p class="compte-fenetre__aide" id="compte-mot-de-passe-aide">8 caractères au moins.</p>
+    </div>
+    <div class="champ" id="compte-champ-contact">
+      <label class="champ__label" for="compte-contact">Adresse e-mail (facultatif)</label>
+      <input class="champ__entree" id="compte-contact" name="email" type="email" autocomplete="email" maxlength="254" spellcheck="false" aria-describedby="compte-contact-aide">
+      <p class="compte-fenetre__aide" id="compte-contact-aide">Elle sert seulement à te rendre ton compte si tu oublies ton mot de passe.</p>
+    </div>
+    <p class="ajout__erreur" id="compte-erreur" role="alert" hidden></p>
+    <div class="partage__actions">
+      <button type="submit" class="bouton-orange" id="compte-valider">Créer mon compte</button>
+    </div>
+    <p class="compte-fenetre__aide" id="compte-garde"></p>
+    <p class="compte-fenetre__aide" id="compte-oubli" hidden>Mot de passe oublié&nbsp;? Demande un mot de passe provisoire à la personne qui s'occupe du site. Tu le changeras ensuite dans «&nbsp;Mon compte&nbsp;».</p>
+    <button type="button" class="compte-fenetre__bascule" id="compte-bascule">J'ai déjà un compte</button>
+  </form>
+
+  <!-- Le compte et l'appareil n'ont pas la même sauvegarde : la personne choisit laquelle garder. -->
+  <div class="compte-fenetre__partie" id="compte-conflit" hidden>
+    <p class="compte-fenetre__texte">Ton compte et cet appareil n'ont pas la même sauvegarde. Laquelle veux-tu garder&nbsp;?</p>
+    <dl class="compte-fenetre__choix">
+      <div>
+        <dt>Dans ton compte</dt>
+        <dd id="compte-conflit-compte"></dd>
+      </div>
+      <div>
+        <dt>Sur cet appareil</dt>
+        <dd id="compte-conflit-appareil"></dd>
+      </div>
+    </dl>
+    <p class="ajout__erreur" id="compte-conflit-erreur" role="alert" hidden></p>
+    <div class="partage__actions">
+      <button type="button" class="bouton-orange" id="compte-garder-compte">Garder mon compte</button>
+      <button type="button" class="modifier" id="compte-garder-appareil">Garder cet appareil</button>
+    </div>
+    <p class="compte-fenetre__aide">Celle que tu ne gardes pas est remplacée par l'autre, ici et dans ton compte.</p>
+  </div>
+
+  <!-- « Mon compte » : l'adresse e-mail facultative, le mot de passe, ce que le site garde, et la suppression du compte. -->
+  <div class="compte-fenetre__partie" id="compte-gestion" hidden>
+    <p class="compte-fenetre__texte" id="compte-gestion-qui"></p>
+    <form class="compte-fenetre__partie" id="compte-contact-formulaire" novalidate>
+      <div class="champ">
+        <label class="champ__label" for="compte-contact-change">Adresse e-mail (facultatif)</label>
+        <input class="champ__entree" id="compte-contact-change" name="email" type="email" autocomplete="email" maxlength="254" spellcheck="false" aria-describedby="compte-contact-change-aide">
+        <p class="compte-fenetre__aide" id="compte-contact-change-aide">Elle sert seulement à te rendre ton compte si tu oublies ton mot de passe. Laisse la case vide pour l'effacer.</p>
+      </div>
+      <div class="partage__actions">
+        <button type="submit" class="modifier" id="compte-contact-valider">Enregistrer l'adresse</button>
+      </div>
+    </form>
+    <p class="copie-ok" id="compte-gestion-message" role="status" hidden></p>
+    <!-- Changer de mot de passe : on redemande l'actuel. Le champ caché dit au navigateur de quel compte il
+         s'agit, pour qu'il range le nouveau mot de passe au bon endroit. -->
+    <form class="compte-fenetre__partie" id="compte-mdp-formulaire" novalidate>
+      <h3 class="compte-fenetre__sous-titre">Changer de mot de passe</h3>
+      <input id="compte-mdp-pseudo" name="username" type="text" autocomplete="username" tabindex="-1" hidden>
+      <div class="champ">
+        <label class="champ__label" for="compte-mdp-actuel">Mot de passe actuel</label>
+        <input class="champ__entree" id="compte-mdp-actuel" name="current-password" type="password" autocomplete="current-password" maxlength="72" aria-required="true">
+      </div>
+      <div class="champ">
+        <label class="champ__label" for="compte-mdp-nouveau">Nouveau mot de passe</label>
+        <input class="champ__entree" id="compte-mdp-nouveau" name="new-password" type="password" autocomplete="new-password" maxlength="72" aria-required="true" aria-describedby="compte-mdp-aide">
+        <p class="compte-fenetre__aide" id="compte-mdp-aide">8 caractères au moins.</p>
+      </div>
+      <p class="ajout__erreur" id="compte-mdp-erreur" role="alert" hidden></p>
+      <div class="partage__actions">
+        <button type="submit" class="modifier" id="compte-mdp-valider">Changer mon mot de passe</button>
+      </div>
+    </form>
+    <p class="copie-ok" id="compte-mdp-message" role="status" hidden></p>
+    <div class="compte-fenetre__partie">
+      <h3 class="compte-fenetre__sous-titre">Ce que le site garde</h3>
+      <p class="compte-fenetre__aide" id="compte-gestion-garde"></p>
+    </div>
+    <div class="compte-fenetre__partie">
+      <h3 class="compte-fenetre__sous-titre">Supprimer mon compte</h3>
+      <p class="compte-fenetre__aide" id="compte-suppression-aide"></p>
+      <p class="ajout__erreur" id="compte-suppression-erreur" role="alert" hidden></p>
+      <div class="partage__actions">
+        <button type="button" class="bouton-discret" id="compte-supprimer">Supprimer mon compte</button>
+        <button type="button" class="bouton-orange" id="compte-supprimer-oui" hidden>Oui, supprimer mon compte</button>
+        <button type="button" class="bouton-discret" id="compte-supprimer-non" hidden>Annuler</button>
+      </div>
+    </div>
   </div>
 </dialog>
 

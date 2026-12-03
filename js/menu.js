@@ -29,12 +29,17 @@ export const GOATY_GAMES_EN_LIGNE = false;
 /** Les adresses où le site est chez lui, en cours de fabrication. */
 const CHEZ_SOI = ['localhost', '127.0.0.1', '[::1]', ''];
 
+/** Vrai si le site est chez lui à cette adresse (« hote » : location.hostname), et non en ligne. */
+export function chezSoi(hote) {
+  return CHEZ_SOI.includes(hote);
+}
+
 /**
  * Vrai si ce monde se montre à cette adresse (« hote » : location.hostname). GOTY Club se montre partout ;
  * Goaty Games seulement chez soi, tant qu'il n'est pas ouvert.
  */
 export function mondeOuvert(monde, hote, enLigne = GOATY_GAMES_EN_LIGNE) {
-  return monde !== 'goaty' || enLigne === true || CHEZ_SOI.includes(hote);
+  return monde !== 'goaty' || enLigne === true || chezSoi(hote);
 }
 
 /** Le voile qui couvre le passage d'un monde à l'autre : le temps qu'il met à se fermer, en millisecondes. */

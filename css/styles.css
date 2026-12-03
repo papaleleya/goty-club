@@ -3781,6 +3781,162 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   color: var(--doux);
 }
 
+/* ---------- Le compte (hors maquette) ----------
+   Dans le profil, un bloc propose de créer un compte ou de se connecter, puis dit qui est connecté et si tout
+   est bien enregistré. Sa fenêtre reprend celle du partage (« .partage ») : cette section n'ajoute que ses
+   champs, ses petits textes et le choix entre deux sauvegardes. Voir js/ecran-compte.js. */
+
+.compte {
+  padding: 22px 24px;
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--reflet);
+  color: var(--clair);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  animation: monte 0.5s var(--glisse) 0.25s backwards;
+}
+
+.compte :focus-visible {
+  outline-color: var(--orange);
+}
+
+.compte__texte {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.compte__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 20px;
+  line-height: 26px;
+  text-transform: uppercase;
+}
+
+.compte__phrase {
+  margin: 0;
+}
+
+/* Le pseudo de la personne connectée, dans la phrase du bloc. */
+.compte__phrase strong {
+  color: var(--orange);
+}
+
+.compte__etat {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.compte__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* La fenêtre : chaque visage est une colonne (le formulaire, le choix, « Mon compte »). */
+.compte-fenetre__partie {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.compte-fenetre__texte {
+  margin: 0;
+}
+
+.compte-fenetre__aide {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Le titre d'un groupe de « Mon compte » (le mot de passe, ce que le site garde, la suppression). Un peu d'air
+   au-dessus : il ressemble aux libellés des champs, et sans cela les groupes se suivent sans se distinguer. */
+.compte-fenetre__sous-titre {
+  margin: 8px 0 0;
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.compte-fenetre .champ__label {
+  color: var(--bleu);
+}
+
+/* « J'ai déjà un compte » : un lien, sous le formulaire. */
+.compte-fenetre__bascule {
+  -webkit-appearance: none;
+  appearance: none;
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair);
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Les deux sauvegardes entre lesquelles choisir : celle du compte, celle de l'appareil. */
+.compte-fenetre__choix {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.compte-fenetre__choix > div {
+  padding: 14px 16px;
+  background: var(--creux);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compte-fenetre__choix dt {
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.compte-fenetre__choix dd {
+  margin: 0;
+}
+
+/* Pendant qu'une demande est en route, ses boutons attendent. */
+.compte-fenetre button:disabled,
+.compte button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* ---------- La vie du site : petits détails animés (hors maquette) ----------
    Rien ici ne change une taille, une couleur ou une position de la maquette : ce sont des mouvements.
    Ils passent par « translate », « rotate » et « scale », qui s'ajoutent au « transform » de la maquette
@@ -4614,6 +4770,21 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   }
 
   /* --- Le profil --- */
+
+  /* Le bloc du compte : le texte, puis ses boutons sur toute la largeur. */
+  .compte {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .compte__actions {
+    flex: 1 1 100%;
+  }
+
+  .compte__actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 
   .chiffres {
     gap: 8px;

@@ -19,8 +19,12 @@ import { creerCarteJeu, eveiller, retourner } from './carte-jeu.js';
 import { animationsReduites, creer } from './dom.js';
 import { AMBIANCES, AMBIANCE_DES_CARTES, COUPS_NORDIQUES, SONS_DES_CARTES } from './sons-cartes.js';
 
-const LR = RARETES.length - 1;
-const UR = LR - 1;
+// Les raretés qui ont leur effet, par leur place dans RARETES. Une R et une RR se retournent sans rien de plus.
+const rangDe = (id) => RARETES.findIndex((rarete) => rarete.id === id);
+const LR = rangDe('lr');
+const UR = rangDe('ur');
+const SSR = rangDe('ssr');
+const SR = rangDe('sr');
 
 /** Ce que la scène dit sous les cartes, selon le moment. */
 const CONSIGNES = {
@@ -93,16 +97,71 @@ export function debutDuFilm(duree, voulu) {
 }
 
 /**
+ * Là où un film finit, en secondes. « voulu » : la fin choisie pour ce film, s'il y en a une (50 secondes pour
+ * celui de World of Warcraft, dont on ne montre pas la suite). Elle doit tomber après son début (« debut ») et
+ * avant sa vraie fin : sinon, le film va jusqu'au bout. Tout ce qui se règle sur la fin d'un film (le moment
+ * du retour, le fondu de la musique, l'image qui s'efface) se règle sur cette fin-là.
+ */
+export function finDuFilm(duree, voulu, debut = 0) {
+  const bout = Number.isFinite(duree) && duree > 0 ? duree : 0;
+  if (!Number.isFinite(voulu) || voulu <= 0 || voulu <= debutDuFilm(duree, debut)) return bout;
+  return bout > 0 ? Math.min(voulu, bout) : voulu;
+}
+
+/**
  * Le moment d'un film, en secondes, où il recule au fond de la scène pour laisser revenir l'invocation.
  * « voulu » : le moment choisi pour ce film, s'il y en a un (13,5 secondes pour celui de Skyrim) ; il doit
  * tomber après le début du film. Sinon, le film garde l'écran pendant la moitié de ce qu'il a à montrer,
- * 14 secondes au plus : un film qui commence à 14 secondes recule à 28.
+ * 14 secondes au plus : un film qui commence à 14 secondes recule à 28. « duree » : là où le film finit
+ * (sa durée, ou la fin qu'on lui a choisie : voir finDuFilm).
  */
 export function momentDuRetour(duree, voulu, debut = 0) {
   if (!Number.isFinite(duree) || duree <= 0) return 0;
   const depart = debutDuFilm(duree, debut);
   if (Number.isFinite(voulu) && voulu > depart) return Math.min(voulu, duree);
   return depart + Math.min((duree - depart) * 0.5, PLEIN_ECRAN_MAX);
+}
+
+/**
+ * La bande de cinéma où passe un film : toute la largeur de la fenêtre, et en hauteur cette part de la largeur,
+ * au plus. La même forme que « .ouverture__ecran » dans la feuille de style.
+ */
+const HAUTEUR_DE_LA_BANDE = 0.75;
+
+/** Un film remplit la bande tant qu'elle ne lui coupe pas plus que cette part de sa hauteur. */
+const PART_COUPEE_MAX = 0.1;
+
+/** En fond, l'écran du film ne grossit jamais plus que ça : au-delà, l'image n'est plus qu'une bouillie. */
+const ZOOM_MAX = 2.6;
+
+const mesuresValables = (...mesures) => mesures.every((mesure) => Number.isFinite(mesure) && mesure > 0);
+
+/**
+ * La façon de montrer un film tant qu'il a l'écran : 'plein' (il remplit la bande de cinéma, quitte à y perdre
+ * ses bords) ou 'entier' (on le voit tout entier, avec de la nuit autour). Un film large remplit la bande : il
+ * n'y perd qu'un peu de ses côtés. Un film carré ou tout en hauteur y perdrait son haut et son bas, là où sont
+ * souvent son titre et ses textes (le logo du clip de GTA V était coupé) : on le montre en entier.
+ * « film » et « fenetre » : { largeur, hauteur }. « voulu » : 'plein' ou 'entier', pour choisir soi-même.
+ * Sans mesures (le film n'a pas encore dit sa taille), il remplit la bande, comme avant.
+ */
+export function cadrageDuFilm(film, fenetre, voulu) {
+  if (!film || !fenetre || !mesuresValables(film.largeur, film.hauteur, fenetre.largeur, fenetre.hauteur)) return 'plein';
+  if (voulu === 'plein' || voulu === 'entier') return voulu;
+  const bande = fenetre.largeur / Math.min(fenetre.hauteur, fenetre.largeur * HAUTEUR_DE_LA_BANDE);
+  const forme = film.largeur / film.hauteur;
+  // Un film moins large que la bande y garde sa largeur, et perd en haut et en bas cette part de sa hauteur.
+  const coupe = 1 - forme / bande;
+  return coupe > PART_COUPEE_MAX ? 'entier' : 'plein';
+}
+
+/**
+ * De combien grossir l'écran du film pour qu'il couvre toute la fenêtre quand il passe en fond : un rien de
+ * plus que le strict nécessaire, et jamais plus que ZOOM_MAX. « ecran » et « fenetre » : { largeur, hauteur }.
+ */
+export function zoomDuFond(ecran, fenetre) {
+  if (!ecran || !fenetre || !mesuresValables(ecran.largeur, ecran.hauteur, fenetre.largeur, fenetre.hauteur)) return 1.5;
+  const couvrir = Math.max(fenetre.largeur / ecran.largeur, fenetre.hauteur / ecran.hauteur);
+  return Math.min(ZOOM_MAX, Math.max(1, couvrir * 1.04));
 }
 
 /**
@@ -127,8 +186,9 @@ export function volumeDeLAmbiance(ecoule, duree) {
  * - sons, fete            : les sons et les confettis du site (voir js/sons.js et js/fete.js) ;
  * - jaquettes             : le contenu de data/jaquettes.json ;
  * - cinematiques          : les cartes qui ont un film, { idDeLaCarte: adresseDuFilm }. Pour choisir soi-même où
- *                           le film commence et le moment du retour à l'invocation :
- *                           { idDeLaCarte: { film: adresse, debut: secondes, retour: secondes } } ;
+ *                           le film commence, où il finit et le moment du retour à l'invocation :
+ *                           { idDeLaCarte: { film: adresse, debut: secondes, fin: secondes, retour: secondes } },
+ *                           et si on veut « cadrage » : 'plein' ou 'entier' (voir cadrageDuFilm) ;
  * - surDemande            : appelée quand la personne demande à ouvrir le booster affiché ;
  * - surFin                : appelée quand les cinq cartes sont retournées.
  */
@@ -175,12 +235,16 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
   let devoilees = new Set(); // les rangs des cartes déjà retournées
   let courante = 0; // en pile : le rang de la carte du dessus
   let occupe = false; // vrai pendant un effet : les clics attendent
+  let rafale = false; // vrai pendant « Tout retourner », pauses comprises : rien d'autre ne retourne une carte
+  let enCours = 0; // le nombre de cartes en train de se retourner : la scène n'est finie que lorsqu'il retombe à zéro
+  let texteDAttente = CONSIGNES.attente; // ce que la scène dit sous le booster fermé (voir direEnAttente)
   let seance = 0; // le numéro de l'ouverture en cours : un effet qui finit après une remise à zéro est ignoré
   let finAutomatique = 0;
   const films = new Map(); // id de carte → la promesse de son film, chargé une seule fois
   const filmsPrets = new Map(); // id de carte → l'adresse en mémoire de son film, une fois arrivé
   let finDuPleinEcran = null; // tant qu'un film a tout l'écran : la fonction qui lance le retour à l'invocation
   let retourDuFilm = null; // pendant le retour et l'ambiance : { depart, reste }, en secondes du film
+  let finChoisie = 0; // la fin choisie pour le film qui joue, en secondes du film ; 0 s'il va jusqu'au bout
   let horlogeDuFilm = 0; // règle le volume du film, de son entrée à sa fin
   let gardeDuFilm = 0; // la minuterie qui fait avancer les choses même si le film cale
   let finDuRetour = 0; // la minuterie qui retire la classe du retour, une fois la scène revenue
@@ -197,7 +261,8 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     const largeur = scene.clientWidth;
     const hauteur = scene.clientHeight;
     const carte = Math.round(Math.min(largeur * 0.56, 250, hauteur * 0.44));
-    const booster = Math.round(Math.min(largeur * 0.5, 220, hauteur * 0.52));
+    // Un peu plus grand depuis que les sachets sont des dessins (220 px au plus avant) : on doit voir ce qu'ils montrent.
+    const booster = Math.round(Math.min(largeur * 0.56, 240, hauteur * 0.52));
     scene.style.setProperty('--carte', `${carte}px`);
     scene.style.setProperty('--booster', `${booster}px`);
     return { largeur, hauteur, carte, booster };
@@ -269,11 +334,20 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
   }
 
   function direLaConsigne() {
-    if (etat === 'attente') dire(CONSIGNES.attente);
+    if (etat === 'attente') dire(texteDAttente);
     else if (etat !== 'cartes') dire('');
     else if (mode === 'rangee') dire(CONSIGNES.rangee);
     else if (devoilees.size === 0) dire(CONSIGNES.premiere);
     else dire(devoilees.size >= tirage.length ? CONSIGNES.derniere : CONSIGNES.suivante);
+  }
+
+  /**
+   * Ce que la scène dit sous le booster fermé : « Clique sur le booster pour l'ouvrir. », ou un autre texte quand
+   * on ne peut pas l'ouvrir (plus de booster gratuit). Sans texte : la consigne habituelle.
+   */
+  function direEnAttente(texte = '') {
+    texteDAttente = texte || CONSIGNES.attente;
+    if (etat === 'attente') direLaConsigne();
   }
 
   /** Écrit sous la scène la carte qu'on vient de découvrir : sa rareté, son titre. */
@@ -345,6 +419,8 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
   // ---------- La cinématique ----------
   // Trois temps.
   // 1. Le film : il sort de la lumière, prend tout l'écran, et sa musique monte. Le reste de la page se fige.
+  //    Un film large remplit une bande de cinéma ; un film carré ou tout en hauteur est montré en entier
+  //    (voir cadrageDuFilm).
   // 2. Le retour : le film passe derrière la scène, grossit jusqu'à couvrir l'écran et pâlit, pendant que la
   //    scène réapparaît devant lui. Quand elle est revenue à moitié, la carte se retourne.
   // 3. L'ambiance : le film reste en fond, de plus en plus pâle, et sa musique continue, un peu moins fort,
@@ -417,10 +493,11 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     for (const fondu of fondus) fondu.cancel();
     fondus = [];
     retourDuFilm = null;
+    finChoisie = 0;
     film.pause();
     cine.hidden = true;
     passer.hidden = true;
-    cine.classList.remove('ouverture__cine--visible', 'ouverture__cine--fond');
+    cine.classList.remove('ouverture__cine--visible', 'ouverture__cine--fond', 'ouverture__cine--entier');
     zone.classList.remove('ouverture--retour', 'ouverture--ambiance');
     delete zone.dataset.ambiance;
   }
@@ -469,7 +546,11 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
 
     const duree = Number.isFinite(film.duration) && film.duration > 0 ? film.duration : 12;
     const depart = debutDuFilm(duree, reglage.debut);
-    const retour = momentDuRetour(duree, reglage.retour, depart);
+    // Là où le film s'arrête : sa vraie fin, ou celle qu'on lui a choisie. Le retour, la musique et l'image qui
+    // s'efface se règlent dessus (voir revenirDuFilm).
+    const fin = finDuFilm(duree, reglage.fin, depart);
+    finChoisie = fin < duree ? fin : 0;
+    const retour = momentDuRetour(fin, reglage.retour, depart);
     const pleinEcran = Math.max(0, retour - depart); // le temps que le film garde l'écran, en secondes
     const debut = performance.now();
     // Le volume, du début à la fin : il monte pendant l'entrée, tient pendant le film, puis baisse peu à peu
@@ -485,7 +566,15 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     // L'entrée : la scène s'éclaire, et le film sort de la lumière. Tant qu'il a l'écran, il avance très
     // lentement vers nous.
     eclair();
-    film.style.transitionDuration = `${Math.max(6, pleinEcran).toFixed(1)}s`;
+    const avance = `${Math.max(6, pleinEcran).toFixed(1)}s`;
+    film.style.transitionDuration = avance;
+    // Un film carré ou tout en hauteur est montré en entier : l'écran prend sa forme (voir cadrageDuFilm, et
+    // « .ouverture__cine--entier » dans la feuille de style). C'est alors l'écran qui avance, pas le film dedans.
+    const taille = { largeur: film.videoWidth, hauteur: film.videoHeight };
+    const entier = cadrageDuFilm(taille, { largeur: cine.clientWidth, hauteur: cine.clientHeight }, reglage.cadrage) === 'entier';
+    cine.classList.toggle('ouverture__cine--entier', entier);
+    cine.style.setProperty('--plein-ecran', avance);
+    if (entier) cine.style.setProperty('--forme', (taille.largeur / taille.hauteur).toFixed(4));
     void cine.offsetWidth; // le film est posé, invisible : à partir d'ici, il apparaît
     cine.classList.add('ouverture__cine--visible');
     passer.textContent = BOUTONS_DU_FILM.ecran;
@@ -511,14 +600,16 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
    */
   function revenirDuFilm() {
     const depart = film.currentTime;
-    const duree = Number.isFinite(film.duration) && film.duration > 0 ? film.duration : depart;
+    // La fin du film : celle qu'on lui a choisie, sinon la sienne. À ce moment-là, la musique s'est tue et
+    // l'image s'est effacée ; le lecteur est rangé juste après (le film ne joue pas plus loin).
+    const duree = finChoisie > 0 ? finChoisie : Number.isFinite(film.duration) && film.duration > 0 ? film.duration : depart;
     const reste = Math.max(0, duree - depart);
     const fondu = Math.max(reste * 1000, RETOUR_DU_FILM); // un film fini se retire quand même en douceur
     retourDuFilm = { depart, reste };
 
-    // L'écran du film est une bande : on dit à la feuille de style de combien la grossir pour couvrir la fenêtre.
-    const bande = ecran.getBoundingClientRect().height;
-    const zoom = bande > 0 ? Math.min(2.6, Math.max(1, (cine.clientHeight / bande) * 1.04)) : 1.5;
+    // L'écran du film est une bande, ou un cadre à la forme du film : on dit à la feuille de style de combien le
+    // grossir pour couvrir la fenêtre.
+    const zoom = zoomDuFond({ largeur: ecran.offsetWidth, hauteur: ecran.offsetHeight }, { largeur: cine.clientWidth, hauteur: cine.clientHeight });
     cine.style.setProperty('--zoom', zoom.toFixed(3));
 
     zone.classList.add('ouverture--retour', 'ouverture--ambiance');
@@ -674,6 +765,7 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     const element = place.firstElementChild;
     const rarete = RARETES[carte.rarete].id;
     occupe = true;
+    enCours += 1;
     devoilees.add(rang);
     place.classList.remove('ouverture__place--cliquable');
     place.removeAttribute('tabindex');
@@ -698,8 +790,8 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
       if (numero !== seance) return;
       jouer(rarete);
       annoncer(rang);
-      if (carte.rarete >= 1) onde(place, rarete);
-      if (carte.rarete === 2) lueur(place, rarete, 0.6);
+      if (carte.rarete >= SR) onde(place, rarete);
+      if (carte.rarete === SSR) lueur(place, rarete, 0.6);
       if (carte.rarete === UR) {
         onde(place, rarete, 160);
         const centre = centreDe(place);
@@ -708,6 +800,10 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
       }
     }
     if (numero !== seance) return;
+    // Une autre carte est encore en train de se retourner (ça ne devrait pas arriver, mais une LR ne doit jamais
+    // perdre son grand moment) : c'est elle qui rendra la main, et qui finira la scène.
+    enCours -= 1;
+    if (enCours > 0) return;
     occupe = false;
     direLaConsigne();
     if (devoilees.size >= tirage.length) {
@@ -730,7 +826,7 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
 
   /** En pile : un clic range la carte qu'on vient de voir et retourne la suivante. */
   async function avancer() {
-    if (etat !== 'cartes' || occupe) return;
+    if (etat !== 'cartes' || occupe || rafale) return;
     if (mode === 'rangee') {
       const rang = tirage.findIndex((carte, place) => !devoilees.has(place));
       if (rang >= 0) await decouvrir(rang);
@@ -752,10 +848,15 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     await decouvrir(courante);
   }
 
-  /** Retourne toutes les cartes qui restent, l'une après l'autre. */
+  /**
+   * Retourne toutes les cartes qui restent, l'une après l'autre. Tant que ça dure, pauses comprises, un autre clic
+   * (sur ce bouton ou sur une carte) ne fait rien : deux cartes ne se retournent jamais en même temps. Sans cela,
+   * deux clics rapides déclaraient la scène finie pendant qu'une LR attendait encore son grand moment.
+   */
   async function toutRetourner() {
-    if (etat !== 'cartes' || occupe) return;
+    if (etat !== 'cartes' || occupe || rafale) return;
     const numero = seance;
+    rafale = true;
     if (mode === 'pile') {
       // On les voit toutes d'un coup : la pile s'étale d'abord en rangée.
       mode = 'rangee';
@@ -763,11 +864,13 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
       await pause(450);
     }
     for (let rang = 0; rang < tirage.length; rang += 1) {
-      if (numero !== seance || etat !== 'cartes') return;
+      if (numero !== seance || etat !== 'cartes') break;
       if (devoilees.has(rang)) continue;
       await decouvrir(rang);
+      if (numero !== seance) break;
       await pause(140);
     }
+    if (numero === seance) rafale = false;
   }
 
   /** Remet la scène à vide : plus de booster, plus de cartes. Si un film joue, il s'éteint, musique comprise. */
@@ -775,6 +878,8 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     seance += 1;
     clearTimeout(finAutomatique);
     occupe = false;
+    rafale = false;
+    enCours = 0;
     etat = 'vide';
     tirage = [];
     devoilees = new Set();
@@ -794,13 +899,16 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     dire('');
   }
 
-  /** Pose un booster fermé au milieu de la scène : il attend qu'on clique. */
-  function montrerLeBooster({ nom, couleur }) {
+  /**
+   * Pose un booster fermé au milieu de la scène : il attend qu'on clique. « sachet » : son nom, sa couleur, et son
+   * image s'il en a une (voir sachetDUnBooster dans js/booster.js).
+   */
+  function montrerLeBooster(sachet) {
     vider(); // un film encore en fond s'arrête, musique comprise : on passe à autre chose
     etat = 'attente';
     geometrie();
     socle.style.opacity = '';
-    socle.append(creerBooster({ nom, couleur }));
+    socle.append(creerBooster(sachet));
     if (!reduit()) socle.animate([{ opacity: 0, scale: 0.8, translate: '0 30px' }, { opacity: 1, scale: 1, translate: '0 0' }], { duration: 450, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.3)' });
     direLaConsigne();
   }
@@ -886,7 +994,7 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
 
   /** Un clic (ou la touche Entrée) sur la scène : ouvrir le booster, retourner une carte, passer à la suivante. */
   function agir(cible) {
-    if (occupe) return;
+    if (occupe || rafale) return;
     if (etat === 'attente') {
       surDemande();
       return;
@@ -916,6 +1024,7 @@ export function creerOuverture(zone, { sons, fete, jaquettes = null, cinematique
     avancer,
     toutRetourner,
     vider,
+    direEnAttente,
     /** Où en est la scène : 'vide', 'attente', 'ouverture', 'cartes' ou 'fini'. */
     etat: () => etat,
   };

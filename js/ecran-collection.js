@@ -1,15 +1,20 @@
 // GOTY Club : l'écran « Ma collection » (hors maquette).
-// Les cartes gagnées dans les boosters, de la plus rare à la plus courante : le compteur, les doubles à vendre
-// contre des gemmes, une pastille par rareté pour ne voir que celle-là, et chaque carte en grand quand on
-// clique dessus. Les règles (ce que vaut une carte, ce qu'est un double) sont dans js/cartes.js.
+// Les cartes gagnées dans les boosters, de la plus rare à la plus courante, ou celles qui manquent encore : le
+// compteur, les doubles à vendre contre des gemmes, une recherche, une pastille par rareté pour ne voir que
+// celle-là, et chaque carte en grand quand on clique dessus. Les règles (ce que vaut une carte, ce qu'est un
+// double, de quel booster elle sort) sont dans js/cartes.js.
 
-import { RARETES, bilanDuClasseur, exemplairesDe, valeurDe, vendre, vendreLesDoublons } from './cartes.js';
+import { RARETES, bilanDuClasseur, boostersDUneCarte, exemplairesDe, valeurDe, vendre, vendreLesDoublons } from './cartes.js';
 import { creerCarteJeu, enMilliers, eveiller, faireBrillerLesCartes, pencherLesCartes } from './carte-jeu.js';
 import { SONS_DES_CARTES } from './sons-cartes.js';
+import { normaliser } from './logique.js';
 import { attribut, creer, ecrire, reglerJauge } from './dom.js';
 
 /** Le nombre de cartes affichées d'un coup : au-delà, un bouton montre les suivantes. */
 const PAR_PAGE = 60;
+
+/** Le temps laissé à la personne pour finir de taper avant de refaire la grille, en millisecondes. */
+const ATTENTE_DE_LA_RECHERCHE = 140;
 
 /** La largeur d'une petite carte de la grille, et celle de la carte en grand : pour charger la bonne jaquette. */
 const LARGEUR_D_UNE_PETITE_CARTE = '130px';
@@ -24,14 +29,38 @@ const tantDeGemmes = (nombre) => `${enMilliers(nombre)} ${nombre > 1 ? 'gemmes' 
 /** « 1 double », « 5 doubles ». */
 const tantDeDoubles = (nombre) => `${enMilliers(nombre)} ${nombre > 1 ? 'doubles' : 'double'}`;
 
+/** Un nom entre guillemets, avec leurs espaces insécables : « RPG ». */
+const entreGuillemets = (nom) => `« ${nom} »`;
+
+/** Ce qu'on cherche dans une carte : le nom du jeu, son studio et son année, sans accents ni majuscules. */
+const textesDesCartes = new WeakMap();
+function texteDUneCarte(carte) {
+  let texte = textesDesCartes.get(carte);
+  if (texte === undefined) {
+    texte = normaliser(`${carte.title} ${carte.studio} ${carte.annee}`);
+    textesDesCartes.set(carte, texte);
+  }
+  return texte;
+}
+
 /**
- * Les cartes d'un classeur, dans l'ordre où la collection les montre : les plus rares d'abord, puis, dans une
- * même rareté, l'ordre du site (année après année). « rarete » : le rang d'une rareté pour ne garder qu'elle,
- * ou null pour toutes.
+ * Les cartes que la collection montre, dans son ordre : les plus rares d'abord, puis, dans une même rareté,
+ * l'ordre du site (année après année).
+ * - rarete     : le rang d'une rareté pour ne garder qu'elle, ou null pour toutes ;
+ * - manquantes : faux pour les cartes que la personne a, vrai pour celles qu'elle n'a pas encore ;
+ * - recherche  : ce qu'elle a tapé. Chaque mot doit se trouver dans le nom du jeu, son studio ou son année
+ *                (« zelda wind », « valve 2007 »), sans tenir compte des accents ni des majuscules.
  */
-export function cartesDeLaCollection(serie, classeur, rarete = null) {
+export function cartesDeLaCollection(serie, classeur, rarete = null, { manquantes = false, recherche = '' } = {}) {
+  const mots = normaliser(recherche).split(/\s+/).filter(Boolean);
   return serie.cartes
-    .filter((carte) => exemplairesDe(classeur, carte.id) > 0 && (rarete === null || carte.rarete === rarete))
+    .filter((carte) => {
+      if ((exemplairesDe(classeur, carte.id) > 0) === manquantes) return false;
+      if (rarete !== null && carte.rarete !== rarete) return false;
+      if (mots.length === 0) return true;
+      const texte = texteDUneCarte(carte);
+      return mots.every((mot) => texte.includes(mot));
+    })
     .sort((a, b) => b.rarete - a.rarete || a.numero - b.numero);
 }
 
@@ -43,6 +72,35 @@ export function indiceDeLaCollection(bilan) {
   return 'Aucun double à vendre.';
 }
 
+/**
+ * Ce que l'écran dit quand la grille est vide : rien ne correspond à la recherche, il ne manque aucune carte, ou
+ * la personne n'a pas encore de carte (de cette rareté). « rarete » est le rang de la rareté choisie, ou null.
+ */
+export function messageSansCarte({ manquantes = false, rarete = null, recherche = '' } = {}) {
+  const sigle = rarete === null ? '' : ` ${RARETES[rarete].sigle}`;
+  const cherche = String(recherche).trim();
+  if (cherche) {
+    return manquantes
+      ? `Aucune des cartes${sigle} qui te manquent ne correspond à ${entreGuillemets(cherche)}.`
+      : `Aucune de tes cartes${sigle} ne correspond à ${entreGuillemets(cherche)}.`;
+  }
+  if (manquantes) return `Il ne te manque aucune carte${sigle}.`;
+  if (rarete === null) return "Tu n'as pas encore de carte. Ouvre ton premier booster : il y en a cinq dedans.";
+  return `Tu n'as pas encore de carte${sigle}.`;
+}
+
+/**
+ * D'où sort une carte qu'on n'a pas encore, en une ou deux phrases. « noms » sont les noms de ses boosters,
+ * celui où elle a le plus de chances d'abord (voir boostersDUneCarte dans js/cartes.js).
+ */
+export function texteDesBoosters(noms) {
+  if (noms.length === 0) return '';
+  if (noms.length === 1) return `Elle sort du booster ${entreGuillemets(noms[0])}.`;
+  const autres = noms.slice(1).map(entreGuillemets);
+  const suite = autres.length === 1 ? `du booster ${autres[0]}` : `des boosters ${autres.slice(0, -1).join(', ')} et ${autres[autres.length - 1]}`;
+  return `C'est dans un booster ${entreGuillemets(noms[0])} qu'elle a le plus de chances de sortir. Elle sort aussi ${suite}.`;
+}
+
 export function creerCollection(app) {
   const compte = document.getElementById('collection-compte');
   const indice = document.getElementById('collection-indice');
@@ -51,7 +109,12 @@ export function creerCollection(app) {
   const vendreTout = document.getElementById('collection-vendre');
   const texteDeLaVente = document.getElementById('collection-vendre-texte');
   const message = document.getElementById('collection-message');
+  const champ = document.getElementById('collection-cherche');
+  const vues = document.getElementById('collection-vues');
+  const nombreDesMiennes = document.getElementById('collection-miennes');
+  const nombreDesManquantes = document.getElementById('collection-manquantes');
   const pastilles = document.getElementById('collection-raretes');
+  const annonce = document.getElementById('collection-annonce');
   const grille = document.getElementById('collection-grille');
   const zoneDeLaSuite = document.getElementById('collection-suite-zone');
   const suite = document.getElementById('collection-suite');
@@ -62,14 +125,18 @@ export function creerCollection(app) {
   const placeDeLaCarte = document.getElementById('carte-vue-carte');
   const titreDeLaCarte = document.getElementById('carte-vue-titre');
   const detailDeLaCarte = document.getElementById('carte-vue-detail');
+  const boostersDeLaCarte = document.getElementById('carte-vue-boosters');
   const resume = document.getElementById('carte-vue-resume');
   const vendreUne = document.getElementById('carte-vue-vendre');
   const texteDeLaVenteDUne = document.getElementById('carte-vue-vendre-texte');
 
   let rarete = null; // la rareté affichée (son rang), ou null pour toutes
+  let manquantes = false; // faux : les cartes qu'on a ; vrai : celles qu'on n'a pas encore
+  let recherche = ''; // ce que la personne a tapé dans « Chercher une carte »
   let montrees = PAR_PAGE; // le nombre de cartes affichées
   let carteOuverte = null; // la carte montrée en grand
   let arreterLesClinsDOeil = null;
+  let attente = 0; // le minuteur de la recherche
 
   // ---------- Le haut de l'écran ----------
 
@@ -80,13 +147,16 @@ export function creerCollection(app) {
     reglerJauge(jauge, bilan.uniques, bilan.total, `${tantDeCartes(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
     vendreTout.hidden = bilan.doublons === 0;
     // La gemme est dessinée juste après le nombre, dans la page.
-    ecrire(texteDeLaVente, `Vendre mes ${tantDeDoubles(bilan.doublons)}\u00a0: +${enMilliers(bilan.gemmesDesDoublons)}`);
+    ecrire(texteDeLaVente, `Vendre mes ${tantDeDoubles(bilan.doublons)} : +${enMilliers(bilan.gemmesDesDoublons)}`);
     return bilan;
   }
 
-  /** Une pastille « Toutes », puis une par rareté, de la plus rare à la plus courante, avec ce qu'on en a. */
+  /**
+   * Une pastille « Toutes », puis une par rareté, de la plus rare à la plus courante, avec ce qu'on en a.
+   * « Toutes » n'a pas de nombre : il est déjà sur les deux pastilles du haut.
+   */
   function montrerLesPastilles(bilan) {
-    const choix = [{ rang: null, nom: 'Toutes', nombre: `${enMilliers(bilan.uniques)}` }];
+    const choix = [{ rang: null, nom: 'Toutes', nombre: '' }];
     for (let rang = RARETES.length - 1; rang >= 0; rang -= 1) {
       choix.push({ rang, nom: RARETES[rang].sigle, nombre: `${enMilliers(bilan.parRarete[rang].uniques)} sur ${enMilliers(bilan.parRarete[rang].total)}` });
     }
@@ -97,42 +167,51 @@ export function creerCollection(app) {
         pastille.dataset.rarete = rang === null ? '' : RARETES[rang].id;
         pastille.dataset.rang = rang === null ? '' : String(rang);
         pastille.setAttribute('aria-pressed', rang === rarete ? 'true' : 'false');
-        pastille.append(creer('span', 'rarete__nom', nom), creer('span', 'rarete__nombre', nombre));
+        pastille.append(creer('span', 'rarete__nom', nom));
+        if (nombre) pastille.append(creer('span', 'rarete__nombre', nombre));
         if (rang !== null) attribut(pastille, 'title', RARETES[rang].nom);
         return pastille;
       }),
     );
-    pastilles.hidden = bilan.uniques === 0;
   }
 
   // ---------- La grille ----------
 
   function caseDe(carte) {
     const exemplaires = exemplairesDe(app.classeur, carte.id);
-    const bloc = creer('li', 'classeur__case');
+    const bloc = creer('li', `classeur__case${exemplaires === 0 ? ' classeur__case--manquante' : ''}`);
     const bouton = creer('button', 'classeur__ouvrir');
     bouton.type = 'button';
     bouton.dataset.id = carte.id;
-    bouton.setAttribute('aria-label', `${carte.title}, ${RARETES[carte.rarete].sigle}${exemplaires > 1 ? `, ${exemplaires} exemplaires` : ''}. Voir la carte en grand.`);
-    bloc.append(creerCarteJeu(carte, { jaquettes: app.jaquettes, place: LARGEUR_D_UNE_PETITE_CARTE }));
+    let precision = '';
+    if (exemplaires === 0) precision = ", tu ne l'as pas encore";
+    else if (exemplaires > 1) precision = `, ${exemplaires} exemplaires`;
+    bouton.setAttribute('aria-label', `${carte.title}, ${RARETES[carte.rarete].sigle}${precision}. Voir la carte en grand.`);
+    bloc.append(creerCarteJeu(carte, { jaquettes: app.jaquettes, place: LARGEUR_D_UNE_PETITE_CARTE, eteinte: exemplaires === 0 }));
     if (exemplaires > 1) bloc.append(creer('span', 'classeur__double', `×${exemplaires}`));
     bloc.append(creer('span', 'classeur__titre', carte.title), bouton);
     return bloc;
   }
 
+  /**
+   * La grille, d'après ce qu'on regarde : ses cartes ou celles qui manquent, une rareté, une recherche. Sur
+   * chacune des deux pastilles du haut : le nombre de cartes qu'on verrait en la choisissant.
+   */
   function montrerLaGrille() {
-    const cartes = cartesDeLaCollection(app.serie, app.classeur, rarete);
+    const miennes = cartesDeLaCollection(app.serie, app.classeur, rarete, { recherche });
+    const aTrouver = cartesDeLaCollection(app.serie, app.classeur, rarete, { manquantes: true, recherche });
+    ecrire(nombreDesMiennes, enMilliers(miennes.length));
+    ecrire(nombreDesManquantes, enMilliers(aTrouver.length));
+
+    const cartes = manquantes ? aTrouver : miennes;
     grille.replaceChildren(...cartes.slice(0, montrees).map(caseDe));
     const restantes = cartes.length - Math.min(montrees, cartes.length);
     zoneDeLaSuite.hidden = restantes === 0;
     ecrire(suite, `Afficher ${tantDeCartes(Math.min(PAR_PAGE, restantes))} de plus`);
 
-    const aucune = cartes.length === 0;
-    vide.hidden = !aucune;
-    if (aucune) {
-      const aucuneDuTout = rarete === null;
-      ecrire(vide, aucuneDuTout ? "Tu n'as pas encore de carte. Ouvre ton premier booster\u00a0: il y en a cinq dedans." : `Tu n'as pas encore de carte ${RARETES[rarete].sigle}.`);
-    }
+    vide.hidden = cartes.length > 0;
+    if (cartes.length === 0) ecrire(vide, messageSansCarte({ manquantes, rarete, recherche }));
+    return cartes.length;
   }
 
   function afficher() {
@@ -147,10 +226,16 @@ export function creerCollection(app) {
   function reinitialiser() {
     if (arreterLesClinsDOeil) arreterLesClinsDOeil();
     arreterLesClinsDOeil = null;
+    clearTimeout(attente);
     fermerLaCarte();
     message.hidden = true;
     ecrire(message, '');
+    ecrire(annonce, '');
     rarete = null;
+    manquantes = false;
+    recherche = '';
+    champ.value = '';
+    for (const vue of vues.querySelectorAll('[data-vue]')) vue.setAttribute('aria-pressed', vue.dataset.vue === 'miennes' ? 'true' : 'false');
     montrees = PAR_PAGE;
     grille.replaceChildren(); // les cartes ne restent pas dans la page quand on est sur un autre écran
   }
@@ -161,7 +246,7 @@ export function creerCollection(app) {
     app.sons.jouerNotes(SONS_DES_CARTES.gemmes);
     // Le texte n'est écrit qu'au moment de l'afficher, pour que les lecteurs d'écran l'annoncent.
     message.hidden = false;
-    ecrire(message, `${tantDeDoubles(vendues)} ${vendues > 1 ? 'vendus' : 'vendu'}\u00a0: +${tantDeGemmes(gagnees)}. Tu as maintenant ${tantDeGemmes(app.classeur.gemmes)}.`);
+    ecrire(message, `${tantDeDoubles(vendues)} ${vendues > 1 ? 'vendus' : 'vendu'} : +${tantDeGemmes(gagnees)}. Tu as maintenant ${tantDeGemmes(app.classeur.gemmes)}.`);
   }
 
   vendreTout.addEventListener('click', () => {
@@ -173,8 +258,27 @@ export function creerCollection(app) {
     direLaVente(vente.vendues, vente.gemmes);
   });
 
-  // ---------- Les pastilles, la suite, l'autre écran ----------
+  // ---------- La recherche, les pastilles, la suite, l'autre écran ----------
 
+  champ.addEventListener('input', () => {
+    // On attend que la personne ait fini de taper : la grille n'est pas refaite à chaque lettre.
+    clearTimeout(attente);
+    attente = setTimeout(() => {
+      recherche = champ.value;
+      montrees = PAR_PAGE;
+      const trouvees = montrerLaGrille();
+      // Pour les lecteurs d'écran : ce que la recherche a donné.
+      ecrire(annonce, recherche.trim() ? `${tantDeCartes(trouvees)} ${trouvees > 1 ? 'trouvées' : 'trouvée'}.` : '');
+    }, ATTENTE_DE_LA_RECHERCHE);
+  });
+  vues.addEventListener('click', (evenement) => {
+    const choisie = evenement.target instanceof Element ? evenement.target.closest('[data-vue]') : null;
+    if (!choisie) return;
+    manquantes = choisie.dataset.vue === 'manquantes';
+    montrees = PAR_PAGE;
+    for (const vue of vues.querySelectorAll('[data-vue]')) vue.setAttribute('aria-pressed', vue === choisie ? 'true' : 'false');
+    montrerLaGrille();
+  });
   pastilles.addEventListener('click', (evenement) => {
     const pastille = evenement.target instanceof Element ? evenement.target.closest('.rarete') : null;
     if (!pastille) return;
@@ -195,21 +299,26 @@ export function creerCollection(app) {
     const carte = carteOuverte;
     const exemplaires = exemplairesDe(app.classeur, carte.id);
     const rareteDeLaCarte = RARETES[carte.rarete];
+    let possession = "Tu ne l'as pas encore.";
+    if (exemplaires === 1) possession = 'Tu en as une.';
+    else if (exemplaires > 1) possession = `Tu en as ${exemplaires}.`;
     ecrire(titreDeLaCarte, carte.title);
-    ecrire(
-      detailDeLaCarte,
-      `${rareteDeLaCarte.sigle} · ${rareteDeLaCarte.nom} · ${tantDeGemmes(valeurDe(carte))}. ${exemplaires > 1 ? `Tu en as ${exemplaires}.` : 'Tu en as une.'}`,
-    );
+    ecrire(detailDeLaCarte, `${rareteDeLaCarte.sigle} · ${rareteDeLaCarte.nom} · ${tantDeGemmes(valeurDe(carte))}. ${possession}`);
+    // Une carte qu'on n'a pas : de quels boosters elle peut sortir. Tant qu'il n'y a qu'un booster, rien à dire.
+    const aDire = exemplaires === 0 && app.boosters.length > 1;
+    boostersDeLaCarte.hidden = !aDire;
+    ecrire(boostersDeLaCarte, aDire ? texteDesBoosters(boostersDUneCarte(app.boosters, carte).map((booster) => booster.nom)) : '');
     vendreUne.hidden = exemplaires < 2;
-    ecrire(texteDeLaVenteDUne, `Vendre un double\u00a0: +${enMilliers(valeurDe(carte))}`);
+    ecrire(texteDeLaVenteDUne, `Vendre un double : +${enMilliers(valeurDe(carte))}`);
   }
 
   function ouvrirLaCarte(id) {
     const carte = app.serie.parId.get(id);
-    if (!carte || exemplairesDe(app.classeur, id) === 0) return;
+    if (!carte) return;
     carteOuverte = carte;
-    const grande = creerCarteJeu(carte, { jaquettes: app.jaquettes, place: LARGEUR_DE_LA_GRANDE_CARTE });
-    eveiller(grande); // en grand, la carte brille sans arrêt : il n'y en a qu'une
+    const aElle = exemplairesDe(app.classeur, id) > 0;
+    const grande = creerCarteJeu(carte, { jaquettes: app.jaquettes, place: LARGEUR_DE_LA_GRANDE_CARTE, eteinte: !aElle });
+    if (aElle) eveiller(grande); // en grand, la carte qu'on a brille sans arrêt : il n'y en a qu'une
     placeDeLaCarte.replaceChildren(grande);
     montrerLaCarte();
     if (!fenetre.open) {

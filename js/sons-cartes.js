@@ -76,6 +76,10 @@ export const SONS_DES_CARTES = {
 
   // Ce qu'on entend quand une carte se découvre, d'après sa rareté : de plus en plus de notes, de plus en plus haut.
   r: [{ f: SOL5, t: 0, d: 0.14, v: 0.07, onde: 'triangle' }],
+  rr: [
+    { f: SOL5, t: 0, d: 0.12, v: 0.07, onde: 'triangle' },
+    { f: DO6, t: 0.07, d: 0.18, v: 0.07, onde: 'triangle' },
+  ],
   sr: [...clochette(DO6, 0, 0.16, 0.08), ...clochette(MI6, 0.08, 0.32, 0.08)],
   ssr: [...clochette(DO6, 0, 0.2, 0.09), ...clochette(MI6, 0.07, 0.2, 0.09), ...clochette(SOL6, 0.14, 0.2, 0.09), ...clochette(DO7, 0.21, 0.6, 0.1)],
   ur: [
