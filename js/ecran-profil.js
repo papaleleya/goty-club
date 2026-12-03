@@ -5,12 +5,14 @@
 // le profil se recalcule à chaque affichage, et la roulette ne retient ses propositions que tant que la page
 // reste ouverte.
 // En haut de l'écran, le bloc « Ton compte » : il est écrit par js/ecran-compte.js.
+// Pour quelqu'un de connecté, le bloc « Tes avis » : les avis qu'il a donnés sur des jeux, demandés à son compte
+// (voir js/avis.js et js/ecran-avis.js). Eux sont publics : chacun se lit dans la fiche de son jeu.
 // La roulette s'appuie aussi sur data/traits.json (les séries, les jeux proches, les thèmes, la durée de vie de
 // chaque jeu), chargé la première fois qu'on ouvre le profil. Sans lui, elle marche avec ce que le site sait déjà.
 
+import { mesAvisLus, phraseDeMesAvis } from './avis.js';
 import { CATEGORIES, nomDeCategorie } from './categories.js';
 import { animationsReduites, animer, copierGabarit, ecrire, poserJaquette } from './dom.js';
-import { creerEcranDuCompte } from './ecran-compte.js';
 import { jeuDuCatalogue } from './fiche.js';
 import { compter, gotyDe, numero } from './logique.js';
 import {
@@ -57,7 +59,7 @@ const TOURNOIS_MONTRES = 6;
 
 export function creerProfil(app) {
   const element = (id) => document.getElementById(id);
-  const compte = creerEcranDuCompte(app); // le bloc « Ton compte », en haut du profil, et sa fenêtre
+  const compte = app.ecranDuCompte; // le bloc « Ton compte », en haut du profil, et sa fenêtre (voir js/ecran-compte.js)
   const vide = element('profil-vide');
   const blocDesTournois = element('profil-tournois');
   const listeDesTournois = element('profil-tournois-liste');
@@ -66,6 +68,8 @@ export function creerProfil(app) {
   const noteDesTournois = element('profil-tournois-note');
   const blocDesJeux = element('profil-jeux');
   const listeDesJeux = element('profil-jeux-liste');
+  const blocDesAvis = element('profil-avis');
+  const listeDesAvis = app.avis.liste({ liste: element('profil-avis-liste'), suite: element('profil-avis-suite'), bouton: element('profil-avis-plus') });
   const blocDeLaRoulette = element('profil-roulette');
   const phraseDesGouts = element('profil-roulette-gouts');
   const choixDesGenres = element('profil-genres');
@@ -77,6 +81,9 @@ export function creerProfil(app) {
   const note = element('profil-roulette-note');
 
   let toutLHistorique = false; // vrai une fois qu'on a demandé à voir tous les tournois
+  let mesAvis = null; // les avis de la personne connectée (voir mesAvisLus dans js/avis.js), ou null tant qu'on ne les a pas
+  let avisFrais = false; // vrai une fois qu'ils ont été demandés pour cette visite de l'écran
+  let demandeDAvis = 0; // change à chaque demande : une réponse arrivée trop tard est jetée
 
   // ---------- Les genres de la roulette, créés une fois pour toutes ----------
 
@@ -214,6 +221,63 @@ export function creerProfil(app) {
       ),
     );
   }
+
+  // ---------- « Tes avis » ----------
+
+  function dessinerMesAvis() {
+    blocDesAvis.hidden = !mesAvis;
+    if (!mesAvis) return;
+    ecrire(element('profil-avis-aide'), phraseDeMesAvis(mesAvis.nombre));
+    listeDesAvis.remplir(mesAvis.liste, { garder: true });
+  }
+
+  /** Demande ses avis au compte de la personne. Sans réponse, on garde ceux qu'on montrait déjà. */
+  async function chargerMesAvis() {
+    demandeDAvis += 1;
+    const numeroDeLaDemande = demandeDAvis;
+    const reponse = await app.compte.lireMesAvis();
+    if (numeroDeLaDemande !== demandeDAvis || !reponse.ok) return;
+    mesAvis = mesAvisLus(app.catalogue, reponse.avis);
+    dessinerMesAvis();
+  }
+
+  /** Le bloc n'existe que pour quelqu'un de connecté. Ses avis sont demandés une fois par visite de l'écran. */
+  function afficherMesAvis() {
+    if (!app.compte.etat().connecte) {
+      demandeDAvis += 1;
+      mesAvis = null;
+      avisFrais = false;
+      dessinerMesAvis();
+      return;
+    }
+    dessinerMesAvis();
+    if (avisFrais) return;
+    avisFrais = true;
+    chargerMesAvis();
+  }
+
+  // La personne se connecte, se déconnecte ou change de compte : ce ne sont plus les mêmes avis. Les autres
+  // nouvelles du compte (un envoi, une panne) ne changent rien ici.
+  const cleDuCompte = () => {
+    const etat = app.compte.etat();
+    return `${etat.connecte}|${etat.pseudo}`;
+  };
+  let compteVu = cleDuCompte();
+  app.compte.ecouter(() => {
+    const cle = cleDuCompte();
+    if (cle === compteVu) return;
+    compteVu = cle;
+    demandeDAvis += 1;
+    mesAvis = null;
+    avisFrais = false;
+    if (app.ecran === 'profil') afficherMesAvis();
+    else dessinerMesAvis();
+  });
+  // Elle vient de publier, de changer ou d'effacer un avis, depuis la fiche d'un jeu : la liste suit.
+  app.avis.ecouter(() => {
+    avisFrais = false;
+    if (app.ecran === 'profil') afficherMesAvis();
+  });
 
   // ---------- La roulette ----------
 
@@ -359,13 +423,18 @@ export function creerProfil(app) {
     vide.hidden = duels > 0 || tournois.total > 0;
     afficherLesTournois(tournois);
     afficherLeClassement(carnet);
+    afficherMesAvis();
     afficherLaRoulette();
     if (aDesCategories) chargerLesTraits();
   }
 
   /** On quitte l'écran : la roulette s'arrête, et sa proposition s'efface. */
   function reinitialiser() {
-    compte.fermer();
+    compte.reinitialiser();
+    // Ses avis seront redemandés à la prochaine visite ; en attendant, la liste se replie.
+    avisFrais = false;
+    demandeDAvis += 1;
+    listeDesAvis.replier();
     window.clearTimeout(attente);
     tour += 1;
     zone.hidden = true;

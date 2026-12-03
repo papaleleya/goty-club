@@ -49,7 +49,8 @@ const DEPART_DU_TIROIR = 340;
 
 /**
  * Où est un écran : son monde, et sa rubrique dans le menu (aucune pour l'accueil).
- * Le choix d'un GOTY fait partie de « Liste GOTY », un duel de « Tournoi du GOAT ».
+ * Le choix d'un GOTY fait partie de « Liste GOTY », un duel de « Tournoi du GOAT ». Le profil d'un autre joueur
+ * (« joueur ») n'est la rubrique de personne : « Profil », dans le menu, c'est le sien.
  */
 export function lieuDe(ecran) {
   if (ecran === 'cartes') return { monde: 'goaty', rubrique: 'cartes' };

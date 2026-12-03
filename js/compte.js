@@ -105,6 +105,8 @@ export function creerCompte({
       pseudo: compte.connexion ? compte.connexion.pseudo : '',
       // Vrai tant que la personne garde le mot de passe provisoire avec lequel elle s'est connectée.
       provisoire: Boolean(compte.connexion && compte.provisoire),
+      // Vrai si elle montre son profil aux autres, faux sinon, null tant qu'on ne l'a pas demandé au compte.
+      visible: compte.connexion && typeof compte.visible === 'boolean' ? compte.visible : null,
       synchro,
       panne,
       conflit,
@@ -138,6 +140,7 @@ export function creerCompte({
     changer((c) => {
       c.connexion = null;
       c.provisoire = false;
+      c.visible = null;
       if (raison === 'disparu') c.memoire = null;
     });
     conflit = null;
@@ -180,9 +183,10 @@ export function creerCompte({
 
   /**
    * Une connexion vient de s'ouvrir (inscription ou connexion) : le navigateur la retient. « provisoire » : elle
-   * s'est ouverte avec un mot de passe provisoire.
+   * s'est ouverte avec un mot de passe provisoire. « visible » : ce qu'on sait déjà de son profil (un compte
+   * tout neuf ne le montre pas ; pour un compte qui existait, on ne le sait pas encore).
    */
-  function ouvrir(connexion, provisoire = false) {
+  function ouvrir(connexion, provisoire = false, visible = null) {
     annuler(minuteur);
     minuteur = null;
     conflit = null;
@@ -195,6 +199,7 @@ export function creerCompte({
       }
       c.connexion = connexion;
       c.provisoire = provisoire;
+      c.visible = visible;
     });
     synchro = 'repos';
     panne = '';
@@ -214,7 +219,8 @@ export function creerCompte({
     if (!actif) return { ok: false, erreur: 'panne' };
     const reponse = await nuage.inscrire(pseudo, motDePasse);
     if (!reponse.ok) return reponse;
-    const ouverture = ouvrir(reponse.connexion);
+    // Un compte tout neuf ne montre son profil à personne : inutile de le demander.
+    const ouverture = ouvrir(reponse.connexion, false, false);
     if (!ouverture.ok) return ouverture;
     let contactGarde = true;
     if (contactNet(contact) !== '') contactGarde = (await nuage.enregistrerLeContact(reponse.connexion, contactNet(contact))).ok;
@@ -248,6 +254,7 @@ export function creerCompte({
     changer((c) => {
       c.connexion = null;
       c.provisoire = false;
+      c.visible = null;
     });
     conflit = null;
     choix = {};
@@ -271,6 +278,7 @@ export function creerCompte({
     changer((c) => {
       c.connexion = null;
       c.provisoire = false;
+      c.visible = null;
       c.memoire = null;
       c.modifie = {};
     });
@@ -503,11 +511,13 @@ export function creerCompte({
     }
     const avant = compte.connexion ? compte.connexion.id : '';
     const rappel = compte.provisoire;
+    const montre = compte.visible;
     compte = lire();
     const apres = compte.connexion ? compte.connexion.id : '';
     if (avant === apres) {
-      // Le même compte : seul le rappel du mot de passe provisoire a pu changer (il a été remplacé dans l'autre onglet).
-      if (rappel !== compte.provisoire) prevenir();
+      // Le même compte : le rappel du mot de passe provisoire a pu changer (il a été remplacé dans l'autre
+      // onglet), ou ce qu'on sait de son profil (montré ou caché depuis l'autre onglet).
+      if (rappel !== compte.provisoire || montre !== compte.visible) prevenir();
       return;
     }
     conflit = null;
@@ -531,6 +541,83 @@ export function creerCompte({
     if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
     const nette = contactNet(adresse);
     return demander((connexion) => (nette === '' ? nuage.retirerLeContact(connexion) : nuage.enregistrerLeContact(connexion, nette)));
+  }
+
+  // ---------- Le profil que les autres voient ----------
+
+  /** Retient ce que le compte dit du profil de la personne, et prévient si ça change quelque chose. */
+  function retenirLaVisibilite(id, visible) {
+    if (!compte.connexion || compte.connexion.id !== id || compte.visible === visible) return;
+    changer((c) => {
+      if (c.connexion && c.connexion.id === id) c.visible = visible;
+    });
+    prevenir();
+  }
+
+  /**
+   * Demande au compte si la personne montre son profil aux autres : { ok: true, visible }. Elle a pu le changer
+   * depuis un autre appareil : c'est le compte qui fait foi, et le navigateur retient sa réponse (etat().visible).
+   */
+  async function lireLaVisibilite() {
+    if (!compte.connexion) return { ok: false, erreur: 'session' };
+    if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
+    const id = compte.connexion.id;
+    const reponse = await demander((connexion) => nuage.lireLaVisibilite(connexion));
+    if (reponse.ok) retenirLaVisibilite(id, reponse.visible);
+    return reponse;
+  }
+
+  /**
+   * Montre le profil de la personne aux autres (« oui » vrai), ou le leur cache. Ce qui n'était pas encore parti
+   * dans le compte part d'abord : les autres voient ce que le compte garde.
+   */
+  async function montrerLeProfil(oui) {
+    if (!compte.connexion) return { ok: false, erreur: 'session' };
+    if (oui === true) await synchroniser();
+    if (!compte.connexion) return { ok: false, erreur: panne || 'session' };
+    if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
+    const id = compte.connexion.id;
+    const reponse = await demander((connexion) => nuage.reglerLaVisibilite(connexion, oui === true));
+    if (reponse.ok) retenirLaVisibilite(id, reponse.visible);
+    return reponse;
+  }
+
+  // ---------- Les avis ----------
+
+  /**
+   * Ce que tout le monde peut lire des avis d'un jeu : { ok: true, avis } (voir lireLesAvisDUnJeu dans
+   * js/nuage.js). Pas besoin d'être connecté. Connecté, on demande avec la connexion, pour recevoir aussi son
+   * propre avis ; si la connexion ne va plus, on demande sans elle : les avis des autres se lisent quand même.
+   */
+  async function lireLesAvisDUnJeu(jeu) {
+    if (!(ouvert && nuage)) return { ok: false, erreur: 'panne' };
+    if (compte.connexion && (await connexionPrete())) {
+      const reponse = await demander((connexion) => nuage.lireLesAvisDUnJeu(jeu, connexion));
+      if (reponse.ok || reponse.erreur !== 'session') return reponse;
+    }
+    return nuage.lireLesAvisDUnJeu(jeu, null);
+  }
+
+  /** Une demande qui ne vaut que pour la personne connectée : ses avis à lire, à publier, à effacer. */
+  async function avecMaConnexion(demande) {
+    if (!compte.connexion) return { ok: false, erreur: 'session' };
+    if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
+    return demander(demande);
+  }
+
+  /** Les avis de la personne connectée, les plus récents d'abord : { ok: true, avis }. */
+  function lireMesAvis() {
+    return avecMaConnexion((connexion) => nuage.lireMesAvis(connexion));
+  }
+
+  /** Publie l'avis de la personne connectée sur un jeu, ou remplace celui qu'elle avait donné. */
+  function publierUnAvis(jeu, note, texte) {
+    return avecMaConnexion((connexion) => nuage.publierUnAvis(connexion, jeu, note, texte));
+  }
+
+  /** Efface l'avis de la personne connectée sur un jeu. */
+  function effacerUnAvis(jeu) {
+    return avecMaConnexion((connexion) => nuage.effacerUnAvis(connexion, jeu));
   }
 
   // ---------- Le mot de passe ----------
@@ -588,6 +675,24 @@ export function creerCompte({
     relire,
     lireLeContact,
     changerLeContact,
+    lireLaVisibilite,
+    montrerLeProfil,
+    /**
+     * Le profil qu'un joueur montre aux autres, d'après son pseudo (voir lireUnProfil dans js/nuage.js). Pas
+     * besoin d'être connecté, ni même que le navigateur accepte d'enregistrer : il suffit que les comptes soient
+     * ouverts ici.
+     */
+    lireUnProfil(pseudo) {
+      return ouvert && nuage ? nuage.lireUnProfil(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    lireLesAvisDUnJeu,
+    /** Les avis d'un joueur qui montre son profil, d'après son pseudo. Pas besoin d'être connecté non plus. */
+    lireLesAvisDUnJoueur(pseudo) {
+      return ouvert && nuage ? nuage.lireLesAvisDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    lireMesAvis,
+    publierUnAvis,
+    effacerUnAvis,
     changerLeMotDePasse,
   };
 }

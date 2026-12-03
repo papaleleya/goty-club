@@ -355,9 +355,25 @@
         <button type="button" class="bouton-discret" id="profil-compte-connecter">Se connecter</button>
         <button type="button" class="bouton-orange" id="profil-compte-choisir" hidden>Choisir</button>
         <button type="button" class="bouton-discret" id="profil-compte-gerer" hidden>Mon compte</button>
+        <button type="button" class="bouton-discret" id="profil-compte-public" hidden>Mon profil public</button>
         <button type="button" class="bouton-discret" id="profil-compte-quitter" hidden>Se déconnecter</button>
       </div>
     </section>
+
+    <!-- Aller voir le profil qu'un autre joueur montre (hors maquette) : on écrit son pseudo. Caché là où les
+         comptes ne sont pas ouverts, comme le bloc du compte. Voir js/ecran-compte.js et js/ecran-joueur.js. -->
+    <form class="visite" id="profil-visite" aria-labelledby="gc-profil-visite" novalidate hidden>
+      <div class="compte__texte">
+        <h2 class="compte__titre" id="gc-profil-visite">Les autres joueurs</h2>
+        <p class="compte__phrase">Écris le pseudo d'un joueur pour voir son profil, s'il le montre.</p>
+        <p class="ajout__erreur" id="profil-visite-erreur" role="alert" hidden></p>
+      </div>
+      <div class="visite__champ">
+        <label class="visuellement-cache" for="profil-visite-pseudo">Le pseudo du joueur</label>
+        <input class="champ__entree" id="profil-visite-pseudo" name="joueur" type="text" placeholder="Son pseudo" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">
+        <button type="submit" class="bouton-discret" id="profil-visite-voir">Voir son profil</button>
+      </div>
+    </form>
 
     <!-- Les trois chiffres du profil. Les nombres et leurs mots sont écrits par le JavaScript. -->
     <ul class="chiffres">
@@ -396,6 +412,17 @@
         <ol class="palmares-goat__precedentes" id="profil-jeux-liste"></ol>
       </section>
 
+      <!-- Les avis que la personne a donnés (hors maquette), quand elle est connectée : le jeu, sa note, son texte.
+           Un clic sur un jeu ouvre sa fiche, où l'avis se change et s'efface. Écrit par js/ecran-profil.js. -->
+      <section class="tournoi tournoi--large" id="profil-avis" aria-labelledby="gc-profil-avis" hidden>
+        <h2 class="tournoi__titre" id="gc-profil-avis">Tes avis</h2>
+        <p class="tournoi__aide" id="profil-avis-aide"></p>
+        <ul class="avis-liste" id="profil-avis-liste"></ul>
+        <div class="tournoi__actions" id="profil-avis-suite" hidden>
+          <button type="button" class="bouton-discret" id="profil-avis-plus"></button>
+        </div>
+      </section>
+
       <!-- La roulette : on choisit un genre, elle propose un jeu. Les genres sont créés par le JavaScript, d'après
            data/categories.json. Sans ce fichier, le bloc reste caché. -->
       <section class="tournoi tournoi--large" id="profil-roulette" aria-labelledby="gc-profil-roulette" hidden>
@@ -427,6 +454,102 @@
     </div>
 
     <p class="credit">Jaquettes et informations sur les jeux : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+</main>
+
+<!-- ============ Écran : le profil d'un joueur (hors maquette) ============ -->
+<!-- Ce qu'un joueur montre aux autres, à l'adresse « #joueur-SonPseudo » : sa carte (son pseudo, ses trois
+     chiffres, son GOAT, ses jeux préférés), ce que sa liste a en commun avec celle de la personne qui regarde,
+     ses jeux préférés, les vainqueurs de ses tournois, ses avis, et sa liste de GOTY rangée par époque. Un profil ne se
+     voit que si son joueur l'a décidé, dans « Mon profil public » (voir la fenêtre du compte). Tout est écrit
+     par js/ecran-joueur.js, d'après ce que le service des comptes en donne (voir js/joueur.js). -->
+<main id="ecran-joueur" hidden>
+  <section class="goat joueur">
+    <!-- En attendant la réponse ; puis si aucun profil n'est montré sous ce pseudo, ou si le service ne répond pas. -->
+    <div class="goat__entete" id="joueur-etat" hidden>
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span id="joueur-etat-debut"></span>
+        <span class="contour" id="joueur-etat-fin"></span>
+      </h1>
+      <p class="hero__chapo" id="joueur-etat-texte" role="status"></p>
+      <div class="joueur__actions" id="joueur-etat-actions" hidden>
+        <button type="button" class="bouton-orange" id="joueur-etat-agir" hidden></button>
+        <button type="button" class="bouton-discret" id="joueur-etat-accueil">Aller à l'accueil</button>
+      </div>
+    </div>
+
+    <div class="joueur__profil" id="joueur-profil" hidden>
+      <!-- La tête du profil : la carte du joueur, et à côté d'elle (dessous sur un écran étroit) ce que sa
+           liste a en commun avec celle de la personne qui regarde. -->
+      <div class="joueur__tete">
+        <!-- La carte du joueur : claire, comme ce qui est choisi. Sans tournoi terminé, pas de GOAT : la carte
+             n'a que son texte. -->
+        <div class="carte-joueur" id="joueur-carte">
+          <div class="carte-joueur__goat" id="joueur-goat">
+            <!-- Sa jaquette est posée ici par le JavaScript (une copie du gabarit « jaquette »). -->
+            <span class="carte-joueur__jaquette" id="joueur-goat-jaquette"></span>
+            <span class="carte-joueur__sur">Son GOAT</span>
+            <span class="carte-joueur__goat-titre" id="joueur-goat-titre"></span>
+          </div>
+          <div class="carte-joueur__texte">
+            <h1 class="carte-joueur__nom" tabindex="-1" data-titre-ecran>
+              <span class="carte-joueur__sur">Profil du joueur</span>
+              <span class="carte-joueur__pseudo" id="joueur-pseudo"></span>
+            </h1>
+            <p class="carte-joueur__depuis" id="joueur-depuis"></p>
+            <ul class="carte-joueur__chiffres" id="joueur-chiffres"></ul>
+          </div>
+          <div class="carte-joueur__preferes" id="joueur-preferes" hidden>
+            <span class="carte-joueur__preferes-nom" id="gc-joueur-preferes">Ses jeux préférés</span>
+            <ul class="carte-joueur__preferes-jeux" id="joueur-preferes-jeux" aria-labelledby="gc-joueur-preferes"></ul>
+          </div>
+        </div>
+
+        <!-- Sous la carte : ce que sa liste a en commun avec la tienne ; sans liste, une invitation à faire la
+             tienne ; et si c'est ton profil, de quoi le régler. -->
+        <div class="en-commun" id="joueur-commun" hidden>
+          <p class="en-commun__texte"><strong id="joueur-commun-titre"></strong> <span class="en-commun__detail" id="joueur-commun-detail"></span></p>
+          <button type="button" class="bouton-orange" id="joueur-commun-bouton" hidden></button>
+        </div>
+      </div>
+
+      <div class="tournois" id="joueur-blocs" hidden>
+        <section class="tournoi" id="joueur-jeux" aria-labelledby="gc-joueur-jeux" hidden>
+          <h2 class="tournoi__titre" id="gc-joueur-jeux"></h2>
+          <p class="tournoi__aide">Ceux qui gagnent le plus de duels dans ses tournois.</p>
+          <ol class="palmares-goat__precedentes" id="joueur-jeux-liste"></ol>
+        </section>
+        <section class="tournoi" id="joueur-goats" aria-labelledby="gc-joueur-goats" hidden>
+          <h2 class="tournoi__titre" id="gc-joueur-goats"></h2>
+          <p class="tournoi__aide" id="joueur-goats-resume"></p>
+          <ol class="palmares-goat__precedentes" id="joueur-goats-liste"></ol>
+        </section>
+        <!-- Ses avis : les jeux qu'il a notés, les plus récents d'abord. Un clic sur un jeu ouvre sa fiche, où
+             se lisent aussi les avis des autres joueurs. -->
+        <section class="tournoi tournoi--large" id="joueur-avis" aria-labelledby="gc-joueur-avis" hidden>
+          <h2 class="tournoi__titre" id="gc-joueur-avis"></h2>
+          <p class="tournoi__aide" id="joueur-avis-aide"></p>
+          <ul class="avis-liste" id="joueur-avis-liste"></ul>
+          <div class="tournoi__actions" id="joueur-avis-suite" hidden>
+            <button type="button" class="bouton-discret" id="joueur-avis-plus"></button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sa liste de GOTY, rangée par époque : les années les plus récentes d'abord. -->
+      <section class="joueur__liste" id="joueur-liste" aria-labelledby="gc-joueur-liste" hidden>
+        <div class="joueur__entete">
+          <h2 class="joueur__titre" id="gc-joueur-liste"></h2>
+          <p class="joueur__aide" id="joueur-liste-aide"></p>
+        </div>
+        <div class="joueur__epoques" id="joueur-epoques"></div>
+      </section>
+
+      <!-- Un joueur qui n'a encore rien élu ni rien joué. -->
+      <p class="joueur__vide" id="joueur-vide" hidden></p>
+
+      <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+    </div>
   </section>
 </main>
 
@@ -795,7 +918,8 @@
 <!-- La fiche d'un jeu (hors maquette) : elle s'ouvre avec le bouton « Résumé » d'une jaquette, sur le côté droit de
      l'écran (du bas de l'écran sur un téléphone), et se ferme avec la croix, la touche Échap ou un clic à côté.
      Le titre, la jaquette et les catégories sont connus tout de suite ; le résumé, la date, l'éditeur et les
-     plateformes arrivent avec le fichier de l'année (data/fiches/). Tout est écrit par js/fiche.js. -->
+     plateformes arrivent avec le fichier de l'année (data/fiches/). Tout est écrit par js/fiche.js. En bas, les
+     avis des joueurs, qui viennent du service des comptes (js/ecran-avis.js). -->
 <dialog class="fiche" id="fiche" aria-labelledby="fiche-titre">
   <button type="button" class="partage__fermer fiche__fermer" id="fiche-fermer" aria-label="Fermer">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
@@ -838,6 +962,73 @@
         <dd id="fiche-plateformes"></dd>
       </div>
     </dl>
+    <!-- Les avis des joueurs (hors maquette) : la note moyenne du jeu, l'avis de la personne (à donner, à changer,
+         à effacer), et les critiques des autres. Un avis est public. Le bloc est écrit par js/ecran-avis.js,
+         d'après ce que le service des comptes répond ; il reste caché tant qu'il n'a pas répondu, et là où les
+         comptes ne sont pas ouverts. -->
+    <section class="avis" id="fiche-avis" aria-labelledby="fiche-avis-titre" hidden>
+      <h3 class="avis__titre" id="fiche-avis-titre">Avis des joueurs</h3>
+      <!-- « 4,3 », cinq étoiles remplies en proportion, « 12 avis ». Sans avis : une phrase à la place. -->
+      <p class="avis__bilan" id="fiche-avis-bilan" hidden>
+        <span class="avis__moyenne" id="fiche-avis-moyenne" aria-hidden="true"></span>
+        <span class="avis__etoiles" id="fiche-avis-etoiles"></span>
+        <span class="avis__nombre" id="fiche-avis-nombre"></span>
+      </p>
+      <p class="avis__aide" id="fiche-avis-vide" hidden>Aucun avis pour l'instant.</p>
+
+      <!-- L'avis de la personne connectée, quand elle en a donné un. -->
+      <div class="avis__mien" id="fiche-avis-mien" hidden>
+        <p class="avis__etiquette"><span>Ton avis</span> <span class="avis__etoiles" id="fiche-avis-mien-etoiles"></span></p>
+        <p class="avis__texte" id="fiche-avis-mien-texte" hidden></p>
+        <button type="button" class="avis__lien" id="fiche-avis-modifier">Modifier mon avis</button>
+      </div>
+      <button type="button" class="bouton-orange avis__bouton" id="fiche-avis-donner" hidden>Donner mon avis</button>
+      <!-- Sans compte, on lit les avis mais on n'en donne pas : la fenêtre du compte s'ouvre par-dessus la fiche. -->
+      <div class="avis__invite" id="fiche-avis-invite" hidden>
+        <p class="avis__aide">Il faut un compte pour donner ton avis.</p>
+        <div class="avis__liens">
+          <button type="button" class="avis__lien" id="fiche-avis-creer">Créer un compte</button>
+          <button type="button" class="avis__lien" id="fiche-avis-connecter">Se connecter</button>
+        </div>
+      </div>
+
+      <!-- Donner ou changer son avis : une note de 1 à 5 étoiles, et un texte si on veut. -->
+      <form class="avis__editeur" id="fiche-avis-editeur" novalidate hidden>
+        <div class="notation" id="fiche-avis-notation" role="radiogroup" aria-labelledby="fiche-avis-notation-nom" data-note="0">
+          <p class="champ__label" id="fiche-avis-notation-nom">Ta note</p>
+          <div class="notation__etoiles">
+            <label class="notation__etoile"><input class="visuellement-cache" type="radio" name="avis-note" value="1"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="visuellement-cache">1 étoile</span></label>
+            <label class="notation__etoile"><input class="visuellement-cache" type="radio" name="avis-note" value="2"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="visuellement-cache">2 étoiles</span></label>
+            <label class="notation__etoile"><input class="visuellement-cache" type="radio" name="avis-note" value="3"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="visuellement-cache">3 étoiles</span></label>
+            <label class="notation__etoile"><input class="visuellement-cache" type="radio" name="avis-note" value="4"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="visuellement-cache">4 étoiles</span></label>
+            <label class="notation__etoile"><input class="visuellement-cache" type="radio" name="avis-note" value="5"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="visuellement-cache">5 étoiles</span></label>
+          </div>
+          <p class="notation__dite" id="fiche-avis-note-dite" aria-hidden="true"></p>
+        </div>
+        <div class="champ">
+          <label class="champ__label" for="fiche-avis-texte">Ton avis (facultatif)</label>
+          <textarea class="champ__entree avis__zone" id="fiche-avis-texte" name="avis" rows="5" maxlength="1000" aria-describedby="fiche-avis-aide"></textarea>
+          <p class="avis__aide" id="fiche-avis-aide"><span id="fiche-avis-compteur"></span> Ton avis est public&nbsp;: tout le monde peut le lire, avec ton pseudo.</p>
+        </div>
+        <p class="ajout__erreur" id="fiche-avis-erreur" role="alert" hidden></p>
+        <div class="partage__actions">
+          <button type="submit" class="bouton-orange" id="fiche-avis-publier">Publier mon avis</button>
+          <button type="button" class="bouton-discret" id="fiche-avis-annuler">Annuler</button>
+        </div>
+        <!-- Effacer son avis se fait en deux gestes, comme supprimer son compte. -->
+        <div class="partage__actions" id="fiche-avis-effacement" hidden>
+          <button type="button" class="avis__lien" id="fiche-avis-effacer">Effacer mon avis</button>
+          <button type="button" class="bouton-orange" id="fiche-avis-effacer-oui" hidden>Oui, effacer mon avis</button>
+          <button type="button" class="bouton-discret" id="fiche-avis-effacer-non" hidden>Non, le garder</button>
+        </div>
+      </form>
+      <p class="copie-ok" id="fiche-avis-message" role="status" hidden></p>
+
+      <!-- Les critiques : les avis qui ont un texte, les plus récents d'abord. Repliées au départ. -->
+      <button type="button" class="bouton-discret avis__bouton" id="fiche-avis-voir" aria-expanded="false" aria-controls="fiche-avis-critiques" hidden></button>
+      <ul class="avis__critiques" id="fiche-avis-critiques" hidden></ul>
+      <p class="avis__aide" id="fiche-avis-limite" hidden></p>
+    </section>
     <p class="credit">Informations et images : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
   </div>
 </dialog>
@@ -913,10 +1104,11 @@
   <ul class="presentoir__liste" id="presentoir-liste"></ul>
 </dialog>
 
-<!-- La fenêtre du compte (hors maquette). Elle a trois visages, un seul affiché à la fois : le formulaire (créer
-     un compte, ou se connecter), le choix entre deux sauvegardes (quand le compte et l'appareil n'ont pas la
-     même), et « Mon compte » (l'adresse e-mail, le mot de passe, ce que le site garde, la suppression). Elle
-     reprend l'allure de la fenêtre de partage, et se ferme comme elle : la croix, la touche Échap, un clic à côté.
+<!-- La fenêtre du compte (hors maquette). Elle a quatre visages, un seul affiché à la fois : le formulaire
+     (créer un compte, ou se connecter), le choix entre deux sauvegardes (quand le compte et l'appareil n'ont pas
+     la même), « Mon compte » (l'adresse e-mail, le mot de passe, ce que le site garde, la suppression), et « Mon
+     profil public » (montrer son profil aux autres ou non, et le lien à leur donner). Elle reprend l'allure de la
+     fenêtre de partage, et se ferme comme elle : la croix, la touche Échap, un clic à côté.
      Voir js/ecran-compte.js. -->
 <dialog class="partage compte-fenetre" id="compte" aria-labelledby="compte-titre">
   <div class="partage__entete">
@@ -1021,6 +1213,26 @@
         <button type="button" class="bouton-discret" id="compte-supprimer-non" hidden>Annuler</button>
       </div>
     </div>
+  </div>
+
+  <!-- « Mon profil public » : la personne décide si les autres voient son profil, et retrouve le lien à leur
+       donner. Tant qu'elle n'a rien décidé, personne ne le voit. -->
+  <div class="compte-fenetre__partie" id="compte-vitrine" hidden>
+    <p class="compte-fenetre__texte" id="compte-vitrine-etat" role="status"></p>
+    <p class="compte-fenetre__aide">Ce qu'on y voit&nbsp;: ton pseudo, le mois où tu as créé ton compte, tes GOTY, les vainqueurs de tes tournois, les jeux que tu gardes le plus en duel et tes avis. Jamais ton adresse e-mail.</p>
+    <div class="champ" id="compte-vitrine-zone" hidden>
+      <label class="champ__label" for="compte-vitrine-lien">Le lien de ton profil</label>
+      <input class="champ__entree" id="compte-vitrine-lien" type="text" readonly spellcheck="false" autocomplete="off">
+    </div>
+    <p class="ajout__erreur" id="compte-vitrine-erreur" role="alert" hidden></p>
+    <p class="copie-ok" id="compte-vitrine-message" role="status" hidden></p>
+    <div class="partage__actions">
+      <button type="button" class="bouton-orange" id="compte-vitrine-montrer" hidden>Montrer mon profil</button>
+      <button type="button" class="bouton-orange" id="compte-vitrine-copier" hidden>Copier le lien</button>
+      <button type="button" class="modifier" id="compte-vitrine-voir" hidden>Voir mon profil</button>
+      <button type="button" class="bouton-discret" id="compte-vitrine-cacher" hidden>Ne plus le montrer</button>
+    </div>
+    <p class="compte-fenetre__aide">Tu peux changer d'avis quand tu veux.</p>
   </div>
 </dialog>
 
@@ -1225,6 +1437,76 @@
     <span class="tableau__jeu-annee" aria-hidden="true"></span>
     <span class="visuellement-cache tableau__jeu-sort"></span>
   </span>
+</template>
+
+<!-- Un GOTY dans la liste d'un joueur, sur son profil : sa jaquette, l'année, le titre. Une étoile s'y pose
+     quand la personne qui regarde a élu le même jeu cette année-là. -->
+<template id="gabarit-goty-du-joueur">
+  <li class="mur__case">
+    <span class="mur__commun" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg><span class="visuellement-cache">Comme toi</span></span>
+    <span class="jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <span class="mur__annee"></span>
+    <span class="mur__titre"></span>
+  </li>
+</template>
+
+<!-- Un des jeux préférés d'un joueur, en petit, sur sa carte : sa jaquette seule. Son titre est lu par les
+     lecteurs d'écran, et vient au survol. -->
+<template id="gabarit-jeu-prefere">
+  <li class="carte-joueur__prefere">
+    <span class="jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <span class="visuellement-cache"></span>
+  </li>
+</template>
+
+<!-- Cinq étoiles, remplies en proportion d'une note : une rangée pâle, et par-dessus la même en couleur, coupée
+     à la bonne largeur par la feuille de style (« --part »). Ce que la rangée veut dire est écrit par le
+     JavaScript, pour les lecteurs d'écran. -->
+<template id="gabarit-etoiles">
+  <span class="etoiles" role="img">
+    <svg class="etoiles__vides" width="80" height="16" viewBox="0 0 120 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"></path></svg>
+    <span class="etoiles__pleines" aria-hidden="true"><svg width="80" height="16" viewBox="0 0 120 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8zm24 0l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"></path></svg></span>
+  </span>
+</template>
+
+<!-- Une critique, dans la fiche d'un jeu : qui l'a écrite, sa note, le jour, et son texte. Le pseudo est un lien
+     vers le profil du joueur quand il le montre. -->
+<template id="gabarit-critique">
+  <li class="critique">
+    <p class="critique__tete">
+      <span class="critique__qui"></span>
+      <span class="critique__note"></span>
+    </p>
+    <p class="critique__date"></p>
+    <p class="avis__texte critique__texte"></p>
+  </li>
+</template>
+
+<!-- Un avis dans une liste (« Tes avis », le profil d'un joueur) : le jeu, la note, le jour, le début du texte.
+     Le titre du jeu est un bouton : il ouvre sa fiche. -->
+<template id="gabarit-avis">
+  <li class="avis-ligne">
+    <span class="jaquette avis-ligne__jaquette">
+      <span class="jaquette__vide" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
+      <img class="jaquette__image" alt="" width="264" height="352" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+    </span>
+    <div class="avis-ligne__corps">
+      <span class="avis-ligne__annee"></span>
+      <button type="button" class="avis-ligne__jeu">
+        <span class="avis-ligne__titre"></span>
+        <span class="avis-ligne__fleche" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+      </button>
+      <p class="avis-ligne__note"><span class="avis-ligne__etoiles"></span> <span class="avis-ligne__date"></span></p>
+      <p class="avis__texte avis-ligne__texte" hidden></p>
+      <button type="button" class="avis__lien avis-ligne__suite" hidden>Lire la suite</button>
+    </div>
+  </li>
 </template>
 
 <!-- Un GOAT en titre, dans le hall du tournoi : le vainqueur de la dernière édition d'un tournoi. -->

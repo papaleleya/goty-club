@@ -1,8 +1,10 @@
 // GOTY Club : l'écran du compte (hors maquette) : le bloc « Ton compte » du profil, et sa fenêtre.
 // Le bloc propose de créer un compte ou de se connecter, puis dit qui est connecté et si tout est bien
-// enregistré. La fenêtre a trois visages : le formulaire (créer un compte, se connecter), le choix entre deux
-// sauvegardes (quand le compte et l'appareil n'ont pas la même), et « Mon compte » (l'adresse e-mail facultative,
-// le mot de passe à changer, ce que le site garde, la suppression). Ce qui se passe derrière est dans js/compte.js.
+// enregistré. La fenêtre a quatre visages : le formulaire (créer un compte, se connecter), le choix entre deux
+// sauvegardes (quand le compte et l'appareil n'ont pas la même), « Mon compte » (l'adresse e-mail facultative,
+// le mot de passe à changer, ce que le site garde, la suppression), et « Mon profil public » (montrer son profil
+// aux autres ou non, et le lien à leur donner). Sous le bloc, un champ pour aller voir le profil d'un autre
+// joueur. Ce qui se passe derrière est dans js/compte.js ; le profil d'un joueur s'affiche dans js/ecran-joueur.js.
 
 import {
   contactNet,
@@ -11,11 +13,13 @@ import {
   erreurDuMotDePasse,
   erreurDuPseudo,
   messageDErreur,
+  pseudoNet,
   resumeEnClair,
 } from './comptes.js';
 import { ecrire } from './dom.js';
+import { lienDuProfil } from './joueur.js';
 
-const TITRES = { inscription: 'Créer un compte', connexion: 'Se connecter', conflit: 'Deux sauvegardes', gestion: 'Mon compte' };
+const TITRES = { inscription: 'Créer un compte', connexion: 'Se connecter', conflit: 'Deux sauvegardes', gestion: 'Mon compte', vitrine: 'Mon profil public' };
 const VALIDER = { inscription: 'Créer mon compte', connexion: 'Me connecter' };
 const BASCULES = { inscription: 'J\'ai déjà un compte', connexion: 'Je n\'ai pas encore de compte' };
 const CHANGER = 'Changer mon mot de passe';
@@ -40,7 +44,11 @@ export function creerEcranDuCompte(app) {
   const boutonConnecter = element('profil-compte-connecter');
   const boutonChoisir = element('profil-compte-choisir');
   const boutonGerer = element('profil-compte-gerer');
+  const boutonPublic = element('profil-compte-public');
   const boutonQuitter = element('profil-compte-quitter');
+  const visite = element('profil-visite');
+  const champDeVisite = element('profil-visite-pseudo');
+  const erreurDeVisite = element('profil-visite-erreur');
 
   const fenetre = element('compte');
   const titre = element('compte-titre');
@@ -76,6 +84,16 @@ export function creerEcranDuCompte(app) {
   const supprimer = element('compte-supprimer');
   const supprimerOui = element('compte-supprimer-oui');
   const supprimerNon = element('compte-supprimer-non');
+  const vitrine = element('compte-vitrine');
+  const etatDeLaVitrine = element('compte-vitrine-etat');
+  const zoneDuLien = element('compte-vitrine-zone');
+  const champDuLien = element('compte-vitrine-lien');
+  const erreurDeLaVitrine = element('compte-vitrine-erreur');
+  const messageDeLaVitrine = element('compte-vitrine-message');
+  const boutonMontrer = element('compte-vitrine-montrer');
+  const boutonCopier = element('compte-vitrine-copier');
+  const boutonVoir = element('compte-vitrine-voir');
+  const boutonCacher = element('compte-vitrine-cacher');
 
   // Les cartes ne se voient pas partout (voir GOATY_GAMES_EN_LIGNE dans js/menu.js) : là où elles sont
   // cachées, on n'en parle pas.
@@ -83,28 +101,30 @@ export function creerEcranDuCompte(app) {
   const ceQuIlGarde = avecLesCartes ? 'ta liste, tes tournois et tes cartes' : 'ta liste et tes tournois';
   const enTete = ceQuIlGarde.charAt(0).toUpperCase() + ceQuIlGarde.slice(1);
 
-  let visage = ''; // le visage de la fenêtre : 'inscription', 'connexion', 'conflit' ou 'gestion'
+  let visage = ''; // le visage de la fenêtre : 'inscription', 'connexion', 'conflit', 'gestion' ou 'vitrine'
   let occupe = false; // vrai pendant qu'une demande est en route : les boutons attendent
   let note = ''; // une précision à dire une fois dans le bloc (une adresse e-mail qui n'a pas pu être gardée)
   let demande = 0; // change à chaque ouverture de « Mon compte » : une réponse arrivée trop tard est jetée
 
-  ecrire(garde, `Le site garde ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, et ton adresse e-mail si tu la donnes. Rien d'autre.`);
+  ecrire(garde, `Le site garde ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, les avis que tu donnes, et ton adresse e-mail si tu la donnes. Rien d'autre.`);
   ecrire(
     element('compte-gestion-garde'),
-    `Ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, et ton adresse e-mail si tu la donnes. Rien d'autre : ni publicité, ni mouchard. Ces données sont gardées en France, chez Supabase, le service qui fait marcher les comptes.`,
+    `Ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, les avis que tu donnes, et ton adresse e-mail si tu la donnes. Rien d'autre : ni publicité, ni mouchard. Ces données sont gardées en France, chez Supabase, le service qui fait marcher les comptes.`,
   );
-  ecrire(element('compte-suppression-aide'), `Ton compte est effacé pour de bon, avec tout ce qu'il garde en ligne. ${enTete} restent sur cet appareil.`);
+  ecrire(element('compte-suppression-aide'), `Ton compte est effacé pour de bon, avec tout ce qu'il garde en ligne, tes avis compris. ${enTete} restent sur cet appareil.`);
 
   // ---------- Le bloc du profil ----------
 
   function montrer() {
     const etat = app.compte.etat();
     bloc.hidden = !etat.ouvert;
+    visite.hidden = !etat.ouvert;
     if (!etat.ouvert) return;
 
     boutonCreer.hidden = etat.connecte;
     boutonConnecter.hidden = etat.connecte;
     boutonGerer.hidden = !etat.connecte;
+    boutonPublic.hidden = !etat.connecte;
     boutonQuitter.hidden = !etat.connecte;
     boutonChoisir.hidden = !(etat.connecte && etat.conflit);
 
@@ -127,7 +147,22 @@ export function creerEcranDuCompte(app) {
     }
     ecrire(etatDuBloc, texte);
     etatDuBloc.hidden = texte === '';
-    ecrire(finDuChapo, etat.connecte ? 'Personne d\'autre ne voit ton profil.' : 'Ton profil reste sur cet appareil, personne d\'autre ne le voit.');
+    // Qui voit ce profil. Connecté, cela dépend de ce que la personne a décidé pour son profil public ; tant
+    // qu'on ne le sait pas (le compte n'a pas encore répondu), on ne dit rien.
+    let fin = 'Ton profil reste sur cet appareil, personne d\'autre ne le voit.';
+    if (etat.connecte) fin = etat.visible === null ? '' : etat.visible ? 'Tu montres ton profil public aux autres.' : 'Personne d\'autre ne voit ton profil.';
+    ecrire(finDuChapo, fin);
+  }
+
+  /**
+   * L'écran du profil s'affiche : le bloc se met à jour, et si on ne sait pas encore si la personne connectée
+   * montre son profil (elle vient de se connecter ici), on le demande à son compte. La réponse revient par
+   * l'écouteur, plus bas.
+   */
+  function afficher() {
+    montrer();
+    const etat = app.compte.etat();
+    if (etat.connecte && etat.visible === null) app.compte.lireLaVisibilite();
   }
 
   // ---------- La fenêtre ----------
@@ -160,6 +195,9 @@ export function creerEcranDuCompte(app) {
     formulaire.hidden = !formulaireVu;
     zoneDuConflit.hidden = visage !== 'conflit';
     gestion.hidden = visage !== 'gestion';
+    vitrine.hidden = visage !== 'vitrine';
+    dire(erreurDeLaVitrine, '');
+    dire(messageDeLaVitrine, '');
     dire(erreur, '');
     dire(erreurDuConflit, '');
     dire(messageDeGestion, '');
@@ -191,6 +229,11 @@ export function creerEcranDuCompte(app) {
       champNouveau.value = '';
       ecrire(validerLeMotDePasse, CHANGER);
       chargerLeContact();
+    }
+    if (visage === 'vitrine') {
+      montrerLaVitrine();
+      // Elle a pu régler son profil depuis un autre appareil : c'est le compte qui fait foi.
+      chargerLaVitrine();
     }
 
     if (!fenetre.open) {
@@ -365,12 +408,119 @@ export function creerEcranDuCompte(app) {
     fermer();
   }
 
+  // ---------- « Mon profil public » ----------
+
+  /** Met le visage d'accord avec ce qu'on sait : le profil est montré, caché, ou on ne le sait pas encore. */
+  function montrerLaVitrine() {
+    const etat = app.compte.etat();
+    const montre = etat.visible === true;
+    let texte = 'Un instant…';
+    if (etat.visible === false) texte = 'Ton profil n\'est montré à personne.';
+    if (montre) texte = 'Ton profil est public : toute personne qui a son lien, ou qui connaît ton pseudo, peut le voir.';
+    ecrire(etatDeLaVitrine, texte);
+    zoneDuLien.hidden = !montre;
+    champDuLien.value = montre ? lienDuProfil(`${location.origin}${location.pathname}`, etat.pseudo) : '';
+    boutonMontrer.hidden = etat.visible !== false;
+    boutonCopier.hidden = !montre;
+    boutonVoir.hidden = !montre;
+    boutonCacher.hidden = !montre;
+  }
+
+  async function chargerLaVitrine() {
+    demande += 1;
+    const numero = demande;
+    const reponse = await app.compte.lireLaVisibilite();
+    if (numero !== demande || visage !== 'vitrine') return;
+    // Sans réponse du compte, et sans rien de retenu : on ne peut ni montrer ni cacher, et on le dit.
+    if (!reponse.ok && app.compte.etat().visible === null) {
+      ecrire(etatDeLaVitrine, '');
+      dire(erreurDeLaVitrine, messageDErreur(reponse.erreur));
+      return;
+    }
+    montrerLaVitrine();
+  }
+
+  /** Montre le profil aux autres (« oui » vrai), ou le leur cache. */
+  async function reglerLaVitrine(oui) {
+    if (occupe) return;
+    dire(erreurDeLaVitrine, '');
+    dire(messageDeLaVitrine, '');
+    occuper(true);
+    const reponse = await app.compte.montrerLeProfil(oui);
+    if (visage !== 'vitrine') return; // la fenêtre a été fermée entre-temps : le profil dit où on en est
+    occuper(false);
+    if (!app.compte.etat().connecte) {
+      fermer();
+      return;
+    }
+    if (!reponse.ok) {
+      dire(erreurDeLaVitrine, reponse.erreur === 'refus' ? 'Ton profil n\'a pas pu être réglé. Réessaie dans un moment.' : messageDErreur(reponse.erreur));
+      app.sons.jouer('erreur');
+      return;
+    }
+    montrerLaVitrine();
+    dire(messageDeLaVitrine, oui ? 'Ton profil est montré. Donne son lien à qui tu veux.' : 'Ton profil n\'est plus montré.');
+    app.sons.jouer('copie');
+    (oui ? boutonCopier : boutonMontrer).focus({ preventScroll: true });
+  }
+
+  async function copierLeLien() {
+    const lien = champDuLien.value;
+    let copie = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(lien);
+        copie = true;
+      }
+    } catch {
+      copie = false;
+    }
+    if (visage !== 'vitrine') return; // la fenêtre a été fermée entre-temps
+    dire(erreurDeLaVitrine, '');
+    if (copie) {
+      dire(messageDeLaVitrine, 'Le lien est copié. Colle-le où tu veux !');
+      app.sons.jouer('copie');
+      return;
+    }
+    // Le navigateur refuse la copie : le lien est sélectionné, il ne reste qu'à le copier.
+    champDuLien.focus();
+    champDuLien.select();
+    dire(messageDeLaVitrine, 'Copie automatique impossible ici. Le lien est sélectionné : copie-le.');
+  }
+
+  // ---------- Aller voir le profil d'un autre joueur ----------
+
+  function allerVoirUnJoueur(evenement) {
+    evenement.preventDefault();
+    const pseudo = pseudoNet(champDeVisite.value);
+    let probleme = '';
+    if (pseudo === '') probleme = 'Écris le pseudo du joueur.';
+    else if (erreurDuPseudo(pseudo) !== '') probleme = 'Un pseudo fait de 3 à 20 caractères : des lettres sans accent, des chiffres, des tirets.';
+    dire(erreurDeVisite, probleme);
+    if (probleme) {
+      champDeVisite.focus();
+      app.sons.jouer('erreur');
+      return;
+    }
+    app.aller('joueur', pseudo);
+  }
+
   // ---------- Les boutons ----------
 
   boutonCreer.addEventListener('click', () => ouvrir('inscription'));
   boutonConnecter.addEventListener('click', () => ouvrir('connexion'));
   boutonChoisir.addEventListener('click', () => ouvrir('conflit'));
   boutonGerer.addEventListener('click', () => ouvrir('gestion'));
+  boutonPublic.addEventListener('click', () => ouvrir('vitrine'));
+  visite.addEventListener('submit', allerVoirUnJoueur);
+  boutonMontrer.addEventListener('click', () => reglerLaVitrine(true));
+  boutonCacher.addEventListener('click', () => reglerLaVitrine(false));
+  boutonCopier.addEventListener('click', copierLeLien);
+  boutonVoir.addEventListener('click', () => {
+    const { pseudo } = app.compte.etat();
+    fermer();
+    if (pseudo) app.aller('joueur', pseudo);
+  });
   boutonQuitter.addEventListener('click', async () => {
     boutonQuitter.disabled = true;
     note = '';
@@ -411,12 +561,21 @@ export function creerEcranDuCompte(app) {
     if (!dedans && !enCoursDeSaisie && !occupe) fermer();
   });
 
-  // Le compte prévient à chaque changement (connexion, envoi, panne, conflit) : le bloc suit.
+  // Le compte prévient à chaque changement (connexion, envoi, panne, conflit, profil montré ou caché) : le bloc suit.
   app.compte.ecouter((etat) => {
     montrer();
-    // La connexion a été perdue pendant que « Mon compte » ou le choix étaient ouverts : la fenêtre n'a plus lieu d'être.
-    if (!etat.connecte && (visage === 'gestion' || visage === 'conflit') && !occupe) fermer();
+    // La connexion a été perdue pendant que « Mon compte », le choix ou « Mon profil public » étaient ouverts :
+    // la fenêtre n'a plus lieu d'être.
+    if (!etat.connecte && (visage === 'gestion' || visage === 'conflit' || visage === 'vitrine') && !occupe) fermer();
+    else if (visage === 'vitrine' && !occupe) montrerLaVitrine();
   });
 
-  return { afficher: montrer, fermer };
+  /** On quitte l'écran du profil : la fenêtre se ferme, et le champ de visite se vide. */
+  function reinitialiser() {
+    fermer();
+    champDeVisite.value = '';
+    dire(erreurDeVisite, '');
+  }
+
+  return { afficher, fermer, ouvrir, reinitialiser };
 }

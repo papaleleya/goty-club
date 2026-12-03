@@ -115,13 +115,14 @@ export function tournoisDuProfil(goat) {
 
 /**
  * Les tournois terminés, en une phrase : « 6 tournois terminés : 2 grands tournois, 1 avec tes GOTY, 2 en RPG
- * et 1 en Shooter. » Rien si aucun tournoi n'est terminé.
+ * et 1 en Shooter. » Rien si aucun tournoi n'est terminé. « aQui » : à qui sont les GOTY, « tes » quand on parle
+ * à la personne de son profil, « ses » quand on montre le profil d'un autre joueur.
  */
-export function resumeDesTournois(tournois) {
+export function resumeDesTournois(tournois, aQui = 'tes') {
   if (tournois.total === 0) return '';
   const morceaux = tournois.sortes.map((sorte) => {
     if (sorte.sorte === 'nommes') return `${sorte.editions} ${sorte.editions > 1 ? 'grands tournois' : 'grand tournoi'}`;
-    if (sorte.sorte === 'liste') return `${sorte.editions} avec tes GOTY`;
+    if (sorte.sorte === 'liste') return `${sorte.editions} avec ${aQui} GOTY`;
     return `${sorte.editions} en ${nomDeCategorie(sorte.categorie)}`;
   });
   const liste = morceaux.length > 1 ? `${morceaux.slice(0, -1).join(', ')} et ${morceaux[morceaux.length - 1]}` : morceaux[0];

@@ -6,8 +6,9 @@
 //
 // La clé écrite ici est la clé publique du projet (« publishable key ») : elle est faite pour être lue par tout
 // le monde, comme l'adresse. Ce qui protège les données, ce sont les règles des tables : chacun ne lit et
-// n'écrit que ses lignes, et quelqu'un qui n'est pas connecté ne lit rien. La clé secrète du projet, elle, ne
-// doit jamais entrer dans le site.
+// n'écrit que ses lignes, et quelqu'un qui n'est pas connecté ne lit rien, sauf le profil d'un joueur qui a
+// choisi de le montrer, et les avis, qui sont publics. La clé secrète du projet, elle, ne doit jamais entrer
+// dans le site.
 //
 // Chaque demande rend { ok: true, … } ou { ok: false, erreur }, « erreur » étant l'une des pannes que
 // js/comptes.js sait dire (voir messageDErreur). Rien ici ne plante : une panne de réseau est une réponse
@@ -181,6 +182,75 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
     /** Efface l'adresse de la personne. */
     async retirerLeContact(connexion) {
       const reponse = await appel('DELETE', `/rest/v1/contacts?id=eq.${encodeURIComponent(connexion.id)}`, { jeton: connexion.jeton });
+      return reussie(reponse) ? { ok: true } : echec(reponse);
+    },
+
+    // ---------- Le profil que les autres voient ----------
+
+    /** Dit si la personne connectée montre son profil aux autres : { ok: true, visible }. */
+    async lireLaVisibilite(connexion) {
+      const reponse = ligneDe(await appel('GET', '/rest/v1/profils?select=visible', { jeton: connexion.jeton }));
+      return reponse.ok ? { ok: true, visible: reponse.ligne.visible === true } : reponse;
+    },
+
+    /** Montre aux autres le profil de la personne connectée, ou le leur cache. Rend ce que le compte a retenu. */
+    async reglerLaVisibilite(connexion, visible) {
+      const chemin = `/rest/v1/profils?id=eq.${encodeURIComponent(connexion.id)}&select=visible`;
+      const reponse = ligneDe(await appel('PATCH', chemin, { jeton: connexion.jeton, corps: { visible: visible === true }, preference: 'return=representation' }));
+      return reponse.ok ? { ok: true, visible: reponse.ligne.visible === true } : reponse;
+    },
+
+    /**
+     * Le profil qu'un joueur montre aux autres, d'après son pseudo : { ok: true, profil }. « profil » vaut null
+     * si ce pseudo n'existe pas ou si ce joueur garde son profil pour lui. Pas besoin d'être connecté : c'est la
+     * seule demande qui lit quelque chose d'un autre, et seulement ce qu'il a choisi de montrer.
+     */
+    async lireUnProfil(pseudo) {
+      const reponse = await appel('POST', '/rest/v1/rpc/profil_visible', { corps: { le_pseudo: pseudoNet(pseudo) } });
+      if (!reussie(reponse)) return echec(reponse);
+      return { ok: true, profil: estUnObjet(reponse.donnees) ? reponse.donnees : null };
+    },
+
+    // ---------- Les avis ----------
+
+    /**
+     * Ce que tout le monde peut lire des avis d'un jeu (son identifiant, « 2007-1 ») : { ok: true, avis }, où
+     * « avis » est la réponse du service, à relire (voir avisDUnJeuLus dans js/avis.js). Pas besoin d'être
+     * connecté ; avec une connexion, la réponse porte en plus l'avis de la personne.
+     */
+    async lireLesAvisDUnJeu(jeu, connexion = null) {
+      const reponse = await appel('POST', '/rest/v1/rpc/avis_d_un_jeu', { corps: { le_jeu: String(jeu) }, jeton: connexion ? connexion.jeton : undefined });
+      return reussie(reponse) ? { ok: true, avis: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
+    /**
+     * Les avis d'un joueur qui montre son profil, d'après son pseudo : { ok: true, avis }. « avis » vaut null si
+     * ce pseudo n'existe pas ou si ce joueur garde son profil pour lui (voir avisDUnJoueurLus dans js/avis.js).
+     */
+    async lireLesAvisDUnJoueur(pseudo) {
+      const reponse = await appel('POST', '/rest/v1/rpc/avis_d_un_joueur', { corps: { le_pseudo: pseudoNet(pseudo) } });
+      return reussie(reponse) ? { ok: true, avis: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
+    /** Les avis de la personne connectée, les plus récents d'abord : { ok: true, avis }, les lignes de la table. */
+    async lireMesAvis(connexion) {
+      const reponse = await appel('GET', '/rest/v1/avis?select=jeu,note,texte,maj_le&order=maj_le.desc', { jeton: connexion.jeton });
+      return reussie(reponse) && Array.isArray(reponse.donnees) ? { ok: true, avis: reponse.donnees } : echec(reponse);
+    },
+
+    /**
+     * Publie l'avis de la personne connectée sur un jeu, ou remplace celui qu'elle avait donné. Rend l'avis tel
+     * que le compte le garde : { ok: true, avis: { jeu, note, texte, date } }.
+     */
+    async publierUnAvis(connexion, jeu, note, texte) {
+      const reponse = await appel('POST', '/rest/v1/rpc/publier_mon_avis', { jeton: connexion.jeton, corps: { le_jeu: String(jeu), la_note: note, le_texte: String(texte) } });
+      return reussie(reponse) && estUnObjet(reponse.donnees) ? { ok: true, avis: reponse.donnees } : echec(reponse);
+    },
+
+    /** Efface l'avis de la personne connectée sur un jeu. Les deux filtres sont là : sans eux, tous ses avis partiraient. */
+    async effacerUnAvis(connexion, jeu) {
+      const chemin = `/rest/v1/avis?auteur=eq.${encodeURIComponent(connexion.id)}&jeu=eq.${encodeURIComponent(String(jeu))}`;
+      const reponse = await appel('DELETE', chemin, { jeton: connexion.jeton });
       return reussie(reponse) ? { ok: true } : echec(reponse);
     },
 

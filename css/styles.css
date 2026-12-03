@@ -3937,6 +3937,862 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   cursor: default;
 }
 
+/* ---------- Le profil d'un joueur (hors maquette) ----------
+   L'écran « #joueur-SonPseudo » : ce qu'un joueur montre aux autres. Il reprend les blocs du hall du tournoi
+   (« .goat », « .tournoi », les lignes « .edition »). Cette section ajoute sa carte, claire comme ce qui est
+   choisi, le bloc « Toi et lui », et sa liste de GOTY en jaquettes, rangée par époque. Dans « Mon profil », elle
+   ajoute aussi le bloc où l'on écrit le pseudo d'un joueur. Voir js/ecran-joueur.js et js/ecran-compte.js. */
+
+/* Dans « Mon profil » : aller voir le profil d'un autre joueur. Le même bloc de verre que celui du compte. */
+.visite {
+  margin: 0;
+  padding: 22px 24px;
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--reflet);
+  color: var(--clair);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  animation: monte 0.5s var(--glisse) 0.28s backwards;
+}
+
+.visite :focus-visible {
+  outline-color: var(--orange);
+}
+
+.visite__champ {
+  flex: 0 1 420px;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+}
+
+.visite__champ .champ__entree {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.visite__champ .bouton-discret {
+  flex: none;
+}
+
+/* L'écran : le profil, de haut en bas. */
+.joueur__profil {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.joueur__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* La tête du profil : la carte, et à côté d'elle ce qu'on a en commun (dessous sur un écran étroit). */
+.joueur__tete {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 1000px) {
+  .joueur__tete {
+    grid-template-columns: minmax(0, 760px) minmax(0, 1fr);
+  }
+}
+
+/* La carte du joueur : claire, avec l'anneau orange de ce qui est élu. */
+.carte-joueur {
+  max-width: 760px;
+  padding: 28px;
+  border-radius: var(--rayon-bloc);
+  background: var(--clair);
+  color: var(--encre);
+  box-shadow: var(--halo-orange), var(--ombre-bloc);
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  align-content: start;
+  gap: 20px 28px;
+  animation: monte 0.5s var(--glisse) 0.1s backwards;
+}
+
+/* Un joueur qui n'a terminé aucun tournoi n'a pas de GOAT : la carte n'a que son texte. */
+.carte-joueur--sans-goat {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.carte-joueur__goat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.carte-joueur__jaquette {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.carte-joueur__jaquette .jaquette {
+  border-radius: 12px;
+  box-shadow: 0 10px 22px rgba(14, 20, 63, 0.35);
+}
+
+/* « Son GOAT », « Profil de » : une petite étiquette. */
+.carte-joueur__sur {
+  display: block;
+  color: var(--orange-sombre);
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Le titre de son GOAT, sur trois lignes au plus. */
+.carte-joueur__goat-titre {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.carte-joueur__texte {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.carte-joueur__nom {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Le pseudo, écrit comme le joueur l'a écrit : pas de capitales forcées. */
+.carte-joueur__pseudo {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: clamp(30px, 5vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.carte-joueur__depuis {
+  margin: 8px 0 0;
+  color: var(--encre-douce);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Ses trois chiffres : ses GOTY, ses tournois, ses duels. */
+.carte-joueur__chiffres {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.carte-joueur__chiffres li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--encre-douce);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.carte-joueur__chiffres strong {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 26px;
+  color: var(--orange-sombre);
+}
+
+/* Ses jeux préférés, en petites jaquettes, au pied de la carte. */
+.carte-joueur__preferes {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border-radius: var(--rayon-bouton);
+  background: rgba(14, 20, 63, 0.07);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.carte-joueur__preferes-nom {
+  flex: none;
+  width: 88px;
+  color: var(--encre-douce);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.carte-joueur__preferes-jeux {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 8px;
+}
+
+.carte-joueur__prefere {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 52px;
+}
+
+.carte-joueur__prefere .jaquette {
+  border-radius: 8px;
+}
+
+/* « Toi et lui » : ce que les deux listes ont en commun, ou une invitation à faire la sienne. */
+.en-commun {
+  min-width: 0;
+  padding: 22px 24px;
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--reflet);
+  color: var(--clair);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  animation: monte 0.5s var(--glisse) 0.2s backwards;
+}
+
+.en-commun :focus-visible {
+  outline-color: var(--orange);
+}
+
+.en-commun__texte {
+  margin: 0;
+  font-size: 18px;
+  line-height: 27px;
+}
+
+.en-commun__detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--doux);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.en-commun__detail:empty {
+  display: none;
+}
+
+/* Sur un grand écran, le bloc est à côté de la carte et fait sa hauteur : sa phrase s'écrit comme un titre. */
+@media (min-width: 1000px) {
+  .en-commun {
+    padding: 32px;
+  }
+
+  .en-commun__texte strong {
+    display: block;
+    font-family: var(--police-titre);
+    font-weight: 900;
+    font-size: 26px;
+    line-height: 32px;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .en-commun__detail {
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
+/* Sa liste de GOTY. */
+.joueur__liste {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.joueur__entete {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.joueur__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 28px;
+  line-height: 34px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.joueur__aide,
+.joueur__vide {
+  margin: 0;
+  color: var(--doux);
+}
+
+.joueur__epoques {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Une époque : « Années 2010 », et ses GOTY en jaquettes, l'année la plus récente d'abord. */
+.epoque {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.epoque__titre {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 26px;
+  text-transform: uppercase;
+}
+
+.epoque__nombre {
+  margin-left: 6px;
+  color: var(--doux);
+  font-family: var(--police-texte);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  text-transform: none;
+}
+
+.mur {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 24px 16px;
+}
+
+.mur__case {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mur__case .jaquette {
+  margin-bottom: 2px;
+  border-radius: var(--rayon-tuile);
+  box-shadow: var(--ombre-tuile);
+}
+
+/* Un jeu que la personne qui regarde a élu aussi, la même année : l'anneau orange, et une étoile ronde. */
+.mur__case--commun .jaquette {
+  box-shadow: var(--halo-orange), var(--ombre-tuile);
+}
+
+.mur__commun {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--clair);
+  color: var(--orange-sombre);
+  box-shadow: 0 2px 6px rgba(2, 4, 26, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mur__commun svg {
+  display: block;
+}
+
+.mur__annee {
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 20px;
+  color: var(--orange);
+}
+
+.mur__titre {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- Les avis (hors maquette) ----------
+   Un avis, c'est la note qu'un joueur donne à un jeu, de 1 à 5 étoiles, avec un texte s'il veut. On les lit dans
+   la fiche du jeu (« .avis », sous ses faits) et sur les profils (« .avis-liste »). Cette section ne se sert que
+   des réglages de couleur : dans la fiche ouverte depuis un écran des cartes, elle prend l'habit rouge toute
+   seule. Voir js/ecran-avis.js. */
+
+/* Cinq étoiles remplies en proportion d'une note : une rangée pâle et, par-dessus, la même en couleur, coupée
+   à la largeur que le JavaScript écrit dans « --part ». */
+.etoiles {
+  --taille: 16px; /* la hauteur d'une étoile ; la rangée fait cinq fois cette largeur */
+  --part: 0%;
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: calc(var(--taille) * 5);
+  height: var(--taille);
+  color: var(--orange);
+}
+
+.etoiles svg {
+  display: block;
+  width: calc(var(--taille) * 5);
+  max-width: none;
+  height: var(--taille);
+}
+
+.etoiles__vides {
+  color: var(--clair);
+  opacity: 0.22;
+}
+
+.etoiles__pleines {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--part);
+  overflow: hidden;
+}
+
+/* Dans la fiche d'un jeu : un bloc à part, sous ses faits. Il arrive un instant après le reste, quand le
+   service des comptes a répondu. */
+.avis {
+  margin-top: 4px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: fiche-monte 0.4s var(--glisse) backwards;
+}
+
+.avis__titre {
+  margin: 0;
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* « 4,3 », ses étoiles, « 12 avis ». */
+.avis__bilan {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.avis__moyenne {
+  color: var(--orange);
+  font-family: var(--police-titre);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 32px;
+}
+
+.avis__etoiles {
+  display: inline-flex;
+}
+
+.avis__bilan .etoiles {
+  --taille: 22px;
+}
+
+.avis__nombre {
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.avis__aide {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* L'avis de la personne : en creux, pour le distinguer de ceux des autres. */
+.avis__mien {
+  padding: 14px 16px;
+  background: var(--creux);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.avis__etiquette {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Le texte d'un avis : ses retours à la ligne sont gardés, et un mot très long ne déborde pas. */
+.avis__texte {
+  margin: 0;
+  font-size: 15px;
+  line-height: 23px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Un bouton en forme de lien : « Modifier mon avis », « Effacer mon avis », « Lire la suite ». Il garde la
+   hauteur d'un doigt sans prendre plus de place qu'une ligne de texte. */
+.avis__lien {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair);
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* « Donner mon avis », « Voir les 3 critiques » : sur toute la largeur du bloc. */
+.avis__bouton {
+  width: 100%;
+  justify-content: center;
+}
+
+.avis__invite,
+.avis__editeur {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* « Créer un compte », « Se connecter » : deux liens côte à côte, sous la phrase. */
+.avis__liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.avis .champ__label {
+  margin: 0;
+  color: var(--bleu);
+}
+
+/* La zone de texte reprend le champ du site, en plus haut. */
+.avis__zone {
+  display: block;
+  min-height: 132px;
+  padding: 12px 16px;
+  resize: vertical;
+}
+
+.avis .copie-ok {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Pendant qu'un avis part ou s'efface, les boutons attendent. */
+.avis button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* La note à donner : cinq étoiles, de gauche à droite. Ce sont cinq cases d'un même groupe, invisibles : on
+   voit leurs étoiles. Le JavaScript écrit la note choisie sur le groupe (« data-note »), et les étoiles se
+   remplissent jusqu'à elle. */
+.notation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.notation > .champ__label {
+  flex: 1 0 100%;
+}
+
+.notation__etoiles {
+  display: flex;
+  margin-left: -7px; /* la première étoile s'aligne sur le texte, malgré la place laissée au doigt */
+}
+
+.notation__etoile {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--clair);
+  cursor: pointer;
+}
+
+.notation__etoile svg {
+  opacity: 0.24;
+  transition: opacity 0.12s ease, color 0.12s ease, scale 0.15s var(--ressort);
+}
+
+.notation[data-note='1'] .notation__etoile:nth-child(-n + 1) svg,
+.notation[data-note='2'] .notation__etoile:nth-child(-n + 2) svg,
+.notation[data-note='3'] .notation__etoile:nth-child(-n + 3) svg,
+.notation[data-note='4'] .notation__etoile:nth-child(-n + 4) svg,
+.notation[data-note='5'] .notation__etoile:nth-child(-n + 5) svg {
+  color: var(--orange);
+  opacity: 1;
+}
+
+/* Au clavier, l'étoile visée porte le contour. */
+.notation__etoile input:focus-visible + svg {
+  outline: 3px solid var(--orange);
+  outline-offset: 4px;
+}
+
+.notation__dite {
+  margin: 0;
+  color: var(--doux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Les critiques : les avis qui ont un texte, l'un sous l'autre. */
+.avis__critiques {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.critique {
+  padding: 14px 16px;
+  background: var(--creux);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.critique__tete {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.critique__qui {
+  min-width: 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.critique__pseudo {
+  color: var(--clair);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Le pseudo d'un joueur qui montre son profil : un lien. */
+a.critique__pseudo {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* La critique de la personne qui regarde. */
+.critique__toi {
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--doux);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.critique__note {
+  display: inline-flex;
+}
+
+.critique__date {
+  margin: 0;
+  color: var(--doux);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.critique__texte {
+  margin-top: 4px;
+}
+
+/* Sur un profil : les avis d'un joueur, en cases. Deux par ligne quand la place le permet, pas davantage : un
+   texte se lit mieux dans une case large. Chaque case a la hauteur de ce qu'elle contient. */
+.avis-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+.avis-ligne {
+  min-width: 0;
+  padding: 14px;
+  background: var(--verre);
+  color: var(--clair);
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.avis-ligne__jaquette {
+  flex: 0 0 54px;
+}
+
+.avis-ligne__corps {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.avis-ligne__annee {
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+}
+
+/* Le titre du jeu est un bouton : il ouvre sa fiche. Sa zone d'appui dépasse un peu de son texte. */
+.avis-ligne__jeu {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.avis-ligne__jeu::before {
+  content: '';
+  position: absolute;
+  inset: -10px -8px;
+}
+
+.avis-ligne__titre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.avis-ligne__fleche {
+  flex: none;
+  color: var(--orange);
+  display: flex;
+  transition: translate 0.15s var(--glisse);
+}
+
+.avis-ligne__note {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.avis-ligne__etoiles {
+  display: inline-flex;
+}
+
+.avis-ligne__date {
+  color: var(--doux);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.avis-ligne__texte {
+  margin-top: 4px;
+}
+
 /* ---------- La vie du site : petits détails animés (hors maquette) ----------
    Rien ici ne change une taille, une couleur ou une position de la maquette : ce sont des mouvements.
    Ils passent par « translate », « rotate » et « scale », qui s'ajoutent au « transform » de la maquette
@@ -4703,6 +5559,30 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   box-shadow: 0 8px 20px rgba(255, 140, 68, 0.35);
 }
 
+/* Les avis : le bloc de la fiche et une case d'avis sont arrondis comme une tuile, ce qu'ils contiennent un peu moins. */
+.avis,
+.avis-ligne {
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+}
+
+.avis__mien,
+.critique {
+  border-radius: 12px;
+}
+
+.critique__toi {
+  border-radius: var(--rayon-rond);
+}
+
+.avis-ligne__jaquette {
+  border-radius: 8px;
+}
+
+.notation__etoile input:focus-visible + svg {
+  border-radius: 8px;
+}
+
 /* ---------- Téléphone : tout tient dans la main (hors maquette) ----------
    La maquette a été dessinée pour un grand écran. Sur un téléphone, l'en-tête prenait 173 px, la barre
    du bas un quart de l'écran, et la page d'une année faisait près de 14 000 px de long.
@@ -4798,6 +5678,147 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
     font-size: 11px;
     line-height: 14px;
     letter-spacing: 0.08em;
+  }
+
+  /* --- Le profil d'un joueur --- */
+
+  /* Dans « Mon profil », le bloc « Les autres joueurs » : le texte, puis le champ et son bouton sur toute la largeur. */
+  .visite {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .visite__champ {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .visite__champ .champ__entree,
+  .visite__champ .bouton-discret {
+    flex: 1 1 100%;
+  }
+
+  .joueur__profil {
+    gap: 20px;
+  }
+
+  .joueur__tete {
+    gap: 12px;
+  }
+
+  /* La carte : la jaquette de son GOAT à gauche, plus étroite, et le pseudo à sa droite. */
+  .carte-joueur {
+    padding: 16px;
+    border-radius: 20px;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 14px 16px;
+  }
+
+  .carte-joueur--sans-goat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .carte-joueur__pseudo {
+    font-size: clamp(24px, 8vw, 34px);
+  }
+
+  .carte-joueur__goat-titre {
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .carte-joueur__chiffres {
+    margin-top: 10px;
+    gap: 2px 14px;
+  }
+
+  .carte-joueur__chiffres strong {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .carte-joueur__preferes-nom {
+    width: 70px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .en-commun {
+    padding: 16px;
+    border-radius: 20px;
+    gap: 12px;
+  }
+
+  .en-commun__texte {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .en-commun__detail {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .en-commun .bouton-orange {
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  .joueur__actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .joueur__liste {
+    gap: 16px;
+  }
+
+  .joueur__titre {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .joueur__aide,
+  .joueur__vide {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .joueur__epoques {
+    gap: 24px;
+  }
+
+  .epoque {
+    gap: 10px;
+  }
+
+  .epoque__titre {
+    font-size: 18px;
+    line-height: 22px;
+  }
+
+  /* Sa liste : trois jaquettes par ligne, comme les nommés d'une année. */
+  .mur {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+
+  .mur__case {
+    gap: 4px;
+  }
+
+  .mur__case .jaquette {
+    border-radius: 12px;
+  }
+
+  .mur__annee {
+    font-size: 16px;
+    line-height: 18px;
+  }
+
+  .mur__titre {
+    font-size: 12px;
+    line-height: 16px;
   }
 
   .roulette {
@@ -5861,6 +6882,21 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
     line-height: 25px;
   }
 
+  /* Les avis, dans la fiche : un peu moins de marge autour, une moyenne un peu moins grande. */
+  .avis {
+    padding: 14px;
+  }
+
+  .avis__moyenne {
+    font-size: 28px;
+    line-height: 28px;
+  }
+
+  .avis__mien,
+  .critique {
+    padding: 12px 14px;
+  }
+
   /* Sur iPhone, « vh » compte la hauteur barres de Safari repliées : une fenêtre haute dépasserait en haut de
      l'écran, croix comprise. « dvh » est la hauteur qu'on voit vraiment. */
   @supports (height: 100dvh) {
@@ -5997,6 +7033,36 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   }
 
   .edition__bouton:hover .edition__fleche {
+    translate: 4px 0;
+  }
+
+  /* La note à donner : sous la souris, les étoiles se remplissent jusqu'à celle qu'on vise. (La seconde règle
+     vide celles d'après ; elle est écrite après celles de « data-note », plus haut, pour l'emporter sur elles.) */
+  .notation__etoiles:hover .notation__etoile svg {
+    color: var(--orange);
+    opacity: 1;
+  }
+
+  .notation__etoiles .notation__etoile:hover ~ .notation__etoile svg {
+    color: var(--clair);
+    opacity: 0.24;
+  }
+
+  .notation__etoile:hover svg {
+    scale: 1.12;
+  }
+
+  .avis__lien:hover:not(:disabled),
+  a.critique__pseudo:hover {
+    color: var(--orange);
+  }
+
+  .avis-ligne__jeu:hover .avis-ligne__titre {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .avis-ligne__jeu:hover .avis-ligne__fleche {
     translate: 4px 0;
   }
 

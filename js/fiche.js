@@ -1,7 +1,8 @@
 // GOTY Club : la fiche d'un jeu (hors maquette). Elle s'ouvre avec le bouton « Résumé » posé sur une jaquette :
 // un panneau à droite de l'écran (en bas sur un téléphone) avec le résumé du jeu, ses catégories, son studio,
 // son éditeur, sa date de sortie et ses plateformes. En haut, ses captures d'écran défilent doucement en fond,
-// et un bouton « Voir une vidéo » ouvre sa bande-annonce sur YouTube.
+// et un bouton « Voir une vidéo » ouvre sa bande-annonce sur YouTube. En bas, les avis des joueurs : ce bloc-là
+// est écrit par js/ecran-avis.js, que la fiche prévient quand elle s'ouvre et quand elle se ferme.
 // Ouvrir une fiche ne choisit rien : ni GOTY, ni duel.
 //
 // Le titre, le studio, la jaquette et les catégories sont déjà connus du site. Le reste est lu dans un fichier
@@ -251,6 +252,7 @@ export function creerFiche(app) {
     if (numero !== demande) return;
     ecrireLIdentite(jeu, annee);
     ecrireLeReste(jeu, annee, fiches ? fiches[jeu.id] : null);
+    if (app.avis) app.avis.montrer(jeu); // les avis des joueurs sont demandés au service des comptes, et arrivent ensuite
     montrer();
     if (fiches) return;
 
@@ -263,6 +265,7 @@ export function creerFiche(app) {
   function ranger() {
     demande += 1;
     eteindreLeFond();
+    if (app.avis) app.avis.ranger();
   }
 
   /** Ferme la fiche tout de suite, sans animation (un changement d'écran, par exemple). */
@@ -298,12 +301,13 @@ export function creerFiche(app) {
     if (!fenetre.open) ranger();
   });
   // Un clic à côté de la fiche la ferme : c'est alors la fenêtre elle-même qui reçoit le clic, hors de son cadre.
+  // Sauf si la personne est en train d'écrire un avis : on ne perd pas ce qu'elle a tapé pour un clic malheureux.
   fenetre.addEventListener('click', (evenement) => {
     if (evenement.target !== fenetre) return;
     const cadre = fenetre.getBoundingClientRect();
     const dedans =
       evenement.clientX >= cadre.left && evenement.clientX <= cadre.right && evenement.clientY >= cadre.top && evenement.clientY <= cadre.bottom;
-    if (!dedans) partir();
+    if (!dedans && !(app.avis && app.avis.enSaisie())) partir();
   });
   // Tous les boutons « Résumé » du site ouvrent la fiche du jeu dont ils portent l'id.
   document.addEventListener('click', (evenement) => {
