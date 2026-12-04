@@ -25,6 +25,7 @@ import {
   garantieDe,
   moyenDOuvrir,
   ouvrirUnBooster,
+  pretPourUneLR,
   tailleDeLaPioche,
   vedettesDUnBooster,
 } from './cartes.js';
@@ -310,10 +311,18 @@ export function creerCartes(app) {
     },
   });
 
+  /**
+   * Le classeur d'où part ce que l'écran dit du stock et de la LR garantie, et d'où sort le prochain booster.
+   * C'est celui de la personne, sauf dans l'essai des LR (voir MOT_DES_LR dans js/menu.js) : le stock y est
+   * toujours plein, et le prochain booster contient toujours une LR. Ce classeur « prêt » n'est jamais
+   * enregistré tel quel : seul l'est celui que rend un booster ouvert, avec ses cinq cartes.
+   */
+  const classeurDuMoment = () => (app.essaiDesLR ? pretPourUneLR(app.classeur, Date.now()) : app.classeur);
+
   /** Les trois cases du haut : les boosters, les gemmes, la collection. */
   function montrerLesAvoirs() {
     const maintenant = Date.now();
-    const etat = etatDuStock(app.classeur, maintenant);
+    const etat = etatDuStock(classeurDuMoment(), maintenant);
     ecrire(stock, `${etat.nombre} sur ${STOCK_MAX}`);
     ecrire(recharge, etat.prochain > 0 ? `Un de plus dans ${dureeEnClair(etat.prochain)}.` : 'Le stock est plein.');
     ecrire(gemmes, enMilliers(app.classeur.gemmes));
@@ -323,7 +332,7 @@ export function creerCartes(app) {
   function montrerLaCollection() {
     const bilan = bilanDuClasseur(app.serie, app.classeur);
     ecrire(compte, `${enMilliers(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
-    ecrire(garantie, texteDeLaGarantie(avantLaGarantie(app.classeur, boosterGaranti()), nomDuGaranti()));
+    ecrire(garantie, texteDeLaGarantie(avantLaGarantie(classeurDuMoment(), boosterGaranti()), nomDuGaranti()));
   }
 
   /**
@@ -334,7 +343,7 @@ export function creerCartes(app) {
    */
   function montrerLesBoutons() {
     const etat = ouverture.etat();
-    const moyen = moyenDOuvrir(app.classeur, Date.now());
+    const moyen = moyenDOuvrir(classeurDuMoment(), Date.now());
     if (etat === 'ouverture' || etat === 'cartes') {
       autre.hidden = true;
       acheter.hidden = true;
@@ -363,7 +372,8 @@ export function creerCartes(app) {
     app.relireLesCartes(); // le classeur a peut-être changé dans un autre onglet
     const etat = ouverture.etat();
     if (etat === 'ouverture' || etat === 'cartes') return;
-    const moyen = moyenDOuvrir(app.classeur, Date.now());
+    const classeur = classeurDuMoment();
+    const moyen = moyenDOuvrir(classeur, Date.now());
     if (!moyen || (moyen === 'gemmes' && !avecDesGemmes)) {
       // Rien à ouvrir : deux notes graves, et l'écran redit pourquoi.
       app.sons.jouer('erreur');
@@ -373,7 +383,7 @@ export function creerCartes(app) {
       return;
     }
     const booster = boosterChoisi();
-    const resultat = ouvrirUnBooster(app.classeur, booster.pioche, Date.now(), Math.random, booster);
+    const resultat = ouvrirUnBooster(classeur, booster.pioche, Date.now(), Math.random, booster);
     if (!resultat) return;
 
     // Les cartes sont à elle dès maintenant : si la page se ferme pendant l'ouverture, rien n'est perdu.

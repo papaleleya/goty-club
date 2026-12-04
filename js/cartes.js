@@ -627,6 +627,15 @@ export function avantLaGarantie(classeur, booster = null) {
 }
 
 /**
+ * Pour l'essai des LR (voir MOT_DES_LR dans js/menu.js) : le même classeur, prêt à sortir une LR de son prochain
+ * booster, quel qu'il soit. Le stock est plein, et le compte des boosters sans LR est au bout : c'est la LR
+ * garantie qui joue, avec ses règles (les cartes en avant d'un Premium, par exemple).
+ */
+export function pretPourUneLR(classeur, maintenant = 0) {
+  return { ...classeur, stock: { nombre: STOCK_MAX, repere: maintenant }, sansLR: SANS_LR_MAX };
+}
+
+/**
  * Ce que coûte le prochain booster : 'stock' s'il reste un booster gratuit, 'gemmes' si la personne a de quoi
  * en acheter un, null si elle doit attendre.
  */

@@ -48,40 +48,84 @@ export const MOT_DE_L_ESSAI = 'e9hm66';
 /** Où le navigateur retient qu'il a suivi le lien de l'essai : il y garde le mot du lien. */
 export const CLE_DE_L_ESSAI = 'goty-club.essai';
 
+/**
+ * L'essai des LR : un second lien caché, pour voir sortir des LR sans attendre des semaines. Qui ouvre le site à
+ * l'adresse « #essai- » suivie de ce mot entre dans l'essai, et tant qu'il y reste ainsi, chacun de ses boosters
+ * est gratuit et contient une LR (voir pretPourUneLR dans js/cartes.js). Le lien ordinaire de l'essai ramène à
+ * l'essai ordinaire ; « #essai-fin » fait tout quitter. Ce lien-là ne se donne pas à tout le monde : les cartes
+ * qu'il fait gagner ne disent rien des chances d'un vrai booster. Vide : pas de lien.
+ */
+export const MOT_DES_LR = 'lr-5a3fg2';
+
+/** Où le navigateur retient qu'il a suivi le lien de l'essai des LR : il y garde le mot du lien. */
+export const CLE_DE_L_ESSAI_DES_LR = 'goty-club.essai-lr';
+
 /** L'adresse qui fait quitter l'essai : « #essai-fin ». L'appareil revoit alors le site comme tout le monde. */
 const FIN_DE_L_ESSAI = 'fin';
 
 /**
  * Ce que demande une adresse du site (sans son dièse), si c'est une adresse de l'essai : « entrer » (le lien
- * caché), « sortir » (« essai-fin »), ou « rien » (un mot qui n'est pas le bon : on ne dit rien, on ramène à
- * l'accueil). Rend null pour toute autre adresse.
+ * caché), « lr » (le lien de l'essai des LR), « sortir » (« essai-fin »), ou « rien » (un mot qui n'est pas le
+ * bon : on ne dit rien, on ramène à l'accueil). Rend null pour toute autre adresse.
  */
-export function demandeDEssai(adresse, mot = MOT_DE_L_ESSAI) {
+export function demandeDEssai(adresse, mot = MOT_DE_L_ESSAI, motDesLR = MOT_DES_LR) {
   const trouve = /^essai-([a-z0-9-]{1,40})$/.exec(typeof adresse === 'string' ? adresse : '');
   if (!trouve) return null;
   if (trouve[1] === FIN_DE_L_ESSAI) return 'sortir';
-  return mot && trouve[1] === mot ? 'entrer' : 'rien';
+  if (mot && trouve[1] === mot) return 'entrer';
+  return motDesLR && trouve[1] === motDesLR ? 'lr' : 'rien';
 }
 
-/** Vrai si ce navigateur a suivi le lien de l'essai, avec le mot d'aujourd'hui. */
-export function lireLEssai(stockage, mot = MOT_DE_L_ESSAI) {
+/** Vrai si le navigateur garde ce mot sous cette clé : il a suivi le lien, avec le mot d'aujourd'hui. */
+function lireUneMarque(stockage, cle, mot) {
   try {
-    return Boolean(mot) && Boolean(stockage) && stockage.getItem(CLE_DE_L_ESSAI) === mot;
+    return Boolean(mot) && Boolean(stockage) && stockage.getItem(cle) === mot;
   } catch {
     return false;
   }
 }
 
-/** Retient dans le navigateur qu'il est dans l'essai, ou qu'il n'y est plus. Renvoie false s'il refuse. */
-export function ecrireLEssai(stockage, dedans, mot = MOT_DE_L_ESSAI) {
+/** Pose le mot sous cette clé, ou le retire. Renvoie false si le navigateur refuse. */
+function ecrireUneMarque(stockage, cle, dedans, mot) {
   try {
     if (!stockage) return false;
-    if (dedans && mot) stockage.setItem(CLE_DE_L_ESSAI, mot);
-    else stockage.removeItem(CLE_DE_L_ESSAI);
+    if (dedans && mot) stockage.setItem(cle, mot);
+    else stockage.removeItem(cle);
     return true;
   } catch {
     return false;
   }
+}
+
+/** Vrai si ce navigateur a suivi le lien de l'essai, avec le mot d'aujourd'hui. */
+export function lireLEssai(stockage, mot = MOT_DE_L_ESSAI) {
+  return lireUneMarque(stockage, CLE_DE_L_ESSAI, mot);
+}
+
+/** Retient dans le navigateur qu'il est dans l'essai, ou qu'il n'y est plus. Renvoie false s'il refuse. */
+export function ecrireLEssai(stockage, dedans, mot = MOT_DE_L_ESSAI) {
+  return ecrireUneMarque(stockage, CLE_DE_L_ESSAI, dedans, mot);
+}
+
+/** Vrai si ce navigateur a suivi le lien de l'essai des LR, avec le mot d'aujourd'hui. */
+export function lireLEssaiDesLR(stockage, mot = MOT_DES_LR) {
+  return lireUneMarque(stockage, CLE_DE_L_ESSAI_DES_LR, mot);
+}
+
+/** Retient dans le navigateur qu'il est dans l'essai des LR, ou qu'il n'y est plus. Renvoie false s'il refuse. */
+export function ecrireLEssaiDesLR(stockage, dedans, mot = MOT_DES_LR) {
+  return ecrireUneMarque(stockage, CLE_DE_L_ESSAI_DES_LR, dedans, mot);
+}
+
+/**
+ * Vrai si cet appareil est dans l'essai des LR. Il faut être dans l'essai (« enEssai »), que les cartes ne soient
+ * pas ouvertes à tout le monde, et avoir suivi le lien des LR : à l'instant (« lien » vaut 'lr'), ou avant
+ * (« marque », ce que le navigateur a retenu). Le lien ordinaire de l'essai et « #essai-fin » en font sortir.
+ */
+export function essaiDesLROuvert(enEssai, lien, marque, enLigne = GOATY_GAMES_EN_LIGNE) {
+  if (enEssai !== true || enLigne === true) return false;
+  if (lien === 'lr') return true;
+  return lien !== 'entrer' && lien !== 'sortir' && marque === true;
 }
 
 /**

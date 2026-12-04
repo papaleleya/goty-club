@@ -1557,6 +1557,13 @@ html[data-goaty-essai] .essai {
   display: block;
 }
 
+/* L'essai des LR (« data-goaty-lr », voir MOT_DES_LR dans js/menu.js) : sa ligne prend la place de l'autre,
+   pour qui a suivi ce lien-là ; les autres ne la voient jamais. */
+html:not([data-goaty-lr]) .essai--lr,
+html[data-goaty-lr] .essai:not(.essai--lr) {
+  display: none;
+}
+
 .essai__nom {
   display: inline-block;
   margin-right: 8px;
