@@ -21,8 +21,9 @@ export const LARGEUR_DU_GRAND_MENU = 1040;
 
 /**
  * Goaty Games est-il ouvert à tout le monde ? Tant que c'est « false », les cartes ne se voient que là où le
- * site est fabriqué (http://localhost:8000) : en ligne, le menu ne les propose pas et leurs adresses ramènent à
- * l'accueil. Pour les ouvrir au public : écrire « true » ici, puis mettre en ligne.
+ * site est fabriqué (http://localhost:8000), et sur les appareils qui ont suivi le lien de l'essai (voir
+ * MOT_DE_L_ESSAI, plus bas) : en ligne, le menu ne les propose pas et leurs adresses ramènent à l'accueil.
+ * Pour les ouvrir au public : écrire « true » ici, puis mettre en ligne.
  */
 export const GOATY_GAMES_EN_LIGNE = false;
 
@@ -35,11 +36,61 @@ export function chezSoi(hote) {
 }
 
 /**
- * Vrai si ce monde se montre à cette adresse (« hote » : location.hostname). GOTY Club se montre partout ;
- * Goaty Games seulement chez soi, tant qu'il n'est pas ouvert.
+ * L'essai de Goaty Games, avant son ouverture au public : un lien caché. Qui ouvre le site à l'adresse
+ * « #essai- » suivie de ce mot voit les cartes sur son appareil, et sur celui-là seulement : son navigateur le
+ * retient (voir CLE_DE_L_ESSAI). Les autres visiteurs ne voient toujours rien.
+ * Ce lien cache les cartes, il ne les protège pas : toute personne qui l'a les voit, et ce fichier est public.
+ * Pour fermer l'essai à ceux qui ont le lien : changer ce mot (l'ancien lien ne marche plus, et les appareils
+ * qui l'avaient suivi ne voient plus les cartes), ou le vider (plus de lien du tout), puis mettre en ligne.
  */
-export function mondeOuvert(monde, hote, enLigne = GOATY_GAMES_EN_LIGNE) {
-  return monde !== 'goaty' || enLigne === true || chezSoi(hote);
+export const MOT_DE_L_ESSAI = 'e9hm66';
+
+/** Où le navigateur retient qu'il a suivi le lien de l'essai : il y garde le mot du lien. */
+export const CLE_DE_L_ESSAI = 'goty-club.essai';
+
+/** L'adresse qui fait quitter l'essai : « #essai-fin ». L'appareil revoit alors le site comme tout le monde. */
+const FIN_DE_L_ESSAI = 'fin';
+
+/**
+ * Ce que demande une adresse du site (sans son dièse), si c'est une adresse de l'essai : « entrer » (le lien
+ * caché), « sortir » (« essai-fin »), ou « rien » (un mot qui n'est pas le bon : on ne dit rien, on ramène à
+ * l'accueil). Rend null pour toute autre adresse.
+ */
+export function demandeDEssai(adresse, mot = MOT_DE_L_ESSAI) {
+  const trouve = /^essai-([a-z0-9-]{1,40})$/.exec(typeof adresse === 'string' ? adresse : '');
+  if (!trouve) return null;
+  if (trouve[1] === FIN_DE_L_ESSAI) return 'sortir';
+  return mot && trouve[1] === mot ? 'entrer' : 'rien';
+}
+
+/** Vrai si ce navigateur a suivi le lien de l'essai, avec le mot d'aujourd'hui. */
+export function lireLEssai(stockage, mot = MOT_DE_L_ESSAI) {
+  try {
+    return Boolean(mot) && Boolean(stockage) && stockage.getItem(CLE_DE_L_ESSAI) === mot;
+  } catch {
+    return false;
+  }
+}
+
+/** Retient dans le navigateur qu'il est dans l'essai, ou qu'il n'y est plus. Renvoie false s'il refuse. */
+export function ecrireLEssai(stockage, dedans, mot = MOT_DE_L_ESSAI) {
+  try {
+    if (!stockage) return false;
+    if (dedans && mot) stockage.setItem(CLE_DE_L_ESSAI, mot);
+    else stockage.removeItem(CLE_DE_L_ESSAI);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Vrai si ce monde se montre à cette adresse (« hote » : location.hostname). GOTY Club se montre partout ;
+ * Goaty Games seulement chez soi, ou sur un appareil qui a suivi le lien de l'essai (« essai »), tant qu'il
+ * n'est pas ouvert à tout le monde.
+ */
+export function mondeOuvert(monde, hote, enLigne = GOATY_GAMES_EN_LIGNE, essai = false) {
+  return monde !== 'goaty' || enLigne === true || chezSoi(hote) || essai === true;
 }
 
 /** Le voile qui couvre le passage d'un monde à l'autre : le temps qu'il met à se fermer, en millisecondes. */

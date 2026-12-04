@@ -23,7 +23,7 @@ import { creerAvis } from './ecran-avis.js';
 import { creerFete } from './fete.js';
 import { creerFiche } from './fiche.js';
 import { adresseDuJoueur, joueurDeLAdresse } from './joueur.js';
-import { creerMenu, mondeDe, mondeOuvert } from './menu.js';
+import { GOATY_GAMES_EN_LIGNE, creerMenu, demandeDEssai, ecrireLEssai, lireLEssai, mondeDe, mondeOuvert } from './menu.js';
 import { creerNuage } from './nuage.js';
 import { creerPartage } from './partage.js';
 import { creerSons } from './sons.js';
@@ -111,9 +111,14 @@ const zones = {
 };
 let menu = null; // le menu du site (voir js/menu.js), branché au démarrage
 // Goaty Games (les cartes) n'est pas encore ouvert au public : en ligne, le menu ne le propose pas et ses
-// adresses ramènent à l'accueil (voir GOATY_GAMES_EN_LIGNE dans js/menu.js). La feuille de style lit cette marque.
-const goatyOuvert = mondeOuvert('goaty', location.hostname);
+// adresses ramènent à l'accueil (voir GOATY_GAMES_EN_LIGNE dans js/menu.js). Sauf sur un appareil qui a suivi
+// le lien caché de l'essai (voir MOT_DE_L_ESSAI, au même endroit). La feuille de style lit ces deux marques :
+// « data-goaty-ouvert » montre les cartes dans le menu, « data-goaty-essai » la ligne « Version d'essai ».
+const essaiSuivi = suivreLeLienDeLEssai() === 'entrer'; // même si le navigateur refuse de le retenir : pour cette page
+const enEssai = essaiSuivi || lireLEssai(stockageDuNavigateur());
+const goatyOuvert = mondeOuvert('goaty', location.hostname, GOATY_GAMES_EN_LIGNE, enEssai);
 document.documentElement.toggleAttribute('data-goaty-ouvert', goatyOuvert);
+document.documentElement.toggleAttribute('data-goaty-essai', enEssai && !GOATY_GAMES_EN_LIGNE);
 const teinteDuNavigateur = document.querySelector('meta[name="theme-color"]');
 const alerteSauvegarde = document.getElementById('alerte-sauvegarde');
 let ecrans = null;
@@ -136,6 +141,21 @@ function adresseDe(ecran, annee) {
   if (ecran === 'cartes') return '#cartes';
   if (ecran === 'collection') return '#collection';
   return '#accueil';
+}
+
+/**
+ * Le lien caché de l'essai des cartes (voir MOT_DE_L_ESSAI dans js/menu.js). Si l'adresse de la page en est un,
+ * le navigateur retient qu'il est dans l'essai (ou qu'il n'y est plus, pour « #essai-fin »), et l'adresse laisse
+ * la place à celle d'un écran : les boosters, ou l'accueil. Un mot qui n'est pas le bon ramène à l'accueil, sans
+ * rien dire. Rend ce que l'adresse demandait, ou null si ce n'était pas une adresse de l'essai.
+ */
+function suivreLeLienDeLEssai() {
+  const demande = demandeDEssai(location.hash.slice(1));
+  if (!demande) return null;
+  if (demande === 'entrer') ecrireLEssai(stockageDuNavigateur(), true);
+  if (demande === 'sortir') ecrireLEssai(stockageDuNavigateur(), false);
+  history.replaceState(null, '', adresseDe(demande === 'entrer' ? 'cartes' : 'accueil'));
+  return demande;
 }
 
 function lireLAdresse() {
@@ -508,7 +528,12 @@ async function demarrer() {
     collection: creerCollection(app),
   };
   brancherLEntete();
-  window.addEventListener('hashchange', appliquerLAdresse);
+  window.addEventListener('hashchange', () => {
+    // Le lien de l'essai suivi dans une page déjà ouverte : elle se recharge, pour que tout le site le sache.
+    const demande = suivreLeLienDeLEssai();
+    if (demande === 'entrer' || demande === 'sortir') location.reload();
+    else appliquerLAdresse();
+  });
   // Sur iPhone, un bouton ne montre qu'on appuie dessus (« :active » dans la feuille de style) que si la page
   // écoute le toucher. Cette écoute ne fait rien d'autre.
   document.addEventListener('touchstart', () => {}, { passive: true });

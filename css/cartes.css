@@ -1538,6 +1538,36 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   max-width: 680px;
 }
 
+/* La version d'essai : une ligne qui ne se montre que sur un appareil entré par le lien caché de l'essai
+   (« data-goaty-essai », posé par js/app.js ; le lien est réglé dans js/menu.js, MOT_DE_L_ESSAI). */
+.essai {
+  display: none;
+  max-width: 680px;
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--creux);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bouton);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--doux);
+}
+
+html[data-goaty-essai] .essai {
+  display: block;
+}
+
+.essai__nom {
+  display: inline-block;
+  margin-right: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
 /* Ce que la personne a : trois cases côte à côte. */
 .avoirs {
   margin: 0;
