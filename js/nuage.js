@@ -417,6 +417,49 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       return reussie(reponse) ? { ok: true, amis: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
     },
 
+    // ---------- Les échanges (le point 17 de outils/comptes.sql) ----------
+
+    /**
+     * Les échanges « tout prêts » de la personne connectée, un par joueur : { ok: true, possibles }, la réponse du
+     * service, à relire (voir echangesPossiblesLus dans js/echanges.js).
+     */
+    async lireLesEchangesPossibles(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/echanges_possibles', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return Array.isArray(reponse.donnees) ? { ok: true, possibles: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Les propositions d'échange de la personne connectée (reçues et envoyées) : { ok: true, echanges }, à relire
+     * (voir mesEchangesLus dans js/echanges.js).
+     */
+    async lireMesEchanges(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/mes_echanges', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, echanges: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /** Propose à ce joueur de lui donner « donne » contre « recoit » : { ok: true, reponse }, où « reponse » vaut { etat, refus }. */
+    async proposerUnEchange(connexion, pseudo, donne, recoit) {
+      const reponse = await appel('POST', '/rest/v1/rpc/proposer_un_echange', { jeton: connexion.jeton, corps: { le_pseudo: pseudoNet(pseudo), la_carte_donnee: donne, la_carte_recue: recoit } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /** Accepte (« accepter » vrai : l'échange se fait) ou refuse une proposition reçue : { ok: true, reponse }. */
+    async repondreAUnEchange(connexion, numero, accepter) {
+      const reponse = await appel('POST', '/rest/v1/rpc/repondre_a_un_echange', { jeton: connexion.jeton, corps: { l_echange: numero, accepter: Boolean(accepter) } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /** Retire une proposition qu'on a faite : { ok: true, reponse }. */
+    async annulerUnEchange(connexion, numero) {
+      const reponse = await appel('POST', '/rest/v1/rpc/annuler_un_echange', { jeton: connexion.jeton, corps: { l_echange: numero } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
     /**
      * Le classement des collections (voir classement_des_collections dans outils/comptes.sql) : { ok: true,
      * joueurs }, la liste que rend le service, telle quelle (le site la relit : voir classementLu dans

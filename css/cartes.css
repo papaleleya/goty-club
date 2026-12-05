@@ -3256,6 +3256,197 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   }
 }
 
+/* ---------- Les échanges (hors maquette) ----------
+   L'écran « Les échanges » (#echanges), écrit par js/ecran-echanges.js : la règle, les propositions reçues, puis
+   les échanges possibles, où ses propres propositions restent à leur place. Un échange : le joueur (le lien d'un
+   joueur trouvé, voir « .joueur-trouve__lien » dans css/styles.css), la rareté, deux cartes et des flèches entre
+   elles, puis ses boutons. Repris de la piste « Tout prêts » de la page d'essai (essais/echanges.html). */
+
+.echanges__regle {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--bord);
+  background: var(--creux);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--doux);
+}
+
+.echanges__regle strong {
+  color: var(--clair);
+}
+
+.echanges__invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.echanges__invite[hidden],
+.echanges__etat[hidden] {
+  display: none;
+}
+
+.echanges__invite .tournoi__aide {
+  flex: 1 0 100%;
+}
+
+/* Ce que le dernier geste a donné, quand son échange n'est plus là (une proposition acceptée ou refusée). */
+.echanges__message {
+  margin: 0;
+  font: 700 15px/21px var(--police-texte);
+  color: var(--orange);
+}
+
+.echanges__message:empty {
+  display: none;
+}
+
+.echanges__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.echange {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--bord);
+  background: var(--creux);
+}
+
+/* Une proposition qu'on a faite, et qui attend sa réponse. */
+.echange--propose {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.echange__tete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.echange__tete .joueur-trouve__lien {
+  min-width: 0;
+  min-height: 42px;
+  padding: 4px 14px 4px 4px;
+}
+
+.echange__tete .joueur-trouve__avatar {
+  --taille: 32px;
+}
+
+.echange__ami {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: var(--rayon-rond);
+  border: 1px solid var(--bord-fort);
+  color: var(--doux);
+  font: 700 10px/1.3 var(--police-texte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.echange__rarete {
+  flex: none;
+  margin-left: auto;
+  font: 800 12px/1.2 var(--police-texte);
+  letter-spacing: 0.1em;
+  color: var(--bleu);
+}
+
+/* Les deux cartes, « Tu donnes » à gauche, « Tu reçois » à droite, et les flèches entre elles. */
+.echange__cartes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.echange__cote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.echange__legende {
+  font: 700 11px/1.2 var(--police-texte);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bleu);
+}
+
+.echange__carte {
+  width: 86px;
+}
+
+.echange__nom {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 12px/1.25 var(--police-texte);
+  color: var(--clair);
+}
+
+.echange__fleches {
+  width: 30px;
+  height: 30px;
+  color: var(--orange);
+}
+
+.echange__attente,
+.echange__message {
+  margin: 0;
+  font: 700 13px/1.35 var(--police-texte);
+  color: var(--orange);
+}
+
+.echange__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.echange__boutons .bouton-orange,
+.echange__boutons .bouton-discret {
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: 12px;
+}
+
+@media (min-width: 600px) {
+  .echange__carte {
+    width: 110px;
+  }
+}
+
+/* Sur un grand écran, les échanges vont deux par deux. */
+@media (min-width: 1000px) {
+  .echanges__liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .echange__boutons > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 /* ---------- L'habit de Goaty Games : « Rouge et noir » (hors maquette) ----------
    Les écrans des cartes ne portent pas l'habit bleu du site. Quand on y entre, la balise <html> reçoit
    « data-monde="goaty" » (voir « habiller » dans js/app.js), et tout passe au rouge : le fond, l'en-tête, les

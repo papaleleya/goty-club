@@ -19,6 +19,7 @@ import { creerDuel } from './ecran-duel.js';
 import { creerCartes } from './ecran-cartes.js';
 import { creerCollection } from './ecran-collection.js';
 import { creerClassement } from './ecran-classement.js';
+import { creerEchanges } from './ecran-echanges.js';
 import { adresseDeLaCollection, joueurDeLaCollection } from './classement.js';
 import { boostersDuSite, classeurVide, creerLaSerie } from './cartes.js';
 import { CATEGORIES } from './categories.js';
@@ -61,6 +62,7 @@ const TITRES_DE_PAGE = {
   cartes: 'Goaty Games · Boosters',
   collection: 'Goaty Games · Ma collection', // celle d'un autre joueur : l'écran y met son pseudo (voir js/ecran-collection.js)
   classement: 'Goaty Games · Classement',
+  echanges: 'Goaty Games · Échanges',
 };
 
 // Tout ce que les écrans ont besoin de connaître.
@@ -120,6 +122,7 @@ const zones = {
   cartes: document.getElementById('ecran-cartes'),
   collection: document.getElementById('ecran-collection'),
   classement: document.getElementById('ecran-classement'),
+  echanges: document.getElementById('ecran-echanges'),
 };
 let menu = null; // le menu du site (voir js/menu.js), branché au démarrage
 // Goaty Games (les cartes) est ouvert à tout le monde depuis le 5 décembre 2026 (voir GOATY_GAMES_EN_LIGNE dans
@@ -161,6 +164,7 @@ function adresseDe(ecran, annee) {
   if (ecran === 'cartes') return '#cartes';
   if (ecran === 'collection') return annee ? adresseDeLaCollection(annee) : '#collection'; // celle d'un autre joueur, par son pseudo
   if (ecran === 'classement') return '#classement';
+  if (ecran === 'echanges') return '#echanges';
   return '#accueil';
 }
 
@@ -228,6 +232,8 @@ function lireLAdresse() {
   // les comptes sont ouverts. Sa propre collection, c'est « #collection » ; une adresse qui ne porte pas un pseudo
   // mène au classement.
   if (texte === 'classement' && goatyOuvert && comptesOuverts(location.hostname)) return { ecran: 'classement', annee: null };
+  // Les échanges : là où les cartes et les comptes sont ouverts, eux aussi.
+  if (texte === 'echanges' && goatyOuvert && comptesOuverts(location.hostname)) return { ecran: 'echanges', annee: null };
   if (texte.startsWith('collection-') && goatyOuvert && comptesOuverts(location.hostname)) {
     const joueur = joueurDeLaCollection(texte);
     if (joueur === '') return { ecran: 'classement', annee: null, adresse: '#classement' };
@@ -597,6 +603,7 @@ async function demarrer() {
     cartes: creerCartes(app),
     collection: creerCollection(app),
     classement: creerClassement(app),
+    echanges: creerEchanges(app),
   };
   brancherLEntete();
   window.addEventListener('hashchange', () => {
@@ -626,19 +633,25 @@ async function demarrer() {
     app.cartes.revenir(); // ou ouvert des boosters
   });
   // Les amis : le menu montre combien de demandes attendent la réponse de la personne (une pastille sur
-  // « Profil »). On les demande au compte une fois par connexion, puis quand la page revient à l'écran.
+  // « Profil »). On les demande au compte une fois par connexion, puis quand la page revient à l'écran. Pareil pour
+  // les propositions d'échange qu'on lui a faites (une pastille sur « Échanges »), là où les cartes sont ouvertes.
   // Et quand la vue que « Profil » doit montrer change (la personne se connecte, se déconnecte, change de compte, ou
   // une sauvegarde attend son choix : voir vueDuProfil), « Profil » la suit. Seulement à ce moment-là, pour qu'un
   // envoi au compte ne change jamais l'écran sous ses yeux ; et pas pendant que la fenêtre du compte est ouverte :
   // elle s'en charge en se fermant (voir js/ecran-compte.js).
   let amisDemandesPour = '';
   let vueSuivie = '';
+  const echangesOuverts = goatyOuvert && comptesOuverts(location.hostname);
   const suivreLeCompte = (etat) => {
-    menu.pastille(etat.amis ? etat.amis.recues.length : 0);
+    menu.pastilles({
+      profil: etat.amis ? etat.amis.recues.length : 0,
+      echanges: echangesOuverts && etat.echanges ? etat.echanges.recues.length : 0,
+    });
     if (!etat.connecte) amisDemandesPour = '';
     else if (etat.pseudo !== amisDemandesPour) {
       amisDemandesPour = etat.pseudo;
       app.compte.rafraichirMesAmis();
+      if (echangesOuverts) app.compte.rafraichirMesEchanges();
     }
     const vue = vueDuProfil();
     if (vue === vueSuivie) return;
@@ -647,7 +660,9 @@ async function demarrer() {
   };
   app.compte.ecouter(suivreLeCompte);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') app.compte.rafraichirMesAmis();
+    if (document.visibilityState !== 'visible') return;
+    app.compte.rafraichirMesAmis();
+    if (echangesOuverts) app.compte.rafraichirMesEchanges();
   });
   appliquerLAdresse();
   vueSuivie = vueDuProfil();

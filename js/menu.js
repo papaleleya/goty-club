@@ -156,6 +156,7 @@ export function lieuDe(ecran) {
   if (ecran === 'cartes') return { monde: 'goaty', rubrique: 'cartes' };
   if (ecran === 'collection') return { monde: 'goaty', rubrique: 'collection' };
   if (ecran === 'classement') return { monde: 'goaty', rubrique: 'classement' };
+  if (ecran === 'echanges') return { monde: 'goaty', rubrique: 'echanges' };
   if (ecran === 'profil' || ecran === 'profil-prive') return { monde: 'goty', rubrique: 'profil' };
   if (ecran === 'liste' || ecran === 'creation') return { monde: 'goty', rubrique: 'liste' };
   if (ecran === 'goat' || ecran === 'duel') return { monde: 'goty', rubrique: 'goat' };
@@ -164,9 +165,25 @@ export function lieuDe(ecran) {
   return { monde: 'goty', rubrique: null };
 }
 
-/** Le monde d'un écran : « goaty » pour les écrans des cartes (les boosters, la collection, le classement), « goty » pour tous les autres. */
+/** Le monde d'un écran : « goaty » pour les écrans des cartes (les boosters, la collection, le classement, les échanges), « goty » pour tous les autres. */
 export function mondeDe(ecran) {
   return lieuDe(ecran).monde;
+}
+
+/** Un nombre de choses qui attendent : un entier positif, sinon zéro. */
+const compteDe = (nombre) => (Number.isInteger(nombre) && nombre > 0 ? nombre : 0);
+
+/**
+ * Ce qui attend la réponse de la personne, en clair, pour un lecteur d'écran : « 2 demandes d'amis, 1 proposition
+ * d'échange ». Rien s'il n'y a rien.
+ */
+export function ceQuiAttend({ profil = 0, echanges = 0 } = {}) {
+  const amis = compteDe(profil);
+  const propositions = compteDe(echanges);
+  const morceaux = [];
+  if (amis > 0) morceaux.push(amis > 1 ? `${amis} demandes d'amis` : "1 demande d'ami");
+  if (propositions > 0) morceaux.push(propositions > 1 ? `${propositions} propositions d'échange` : "1 proposition d'échange");
+  return morceaux.join(', ');
 }
 
 /**
@@ -270,13 +287,13 @@ export function creerMenu(app) {
       }
     },
     /**
-     * Les demandes d'amis qui attendent la réponse de la personne : un petit nombre sur la rubrique « Profil », et
-     * sur le bouton du menu (qui la cache sur un téléphone). Zéro : rien. Un lecteur d'écran l'entend avec la rubrique.
+     * Ce qui attend la réponse de la personne : les demandes d'amis (« profil ») et les propositions d'échange
+     * (« echanges »). Un petit nombre sur leur rubrique, et leur somme sur le bouton du menu (qui les cache sur un
+     * téléphone). Zéro : rien. Un lecteur d'écran l'entend avec la rubrique (voir ceQuiAttend).
      */
-    pastille(nombre) {
-      const combien = Number.isInteger(nombre) && nombre > 0 ? nombre : 0;
-      const dit = combien > 1 ? `${combien} demandes d'amis` : "1 demande d'ami";
-      for (const lien of [...rubriques.filter((une) => une.dataset.ecran === 'profil'), bouton]) {
+    pastilles({ profil = 0, echanges = 0 } = {}) {
+      const nombres = { profil: compteDe(profil), echanges: compteDe(echanges) };
+      const poser = (lien, combien, dit) => {
         let pastille = lien.querySelector('.pastille');
         if (!pastille) {
           pastille = document.createElement('span');
@@ -287,10 +304,14 @@ export function creerMenu(app) {
         pastille.hidden = combien === 0;
         pastille.textContent = combien > 99 ? '99+' : String(combien);
         // Ce qu'un lecteur d'écran entend : le bouton du menu porte son nom à part ; une rubrique, son texte.
-        if (lien === bouton) lien.setAttribute('aria-label', combien === 0 ? 'Menu' : `Menu (${dit})`);
-        else lien.setAttribute('aria-description', combien === 0 ? '' : dit);
-        if (lien !== bouton && combien === 0) lien.removeAttribute('aria-description');
+        if (lien === bouton) lien.setAttribute('aria-label', dit === '' ? 'Menu' : `Menu (${dit})`);
+        else if (dit === '') lien.removeAttribute('aria-description');
+        else lien.setAttribute('aria-description', dit);
+      };
+      for (const rubrique of ['profil', 'echanges']) {
+        for (const lien of rubriques.filter((une) => une.dataset.ecran === rubrique)) poser(lien, nombres[rubrique], ceQuiAttend({ [rubrique]: nombres[rubrique] }));
       }
+      poser(bouton, nombres.profil + nombres.echanges, ceQuiAttend(nombres));
     },
     fermer,
   };

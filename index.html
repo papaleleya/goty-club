@@ -61,6 +61,7 @@
         <button type="button" class="mondes__lien" data-ecran="collection">Collection</button>
         <button type="button" class="mondes__lien" data-ecran="cartes">Boosters</button>
         <button type="button" class="mondes__lien" data-ecran="classement">Classement</button>
+        <button type="button" class="mondes__lien" data-ecran="echanges">Échanges</button>
       </div>
       <button type="button" class="mondes__porte" data-monde="goaty" data-ecran="cartes"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>Goaty Games<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
       <button type="button" class="mondes__porte" data-monde="goty" data-ecran="accueil"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>GOTY Club<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
@@ -100,6 +101,7 @@
     <button type="button" class="tiroir__lien" data-ecran="collection"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="11" height="15" rx="2"></rect><path d="M5 7.5V18a2 2 0 002 2h7.5"></path></svg>Collection</button>
     <button type="button" class="tiroir__lien" data-ecran="cartes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17h-11z"></path><path d="M6.5 7h11M6.5 17.5h11"></path><path d="M12 9.8l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"></path></svg>Boosters</button>
     <button type="button" class="tiroir__lien" data-ecran="classement"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5v-9h6v9M3 20.5v-5.5h6M15 20.5v-7.5h6v7.5M2 20.5h20"></path><path d="M12 4.2l.8 1.6 1.8.3-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.3z" fill="currentColor" stroke="none"></path></svg>Classement</button>
+    <button type="button" class="tiroir__lien" data-ecran="echanges"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"></path></svg>Échanges</button>
   </section>
 </aside>
 <!-- Quand on passe d'un monde à l'autre par le menu, ce voile couvre la page un instant, de la couleur du monde
@@ -1118,6 +1120,56 @@
         <div class="tournoi__actions" id="classement-suite-zone" hidden>
           <button type="button" class="modifier" id="classement-suite"></button>
         </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<!-- Les échanges (hors maquette), à l'adresse « #echanges » : les échanges « tout prêts » entre joueurs. Une carte
+     contre une, de la même rareté, avec ses doubles : chacun reçoit une carte qui lui manque. Les propositions
+     qu'on a reçues, puis les échanges possibles (un par joueur, ses amis d'abord), où ses propres propositions
+     restent à leur place tant qu'elles attendent leur réponse. Tout est écrit par js/ecran-echanges.js ; la logique
+     est dans js/echanges.js, le service dans le point 17 de outils/comptes.sql. -->
+<main id="ecran-echanges" hidden>
+  <section class="goat echanges">
+    <div class="goat__entete">
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span>Les</span>
+        <span class="contour">échanges</span>
+      </h1>
+      <p class="hero__chapo">Le site cherche pour toi les échanges qui arrangent les deux joueurs. Tu n'as plus qu'à proposer.</p>
+    </div>
+
+    <div class="tournois">
+      <section class="tournoi tournoi--large echanges__accueil" aria-labelledby="ge-echanges">
+        <h2 class="visuellement-cache" id="ge-echanges">Comment ça marche</h2>
+        <p class="echanges__regle"><strong>Une carte contre une carte, de la même rareté</strong>, et seulement des doubles&nbsp;: chacun reçoit une carte qui lui manque, et personne ne perd une carte de sa collection. Trois échanges par jour au plus.</p>
+        <div class="echanges__invite" id="echanges-invite" hidden>
+          <p class="tournoi__aide">Il faut un compte pour échanger des cartes.</p>
+          <button type="button" class="bouton-orange" id="echanges-creer"><span>Créer un compte</span></button>
+          <button type="button" class="modifier" id="echanges-connecter">Se connecter</button>
+        </div>
+        <p class="tournoi__aide echanges__etat" id="echanges-etat" hidden></p>
+        <div class="tournoi__actions" id="echanges-reessayer-zone" hidden>
+          <button type="button" class="modifier" id="echanges-reessayer">Réessayer</button>
+        </div>
+        <p class="echanges__message" id="echanges-message" tabindex="-1"></p>
+        <p class="tournoi__aide" id="echanges-faits" hidden></p>
+        <!-- Ce qu'un lecteur d'écran entend après un geste (proposer, accepter, refuser, annuler). -->
+        <p class="visuellement-cache" id="echanges-annonce" role="status"></p>
+      </section>
+
+      <section class="tournoi tournoi--large" id="echanges-recues-bloc" aria-labelledby="ge-recues" hidden>
+        <h2 class="tournoi__titre" id="ge-recues">On te propose</h2>
+        <p class="tournoi__aide">Si tu acceptes, l'échange se fait tout de suite.</p>
+        <ul class="echanges__liste" id="echanges-recues"></ul>
+      </section>
+
+      <section class="tournoi tournoi--large" id="echanges-possibles-bloc" aria-labelledby="ge-possibles" hidden>
+        <h2 class="tournoi__titre" id="ge-possibles">Les échanges possibles</h2>
+        <p class="tournoi__aide">Un de tes doubles qui lui manque, contre un de ses doubles qui te manque, de la même rareté. Tes amis d'abord, puis les autres joueurs.</p>
+        <ul class="echanges__liste" id="echanges-possibles"></ul>
+        <p class="tournoi__aide" id="echanges-aucun" hidden></p>
       </section>
     </div>
   </section>

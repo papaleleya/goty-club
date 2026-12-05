@@ -24,6 +24,7 @@ import {
   sauvegardeVide,
 } from './comptes.js';
 import { mesAmisLus, reponseDAmiLue } from './amis.js';
+import { mesEchangesLus, reponseDEchangeLue } from './echanges.js';
 import { memePresentation, presentationLue } from './presentation.js';
 
 /** Le nom sous lequel la connexion est rangée dans le navigateur. */
@@ -82,6 +83,10 @@ export function creerCompte({
   let amis = null;
   let amisDe = '';
   let amisLusLe = 0;
+  // Ses propositions d'échange (voir mesEchangesLus dans js/echanges.js), pour quel compte, et quand on les a lues.
+  let echanges = null;
+  let echangesDe = '';
+  let echangesLusLe = 0;
   const ecouteurs = new Set();
 
   // ---------- Ce que le navigateur retient ----------
@@ -123,6 +128,9 @@ export function creerCompte({
       // Ses amis, et les demandes d'amis qui attendent (voir mesAmisLus dans js/amis.js), ou null tant qu'on ne
       // les a pas demandés au compte.
       amis: amisConnus(),
+      // Ses propositions d'échange, reçues et envoyées (voir mesEchangesLus dans js/echanges.js), ou null tant qu'on
+      // ne les a pas demandées au compte.
+      echanges: echangesConnus(),
       synchro,
       panne,
       conflit,
@@ -723,6 +731,67 @@ export function creerCompte({
     return lue ? { ok: true, ...lue } : { ok: false, erreur: 'refus' };
   }
 
+  // ---------- Les échanges ----------
+  //
+  // Ses propositions d'échange sont gardées en mémoire tant que la page reste ouverte (etat().echanges) : l'écran
+  // des échanges les montre, et le menu compte celles qu'on lui a faites. On les redemande au compte une fois par
+  // connexion, quand la page revient à l'écran, quand l'écran des échanges s'affiche, et après chaque geste.
+
+  /** Ses propositions d'échange, si on les connaît pour la personne connectée ; sinon null. */
+  function echangesConnus() {
+    return compte.connexion && echangesDe === compte.connexion.id ? echanges : null;
+  }
+
+  /** Retient ce que le compte dit de ses propositions, et prévient si ça change quelque chose. */
+  function retenirLesEchanges(id, donnees) {
+    if (!compte.connexion || compte.connexion.id !== id) return;
+    const lus = mesEchangesLus(donnees);
+    if (!lus) return;
+    const connus = echangesConnus();
+    echanges = lus;
+    echangesDe = id;
+    echangesLusLe = horloge();
+    if (!connus || JSON.stringify(connus) !== JSON.stringify(lus)) prevenir();
+  }
+
+  /** Demande au compte les propositions d'échange de la personne connectée : { ok: true, echanges }. */
+  async function lireMesEchanges() {
+    if (!compte.connexion) return { ok: false, erreur: 'session' };
+    const id = compte.connexion.id;
+    const reponse = await avecMaConnexion((connexion) => nuage.lireMesEchanges(connexion));
+    if (!reponse.ok) return reponse;
+    retenirLesEchanges(id, reponse.echanges);
+    return { ok: true, echanges: echangesConnus() };
+  }
+
+  /** Ses propositions, redemandées seulement si on ne les connaît pas, ou s'il y a plus de « fraicheur » millisecondes. */
+  function rafraichirMesEchanges(fraicheur = 60000) {
+    if (!compte.connexion) return Promise.resolve({ ok: false, erreur: 'session' });
+    if (echangesConnus() && horloge() - echangesLusLe < fraicheur) return Promise.resolve({ ok: true, echanges: echangesConnus() });
+    return lireMesEchanges();
+  }
+
+  /** Les échanges « tout prêts » de la personne connectée : { ok: true, possibles }, à relire (voir js/echanges.js). */
+  function lireLesEchangesPossibles() {
+    return avecMaConnexion((connexion) => nuage.lireLesEchangesPossibles(connexion));
+  }
+
+  /**
+   * Un geste sur un échange : 'proposer' ({ pseudo, donne, recoit }), 'accepter', 'refuser' ou 'annuler' ({ id }).
+   * Rend { ok: true, etat, refus } (voir reponseDEchangeLue dans js/echanges.js), puis redemande ses propositions.
+   */
+  async function gesteDEchange(geste, { pseudo = '', donne = '', recoit = '', id = 0 } = {}) {
+    const reponse = await avecMaConnexion((connexion) => {
+      if (geste === 'proposer') return nuage.proposerUnEchange(connexion, pseudo, donne, recoit);
+      if (geste === 'annuler') return nuage.annulerUnEchange(connexion, id);
+      return nuage.repondreAUnEchange(connexion, id, geste === 'accepter');
+    });
+    if (!reponse.ok) return reponse;
+    const lue = reponseDEchangeLue(reponse.reponse);
+    await lireMesEchanges();
+    return lue ? { ok: true, ...lue } : { ok: false, erreur: 'refus' };
+  }
+
   // ---------- Le mot de passe ----------
 
   /**
@@ -833,6 +902,22 @@ export function creerCompte({
     },
     lireLesAmisDUnJoueur(pseudo) {
       return ouvert && nuage ? nuage.lireLesAmisDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    // Les échanges : il faut être connecté.
+    lireMesEchanges,
+    rafraichirMesEchanges,
+    lireLesEchangesPossibles,
+    /** Propose à ce joueur de lui donner « donne » contre « recoit » : { ok: true, etat, refus }. */
+    proposerUnEchange(pseudo, donne, recoit) {
+      return gesteDEchange('proposer', { pseudo, donne, recoit });
+    },
+    /** Accepte (l'échange se fait) ou refuse une proposition reçue : { ok: true, etat, refus }. */
+    repondreAUnEchange(id, accepter) {
+      return gesteDEchange(accepter ? 'accepter' : 'refuser', { id });
+    },
+    /** Retire une proposition qu'on a faite : { ok: true, etat, refus }. */
+    annulerUnEchange(id) {
+      return gesteDEchange('annuler', { id });
     },
     /** Le classement des collections (voir lireLeClassement dans js/nuage.js). Pas besoin d'être connecté. */
     lireLeClassement() {
