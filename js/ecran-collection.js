@@ -6,7 +6,7 @@
 // comptes, et c'est lui qui fait les ventes (voir js/classeur.js) : sans compte, on n'en a pas.
 // Les cartes qui manquent ne se montrent pas au public pour l'instant (voir MANQUANTES_EN_LIGNE) : en ligne, on
 // ne voit que les siennes.
-// En grand, une carte qu'on a peut aussi se montrer sur son profil public, en éventail : cinq au plus, la première
+// En grand, une carte qu'on a peut aussi se montrer sur son profil, en éventail : cinq au plus, la première
 // au centre (« Montrer sur mon profil », voir le point 12 de outils/comptes.sql).
 
 import { RARETES, auCentre, avecCetteCarte, bilanDuClasseur, boostersDUneCarte, exemplairesDe, sansCetteCarte, valeurDe } from './cartes.js';
@@ -60,14 +60,12 @@ function enumeration(mots) {
 }
 
 /**
- * Ce que la carte en grand dit de sa place sur le profil public : « place », son rang parmi les cartes montrées
- * (0 : au centre de l'éventail ; -1 : elle n'y est pas) ; « visible » : ce que le compte dit du profil public
- * (faux : personne ne le voit pour l'instant).
+ * Ce que la carte en grand dit de sa place sur son profil : « place », son rang parmi les cartes montrées (0 : au
+ * centre de l'éventail ; -1 : elle n'y est pas).
  */
-export function phraseDeLaPlace(place, visible) {
+export function phraseDeLaPlace(place) {
   if (place < 0) return '';
-  const ou = place === 0 ? "Elle est au centre de l'éventail, sur ton profil." : "Elle est dans l'éventail de ton profil.";
-  return visible === false ? `${ou} Ton profil n'est montré à personne pour l'instant.` : ou;
+  return place === 0 ? "Elle est au centre de l'éventail, sur ton profil." : "Elle est dans l'éventail de ton profil.";
 }
 
 /** Ce qu'on dit quand elle montre déjà cinq cartes : lesquelles, pour qu'elle en retire une. */
@@ -447,7 +445,7 @@ export function creerCollection(app) {
   }
 
   /**
-   * Sa place sur le profil public : « Montrer sur mon profil », ou « Retirer de mon profil » et « Mettre au
+   * Sa place sur son profil : « Montrer sur mon profil », ou « Retirer de mon profil » et « Mettre au
    * centre ». Seulement pour une carte qu'on a, une fois qu'on sait lesquelles on montre déjà.
    */
   function montrerLaPlaceSurLeProfil(aElle) {
@@ -459,7 +457,7 @@ export function creerCollection(app) {
     mettreAuCentre.hidden = !possible || place <= 0;
     montrerSurLeProfil.disabled = choixEnCours;
     mettreAuCentre.disabled = choixEnCours;
-    const texte = messageDuProfil || (possible ? phraseDeLaPlace(place, app.compte.etat().visible) : '');
+    const texte = messageDuProfil || (possible ? phraseDeLaPlace(place) : '');
     placeSurLeProfil.hidden = texte === '';
     ecrire(placeSurLeProfil, texte);
   }

@@ -148,13 +148,14 @@ const DEPART_DU_TIROIR = 340;
 
 /**
  * Où est un écran : son monde, et sa rubrique dans le menu (aucune pour l'accueil).
- * Le choix d'un GOTY fait partie de « Liste GOTY », un duel de « Tournoi du GOAT ». Le profil d'un autre joueur
- * (« joueur ») n'est la rubrique de personne : « Profil », dans le menu, c'est le sien.
+ * Le choix d'un GOTY fait partie de « Liste GOTY », un duel de « Tournoi du GOAT ». « Profil », c'est le sien : tel
+ * que les autres le voient (« profil »), ou sa vue privée (« profil-prive », « Éditer le profil »). Le profil d'un
+ * autre joueur (« joueur ») est rangé avec la communauté, où on le trouve.
  */
 export function lieuDe(ecran) {
   if (ecran === 'cartes') return { monde: 'goaty', rubrique: 'cartes' };
   if (ecran === 'collection') return { monde: 'goaty', rubrique: 'collection' };
-  if (ecran === 'profil') return { monde: 'goty', rubrique: 'profil' };
+  if (ecran === 'profil' || ecran === 'profil-prive') return { monde: 'goty', rubrique: 'profil' };
   if (ecran === 'liste' || ecran === 'creation') return { monde: 'goty', rubrique: 'liste' };
   if (ecran === 'goat' || ecran === 'duel') return { monde: 'goty', rubrique: 'goat' };
   // La communauté, et le profil d'un joueur, qu'on y trouve.
@@ -265,6 +266,29 @@ export function creerMenu(app) {
       for (const lien of rubriques) {
         if (lien.dataset.ecran === rubrique) lien.setAttribute('aria-current', 'page');
         else lien.removeAttribute('aria-current');
+      }
+    },
+    /**
+     * Les demandes d'amis qui attendent la réponse de la personne : un petit nombre sur la rubrique « Profil », et
+     * sur le bouton du menu (qui la cache sur un téléphone). Zéro : rien. Un lecteur d'écran l'entend avec la rubrique.
+     */
+    pastille(nombre) {
+      const combien = Number.isInteger(nombre) && nombre > 0 ? nombre : 0;
+      const dit = combien > 1 ? `${combien} demandes d'amis` : "1 demande d'ami";
+      for (const lien of [...rubriques.filter((une) => une.dataset.ecran === 'profil'), bouton]) {
+        let pastille = lien.querySelector('.pastille');
+        if (!pastille) {
+          pastille = document.createElement('span');
+          pastille.className = 'pastille';
+          pastille.setAttribute('aria-hidden', 'true');
+          lien.append(pastille);
+        }
+        pastille.hidden = combien === 0;
+        pastille.textContent = combien > 99 ? '99+' : String(combien);
+        // Ce qu'un lecteur d'écran entend : le bouton du menu porte son nom à part ; une rubrique, son texte.
+        if (lien === bouton) lien.setAttribute('aria-label', combien === 0 ? 'Menu' : `Menu (${dit})`);
+        else lien.setAttribute('aria-description', combien === 0 ? '' : dit);
+        if (lien !== bouton && combien === 0) lien.removeAttribute('aria-description');
       }
     },
     fermer,

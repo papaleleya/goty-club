@@ -171,7 +171,7 @@ export function creerAvis(app) {
     const qui = bloc.querySelector('.critique__qui');
     let pseudo;
     if (avis.profil) {
-      // Ce joueur montre son profil : son pseudo y mène. Le lien est un vrai lien (on peut l'ouvrir à côté) ;
+      // Le profil de ce joueur se voit : son pseudo y mène. Le lien est un vrai lien (on peut l'ouvrir à côté) ;
       // un simple clic passe par le site, qui referme la fiche.
       pseudo = creer('a', 'critique__pseudo', avis.pseudo);
       pseudo.href = adresseDuJoueur(avis.pseudo);
@@ -467,7 +467,7 @@ export function creerAvis(app) {
    */
   function ligne(avis) {
     const bloc = copierGabarit('gabarit-avis');
-    // Dans la communauté, son auteur vient en premier : sa photo, et son pseudo, qui mène à son profil s'il le montre.
+    // Dans la communauté, son auteur vient en premier : sa photo, et son pseudo, qui mène à son profil.
     if (avis.auteur) {
       const auteur = bloc.querySelector('.avis-ligne__auteur');
       poserAvatar(auteur.querySelector('.avis-ligne__avatar'), initialeDe(avis.auteur.pseudo), app.compte.adresseDUneImage(avis.auteur.photo));

@@ -610,6 +610,45 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   color: var(--bleu);
 }
 
+/* La pastille des demandes d'amis (hors maquette) : un petit nombre sur la rubrique « Profil », et sur le bouton
+   du menu, qui la cache sur un téléphone. Voir « pastille » dans js/menu.js. */
+.pastille {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--rayon-rond);
+  background: var(--degrade-orange);
+  color: var(--sur-orange);
+  font-family: var(--police-texte);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+}
+
+.tiroir__lien .pastille {
+  margin-left: auto;
+}
+
+.menu-bouton {
+  position: relative;
+}
+
+.menu-bouton .pastille {
+  position: absolute;
+  top: 1px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 18px;
+}
+
 /* La rubrique où l'on est : en clair, comme tout ce qui est choisi sur le site. */
 .tiroir__lien[aria-current='page'] {
   background: var(--clair);
@@ -4318,6 +4357,92 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   gap: 10px;
 }
 
+/* À côté de la carte (dessous sur un écran étroit) : le bloc « ami », puis ce que les listes ont en commun, qui
+   prend la hauteur qui reste. */
+.joueur__cote {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.joueur__cote > .en-commun {
+  flex: 1 1 auto;
+}
+
+/* Le bloc « ami » (hors maquette) : ce qu'il y a entre ce joueur et la personne qui regarde, et ses boutons. */
+.ami {
+  min-width: 0;
+  padding: 18px 24px;
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-bloc);
+  box-shadow: var(--reflet);
+  color: var(--clair);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  animation: monte 0.5s var(--glisse) 0.16s backwards;
+}
+
+.ami :focus-visible {
+  outline-color: var(--orange);
+}
+
+.ami__texte {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ami__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ami .ajout__erreur {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* Les demandes d'amis, sur son propre profil : un joueur par ligne, ce qu'il en est, et ses boutons. */
+.demandes {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.demande {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.demande__texte {
+  flex: 1 1 160px;
+  color: var(--doux);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.demande__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Un joueur dont le profil ne se voit plus : son nom, sans lien. */
+.joueur-trouve__lien:not([href]) {
+  cursor: default;
+}
+
 /* Sur un grand écran, le bloc est à côté de la carte et fait sa hauteur : sa phrase s'écrit comme un titre. */
 @media (min-width: 1000px) {
   .en-commun {
@@ -6094,7 +6219,7 @@ a.critique__pseudo {
 }
 
 @media (hover: hover) {
-  .joueur-trouve__lien:hover {
+  .joueur-trouve__lien[href]:hover {
     border-color: var(--bord-fort);
     box-shadow: var(--halo);
   }
@@ -6387,6 +6512,26 @@ a.avis-ligne__pseudo {
   }
 
   .en-commun__gestes > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .joueur__cote {
+    gap: 12px;
+  }
+
+  .ami {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .ami__gestes,
+  .demande__gestes {
+    flex: 1 1 100%;
+  }
+
+  .ami__gestes > *,
+  .demande__gestes > * {
     flex: 1 1 auto;
     justify-content: center;
   }

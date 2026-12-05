@@ -69,7 +69,7 @@ function motAuHasard() {
  * - decale   : vrai si le service n'a pas les mêmes cartes que cette page (elle est restée ouverte pendant une
  *              mise à jour du site : il faut la recharger) ;
  * - occupe   : vrai pendant qu'une demande est en route.
- * preferees() rend les cartes que la personne montre sur son profil public, dans l'ordre (la première au centre de
+ * preferees() rend les cartes que la personne montre sur son profil, dans l'ordre (la première au centre de
  * l'éventail), ou null tant qu'on ne les a pas lues : lireLesPreferees() les demande (voir le point 12 de
  * outils/comptes.sql).
  */

@@ -1,5 +1,7 @@
-// GOTY Club : l'écran du profil d'un joueur (hors maquette), à l'adresse « #joueur-SonPseudo ».
-// C'est ce qu'un joueur montre aux autres, s'il l'a décidé dans « Mon profil public » : sa carte (sa bannière, sa
+// GOTY Club : l'écran du profil d'un joueur (hors maquette), à l'adresse « #joueur-SonPseudo ». Depuis le 5 décembre
+// 2026, tous les profils sont publics, et « Profil », dans le menu (« #profil »), montre ici le sien, tel que les
+// autres le voient, avec « Éditer le profil » (la vue privée : js/ecran-profil.js) et ses demandes d'amis.
+// C'est ce qu'un joueur montre aux autres : sa carte (sa bannière, sa
 // photo, son statut, son pseudo, sa biographie, ses trois chiffres, son GOAT, ses jeux préférés), ses jeux
 // préférés avec ses avis, les jeux qu'il garde le plus en duel, les vainqueurs de ses tournois, ses avis sur des
 // jeux, et sa liste de GOTY rangée par époque. Tout le profil porte la couleur qu'il a choisie. Sous la carte, la personne qui regarde lit ce que sa propre liste a en
@@ -10,9 +12,13 @@
 // de ses jeux) est écrit comme un texte, jamais comme du HTML.
 // Ses cartes aussi (voir lireLesCartesDUnJoueur), là où les cartes sont ouvertes : cinq cartes en éventail, celles
 // qu'il a choisies dans sa collection (sinon ses plus rares), et ce que vaut sa collection.
+// Ses amis aussi (voir lireLesAmisDUnJoueur). Et, à côté de sa carte, ce qu'il y a entre lui et la personne qui
+// regarde : le demander en ami, accepter sa demande, ou ne plus être amis (voir js/amis.js).
 
+import { AMIS_MONTRES, MESSAGES_DES_AMIS, amisDUnJoueurLus, gestesDAmi, phraseDesAmis, phraseDesDemandes, relationAvec } from './amis.js';
 import { avisDUnJoueurLus, favorisLus, phraseDesAvisDUnJoueur } from './avis.js';
 import { creerCarteJeu, faireBrillerLesCartes, pencherLesCartes } from './carte-jeu.js';
+import { messageDErreur } from './comptes.js';
 import { copierGabarit, creer, ecrire, poserAvatar, poserImage, poserJaquette } from './dom.js';
 import { jeuDuCatalogue } from './fiche.js';
 import {
@@ -26,6 +32,7 @@ import {
   goatDuJoueur,
   gotyParDecennie,
   jeuxPreferes,
+  lienDuProfil,
   memeJoueur,
   phraseEnCommun,
   profilLu,
@@ -83,6 +90,20 @@ export function creerJoueur(app) {
   const listeDesAvis = app.avis.liste({ liste: element('joueur-avis-liste'), suite: element('joueur-avis-suite'), bouton: element('joueur-avis-plus') });
   const blocDeLaListe = element('joueur-liste');
   const vide = element('joueur-vide');
+  // Les amis : le bloc « ami » à côté de la carte, les demandes (sur son propre profil), et ses amis.
+  const boiteDAmi = element('joueur-ami');
+  const texteDAmi = element('joueur-ami-texte');
+  const boutonAmiAgir = element('joueur-ami-agir');
+  const boutonAmiSecond = element('joueur-ami-second');
+  const erreurDAmi = element('joueur-ami-erreur');
+  const blocDesDemandes = element('joueur-demandes');
+  const listeDesDemandes = element('joueur-demandes-liste');
+  const erreurDesDemandes = element('joueur-demandes-erreur');
+  const blocDesAmis = element('joueur-amis');
+  const listeDesAmis = element('joueur-amis-liste');
+  const suiteDesAmis = element('joueur-amis-suite');
+  const plusDAmis = element('joueur-amis-plus');
+  const versLaCommunaute = element('joueur-amis-communaute');
 
   let profil = null; // le dernier profil reçu (voir profilLu dans js/joueur.js)
   let avis = null; // les avis de ce joueur (voir avisDUnJoueurLus dans js/avis.js), ou null s'il n'y en a pas à montrer
@@ -97,6 +118,11 @@ export function creerJoueur(app) {
   let quitter = () => app.aller('accueil'); // et son second bouton
   let geste = null; // ce que fait le bouton posé sous la carte
   let secondGeste = null; // et le second, quand il y en a deux
+  let amis = null; // ses amis (voir amisDUnJoueurLus dans js/amis.js), ou null tant qu'on ne les connaît pas
+  let tousLesAmis = false; // vrai si on a demandé à voir tous ses amis
+  let relationAffichee = 'aucune'; // ce qu'il y a entre lui et la personne qui regarde, tel que le bloc « ami » le dit
+  let confirmerLeRetrait = false; // vrai quand elle a demandé à retirer cet ami : on attend qu'elle le confirme
+  let occupeAmi = false; // vrai pendant qu'un geste d'ami est en route : les boutons attendent
 
   /** Vrai si la personne connectée ici est ce joueur : c'est son propre profil qu'elle regarde. */
   function estLeMien(pseudo) {
@@ -104,8 +130,14 @@ export function creerJoueur(app) {
     return etat.connecte && memeJoueur(etat.pseudo, pseudo);
   }
 
-  const reglerMonProfil = () => app.ecranDuCompte.ouvrir('vitrine');
-  const personnaliserMonProfil = () => app.presentation.ouvrir();
+  /** Vrai si l'écran est affiché : le profil d'un joueur, ou le sien (« Profil », pour quelqu'un de connecté). */
+  const surCetEcran = () => app.ecran === 'joueur' || (app.ecran === 'profil' && app.joueur !== '');
+
+  /** Écrit un texte dans une zone, et la cache s'il est vide. */
+  function dire(zone, texte) {
+    ecrire(zone, texte);
+    zone.hidden = texte === '';
+  }
 
   /** Le titre d'un jeu tel que le site l'écrit aujourd'hui, s'il y est encore ; sinon celui que le joueur a gardé. */
   function titreDe(jeu) {
@@ -116,9 +148,9 @@ export function creerJoueur(app) {
   // ---------- En attendant, ou quand il n'y a rien à montrer ----------
 
   /**
-   * Affiche un état à la place du profil. « sorte » : 'attente' (la réponse arrive), 'introuvable' (aucun profil
-   * n'est montré sous ce pseudo), 'cache' (c'est le profil de la personne, et elle ne le montre pas), 'lien'
-   * (l'adresse ne porte pas un pseudo) ou 'panne' (le service ne répond pas).
+   * Affiche un état à la place du profil. « sorte » : 'attente' (la réponse arrive), 'introuvable' (personne ne
+   * porte ce pseudo, ou son profil a été caché à la main), 'cache' (c'est le profil de la personne, et il ne se voit
+   * pas), 'lien' (l'adresse ne porte pas un pseudo) ou 'panne' (le service ne répond pas).
    */
   function montrerLEtat(sorte, pseudo) {
     const avaitLeFocus = zoneDuProfil.contains(document.activeElement);
@@ -134,14 +166,12 @@ export function creerJoueur(app) {
       agir = () => charger(pseudo);
     }
     if (sorte === 'introuvable') {
-      texte = `Aucun profil n'est montré sous le pseudo «${INSECABLE}${pseudo}${INSECABLE}». Le lien est peut-être mal recopié, ou ce joueur garde son profil pour lui.`;
+      texte = `Aucun profil ne se voit sous le pseudo «${INSECABLE}${pseudo}${INSECABLE}». Le lien est peut-être mal recopié.`;
     }
     if (sorte === 'cache') {
-      [debut, fin, texte] = ['Ton profil', 'public', 'Ton profil n\'est montré à personne pour l\'instant. Tu peux le montrer quand tu veux, et changer d\'avis ensuite.'];
-      libelleDAction = 'Régler mon profil public';
-      agir = reglerMonProfil;
-      libelleDeSortie = 'Mon profil';
-      quitter = () => app.aller('profil');
+      [debut, fin, texte] = ['Ton', 'profil', 'Ton profil ne se voit pas pour l\'instant.'];
+      libelleDAction = 'Éditer le profil';
+      agir = () => app.aller('profil-prive');
     }
     ecrire(element('joueur-etat-debut'), debut);
     ecrire(element('joueur-etat-fin'), fin);
@@ -198,6 +228,7 @@ export function creerJoueur(app) {
     ecrire(bio, presentation.bio);
 
     ecrire(element('joueur-pseudo'), profil.pseudo);
+    ecrire(element('joueur-sur'), estLeMien(profil.pseudo) ? 'Mon profil' : 'Profil du joueur');
     const depuis = element('joueur-depuis');
     depuis.hidden = profil.depuis === '';
     ecrire(depuis, profil.depuis === '' ? '' : `Sur GOTY Club depuis ${profil.depuis}`);
@@ -236,19 +267,20 @@ export function creerJoueur(app) {
 
   /**
    * Sous la carte : ce que la liste du joueur a en commun avec celle de la personne qui regarde. Sans liste,
-   * une invitation à faire la sienne ; et si c'est son propre profil, de quoi le régler. Rend les années en
-   * commun, pour poser les étoiles.
+   * une invitation à faire la sienne ; et si c'est son propre profil, « Éditer le profil » (la vue privée) et de
+   * quoi copier son lien. Rend les années en commun, pour poser les étoiles.
    */
   function dessinerLeCommun(elus) {
     let [titre, detail, libelle, second, enCommun] = ['', '', '', '', []];
     geste = null;
     secondGeste = null;
     if (estLeMien(profil.pseudo)) {
-      titre = 'C\'est ton profil, tel que les autres le voient.';
-      libelle = 'Personnaliser mon profil';
-      geste = personnaliserMonProfil;
-      second = 'Régler mon profil public';
-      secondGeste = reglerMonProfil;
+      titre = 'Ton profil, tel que les autres le voient.';
+      detail = 'Tout le monde peut le voir, sauf ton adresse e-mail.';
+      libelle = 'Éditer le profil';
+      geste = () => app.aller('profil-prive');
+      second = 'Copier le lien';
+      secondGeste = copierMonLien;
     } else if (elus > 0 && compter(app.nommes, app.liste) === 0) {
       titre = `Fais ta liste de GOTY pour la comparer à celle ${deQui(profil.pseudo)}.`;
       libelle = 'Créer ma liste de GOTY';
@@ -266,6 +298,166 @@ export function creerJoueur(app) {
     boutonSecond.hidden = second === '';
     boutonCommun.parentElement.hidden = libelle === '' && second === '';
     return new Set(enCommun);
+  }
+
+  /** Copie le lien de son propre profil. Si le navigateur refuse, le lien s'écrit sous le bouton, à recopier. */
+  async function copierMonLien() {
+    const lien = lienDuProfil(`${location.origin}${location.pathname}`, profil.pseudo);
+    let copie = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(lien);
+        copie = true;
+      }
+    } catch {
+      copie = false;
+    }
+    if (!surCetEcran() || !profil) return;
+    ecrire(element('joueur-commun-detail'), copie ? 'Le lien de ton profil est copié. Colle-le où tu veux !' : `Copie automatique impossible ici. Ton lien : ${lien}`);
+    if (copie) app.sons.jouer('copie');
+  }
+
+  // ---------- Les amis ----------
+
+  /**
+   * Le bloc « ami », à côté de la carte d'un autre joueur : ce qu'il y a entre lui et la personne qui regarde, et
+   * ses boutons. Pas sur son propre profil. Connecté, on attend de connaître ses amis avant de rien proposer.
+   */
+  function dessinerLAmi() {
+    const etat = app.compte.etat();
+    boiteDAmi.hidden = !etat.ouvert || estLeMien(profil.pseudo);
+    if (boiteDAmi.hidden) return;
+    const attend = etat.connecte && etat.amis === null;
+    relationAffichee = relationAvec(etat.amis, profil.pseudo);
+    if (relationAffichee !== 'amis') confirmerLeRetrait = false;
+    const { phrase, agir: premier, second } = gestesDAmi(relationAffichee, profil.pseudo, { connecte: etat.connecte, confirmer: confirmerLeRetrait });
+    dire(texteDAmi, attend || occupeAmi ? 'Un instant…' : phrase);
+    ecrire(boutonAmiAgir, premier);
+    boutonAmiAgir.hidden = attend || premier === '';
+    ecrire(boutonAmiSecond, second);
+    boutonAmiSecond.hidden = attend || second === '';
+    boutonAmiAgir.disabled = occupeAmi;
+    boutonAmiSecond.disabled = occupeAmi;
+  }
+
+  /** Une demande d'ami, sur son propre profil : le joueur (un lien vers son profil), ce qu'il en est, et ses boutons. */
+  function ligneDeDemande(joueur, recue) {
+    const ligne = copierGabarit('gabarit-demande');
+    const lien = ligne.querySelector('.demande__joueur');
+    if (joueur.profil) {
+      lien.href = adresseDuJoueur(joueur.pseudo);
+      lien.addEventListener('click', (evenement) => {
+        if (evenement.button !== 0 || evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return;
+        evenement.preventDefault();
+        app.aller('joueur', joueur.pseudo);
+      });
+    } else lien.removeAttribute('href'); // son profil ne se voit plus : pas de lien
+    poserAvatar(ligne.querySelector('.joueur-trouve__avatar'), initialeDe(joueur.pseudo), app.compte.adresseDUneImage(joueur.photo));
+    ligne.querySelector('.joueur-trouve__pseudo').textContent = joueur.pseudo;
+    ligne.querySelector('.demande__texte').textContent = recue ? 't\'a demandé en ami.' : 'Ta demande attend sa réponse.';
+    const premier = ligne.querySelector('.demande__agir');
+    const second = ligne.querySelector('.demande__second');
+    premier.hidden = !recue;
+    premier.textContent = 'Accepter';
+    premier.setAttribute('aria-label', `Accepter la demande de ${joueur.pseudo}`);
+    second.textContent = recue ? 'Refuser' : 'Annuler';
+    second.setAttribute('aria-label', recue ? `Refuser la demande de ${joueur.pseudo}` : `Annuler ta demande à ${joueur.pseudo}`);
+    premier.disabled = occupeAmi;
+    second.disabled = occupeAmi;
+    premier.addEventListener('click', () => gesteDAmi('ajouter', joueur.pseudo, erreurDesDemandes));
+    second.addEventListener('click', () => gesteDAmi('retirer', joueur.pseudo, erreurDesDemandes));
+    return ligne;
+  }
+
+  /** Sur son propre profil : les demandes qu'on lui a envoyées, et les siennes qui attendent leur réponse. */
+  function dessinerLesDemandes() {
+    const etat = app.compte.etat();
+    const leMien = estLeMien(profil.pseudo);
+    const recues = leMien && etat.amis ? etat.amis.recues : [];
+    const envoyees = leMien && etat.amis ? etat.amis.envoyees : [];
+    blocDesDemandes.hidden = recues.length + envoyees.length === 0;
+    if (blocDesDemandes.hidden) {
+      dire(erreurDesDemandes, '');
+      listeDesDemandes.replaceChildren();
+      return;
+    }
+    ecrire(element('joueur-demandes-aide'), phraseDesDemandes(recues.length, envoyees.length));
+    listeDesDemandes.replaceChildren(...recues.map((joueur) => ligneDeDemande(joueur, true)), ...envoyees.map((joueur) => ligneDeDemande(joueur, false)));
+  }
+
+  /** Un ami, dans la liste de ses amis : sa photo et son pseudo ; le lien mène à son profil. */
+  function caseDAmi(ami) {
+    const cas = copierGabarit('gabarit-joueur-trouve');
+    const lien = cas.querySelector('.joueur-trouve__lien');
+    lien.href = adresseDuJoueur(ami.pseudo);
+    lien.addEventListener('click', (evenement) => {
+      if (evenement.button !== 0 || evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return;
+      evenement.preventDefault();
+      app.aller('joueur', ami.pseudo);
+    });
+    poserAvatar(cas.querySelector('.joueur-trouve__avatar'), initialeDe(ami.pseudo), app.compte.adresseDUneImage(ami.photo));
+    cas.querySelector('.joueur-trouve__pseudo').textContent = ami.pseudo;
+    return cas;
+  }
+
+  /** Ses amis : les premiers, puis un bouton pour les autres. Sur son propre profil sans ami, de quoi en trouver. */
+  function dessinerLesAmis() {
+    const leMien = estLeMien(profil.pseudo);
+    const liste = amis || [];
+    blocDesAmis.hidden = amis === null || (liste.length === 0 && !leMien);
+    if (blocDesAmis.hidden) return;
+    ecrire(element('gc-joueur-amis'), leMien ? 'Tes amis' : `Les amis ${deQui(profil.pseudo)}`);
+    ecrire(element('joueur-amis-aide'), phraseDesAmis(liste.length, leMien));
+    const montres = tousLesAmis ? liste : liste.slice(0, AMIS_MONTRES);
+    listeDesAmis.replaceChildren(...montres.map(caseDAmi));
+    const reste = liste.length - montres.length;
+    plusDAmis.hidden = reste <= 0;
+    ecrire(plusDAmis, reste > 1 ? `Voir les ${reste} autres amis` : 'Voir l\'autre ami');
+    versLaCommunaute.hidden = !(leMien && liste.length === 0);
+    suiteDesAmis.hidden = plusDAmis.hidden && versLaCommunaute.hidden;
+  }
+
+  /** Tout ce qui tient aux amis : le bloc « ami », les demandes, ses amis. */
+  function dessinerLesLiens() {
+    dessinerLAmi();
+    dessinerLesDemandes();
+    dessinerLesAmis();
+  }
+
+  /** Redemande ses amis au service (après un geste, ou quand ceux de la personne connectée changent). */
+  async function chargerLesAmis(pseudo) {
+    const numeroDeLaDemande = demande;
+    const reponse = await app.compte.lireLesAmisDUnJoueur(pseudo);
+    if (numeroDeLaDemande !== demande || !profil || !memeJoueur(profil.pseudo, pseudo) || !reponse.ok) return;
+    amis = amisDUnJoueurLus(reponse.amis);
+    dessinerLesAmis();
+  }
+
+  /**
+   * Un geste d'ami : « ajouter » (le demander en ami, ou accepter sa demande) ou « retirer » (annuler sa demande,
+   * refuser la sienne, ne plus être amis). Ce qui ne va pas s'écrit dans « zone ».
+   */
+  async function gesteDAmi(leGeste, pseudo, zone) {
+    if (occupeAmi) return;
+    occupeAmi = true;
+    dire(erreurDAmi, '');
+    dire(erreurDesDemandes, '');
+    dessinerLAmi();
+    dessinerLesDemandes();
+    const reponse = leGeste === 'ajouter' ? await app.compte.ajouterUnAmi(pseudo) : await app.compte.retirerUnAmi(pseudo);
+    occupeAmi = false;
+    confirmerLeRetrait = false;
+    if (!surCetEcran() || !profil) return;
+    if (!reponse.ok) {
+      dire(zone, messageDErreur(reponse.erreur));
+      app.sons.jouer('erreur');
+    } else if (reponse.refus) {
+      dire(zone, MESSAGES_DES_AMIS[reponse.refus] || '');
+      app.sons.jouer('erreur');
+    } else app.sons.jouer('copie');
+    dessinerLAmi();
+    dessinerLesDemandes();
+    chargerLesAmis(profil.pseudo);
   }
 
   /** Ses cartes : cinq cartes en éventail, et dessous, combien il en a, ce que vaut sa collection, ses raretés hautes. */
@@ -305,10 +497,11 @@ export function creerJoueur(app) {
     const avaitLeFocus = zoneDeLEtat.contains(document.activeElement);
     const { pseudo } = profil;
     const elus = compter(app.nommes, profil.liste);
-    document.title = `GOTY Club · Profil ${deQui(pseudo)}`;
+    document.title = estLeMien(pseudo) ? 'GOTY Club · Mon profil' : `GOTY Club · Profil ${deQui(pseudo)}`;
 
     dessinerLaCarte();
     const enCommun = dessinerLeCommun(elus);
+    dessinerLesLiens();
 
     // Ses cartes, en éventail : celles qu'il a choisies dans sa collection, sinon ses plus rares.
     const aDesCartes = Boolean(cartes);
@@ -356,7 +549,7 @@ export function creerJoueur(app) {
       avisAffiches = avis;
       joueurDesAvis = pseudo;
     }
-    zoneDesBlocs.hidden = blocDesCartes.hidden && blocDesFavoris.hidden && blocDesJeux.hidden && blocDesGoats.hidden && blocDesAvis.hidden;
+    zoneDesBlocs.hidden = blocDesDemandes.hidden && blocDesCartes.hidden && blocDesAmis.hidden && blocDesFavoris.hidden && blocDesJeux.hidden && blocDesGoats.hidden && blocDesAvis.hidden;
 
     // Sa liste de GOTY, par époque.
     const epoques = gotyParDecennie(app.nommes, profil.liste);
@@ -375,7 +568,7 @@ export function creerJoueur(app) {
       }),
     );
 
-    const rien = elus === 0 && classement.length === 0 && vainqueurs.length === 0 && !aDesAvis && profil.favoris.length === 0 && !aDesCartes;
+    const rien = elus === 0 && classement.length === 0 && vainqueurs.length === 0 && !aDesAvis && profil.favoris.length === 0 && !aDesCartes && blocDesAmis.hidden;
     vide.hidden = !rien;
     ecrire(vide, rien ? `${pseudo} n'a encore élu aucun GOTY ni terminé de tournoi.` : '');
 
@@ -395,16 +588,22 @@ export function creerJoueur(app) {
       profil = null;
       avis = null;
       cartes = null;
+      amis = null;
+      tousLesAmis = false;
+      confirmerLeRetrait = false;
       montrerLEtat('attente', pseudo);
     }
-    // Son profil, ses avis et ses cartes sont trois demandes, envoyées ensemble. Ses cartes, seulement là où les
-    // cartes sont ouvertes.
-    const [reponse, reponseDesAvis, reponseDesCartes] = await Promise.all([
+    // Son profil, ses avis, ses cartes et ses amis sont quatre demandes, envoyées ensemble. Ses cartes, seulement là
+    // où les cartes sont ouvertes. Et, pour quelqu'un de connecté, ses propres amis (ce qu'il y a entre eux), qui
+    // reviennent par l'écouteur du compte.
+    if (app.compte.etat().connecte) app.compte.rafraichirMesAmis(15000);
+    const [reponse, reponseDesAvis, reponseDesCartes, reponseDesAmis] = await Promise.all([
       app.compte.lireUnProfil(pseudo),
       app.compte.lireLesAvisDUnJoueur(pseudo),
       app.goatyOuvert ? app.compte.lireLesCartesDUnJoueur(pseudo) : Promise.resolve({ ok: true, cartes: null }),
+      app.compte.lireLesAmisDUnJoueur(pseudo),
     ]);
-    if (numeroDeLaDemande !== demande || app.ecran !== 'joueur') return; // on est passé à autre chose entre-temps
+    if (numeroDeLaDemande !== demande || !surCetEcran()) return; // on est passé à autre chose entre-temps
     if (!reponse.ok) {
       // Le service ne répond pas : on garde ce qu'on montrait déjà, s'il y avait quelque chose.
       if (!profil) montrerLEtat('panne', pseudo);
@@ -424,12 +623,14 @@ export function creerJoueur(app) {
     frais = true;
     // Ses avis : si le service ne les a pas rendus cette fois, on garde ceux qu'on montrait déjà.
     if (reponseDesAvis.ok) avis = avisDUnJoueurLus(app.catalogue, reponseDesAvis.avis);
-    // Ses cartes : pareil.
+    // Ses cartes, ses amis : pareil.
     if (reponseDesCartes.ok) cartes = cartesDuJoueurLues(app.serie, reponseDesCartes.cartes);
-    // L'adresse reprend le pseudo tel que le joueur l'écrit (« #joueur-mika » devient « #joueur-Mika »).
+    if (reponseDesAmis.ok) amis = amisDUnJoueurLus(reponseDesAmis.amis);
+    // L'adresse reprend le pseudo tel que le joueur l'écrit (« #joueur-mika » devient « #joueur-Mika »). Son propre
+    // profil garde l'adresse « #profil ».
     if (app.joueur !== lu.pseudo) {
       app.joueur = lu.pseudo;
-      history.replaceState(null, '', adresseDuJoueur(lu.pseudo));
+      if (app.ecran === 'joueur') history.replaceState(null, '', adresseDuJoueur(lu.pseudo));
     }
     dessiner();
   }
@@ -444,6 +645,32 @@ export function creerJoueur(app) {
   boutonSecond.addEventListener('click', () => {
     if (secondGeste) secondGeste();
   });
+  // Le bloc « ami ». Sans compte : en créer un, ou se connecter. Pour retirer un ami, deux gestes.
+  boutonAmiAgir.addEventListener('click', () => {
+    if (!profil) return;
+    if (!app.compte.etat().connecte) app.ecranDuCompte.ouvrir('inscription');
+    else if (relationAffichee === 'amis' && confirmerLeRetrait) gesteDAmi('retirer', profil.pseudo, erreurDAmi);
+    else if (relationAffichee !== 'amis') gesteDAmi('ajouter', profil.pseudo, erreurDAmi);
+  });
+  boutonAmiSecond.addEventListener('click', () => {
+    if (!profil) return;
+    if (!app.compte.etat().connecte) {
+      app.ecranDuCompte.ouvrir('connexion');
+      return;
+    }
+    if (relationAffichee === 'amis') {
+      confirmerLeRetrait = !confirmerLeRetrait;
+      dessinerLAmi();
+      (confirmerLeRetrait ? boutonAmiAgir : boutonAmiSecond).focus({ preventScroll: true });
+      return;
+    }
+    gesteDAmi('retirer', profil.pseudo, erreurDAmi);
+  });
+  plusDAmis.addEventListener('click', () => {
+    tousLesAmis = true;
+    dessinerLesAmis();
+  });
+  versLaCommunaute.addEventListener('click', () => app.aller('communaute'));
   // Sur son propre profil : de quoi aller choisir les cartes qu'on y montre.
   element('joueur-cartes-collection').addEventListener('click', () => app.aller('collection'));
   pencherLesCartes(eventail);
@@ -451,37 +678,50 @@ export function creerJoueur(app) {
   // La fenêtre du compte se referme. Si le bouton qui l'avait ouverte a disparu entre-temps (le profil a été
   // caché, ou montré, derrière elle), le focus n'a plus où revenir : le titre qui se voit le reprend.
   const reprendreLeFocus = () => {
-    if (app.ecran !== 'joueur' || (document.activeElement && document.activeElement !== document.body)) return;
+    if (!surCetEcran() || (document.activeElement && document.activeElement !== document.body)) return;
     (zoneDuProfil.hidden ? titreDeLEtat : titreDeLaCarte).focus({ preventScroll: true });
   };
   element('compte').addEventListener('close', reprendreLeFocus);
   element('perso').addEventListener('close', reprendreLeFocus);
 
-  // La personne se connecte, se déconnecte, ou règle son profil public pendant que l'écran est affiché : ce
-  // qu'il montre a pu changer (c'est peut-être son profil). Les autres nouvelles du compte ne changent rien ici.
+  // La personne se connecte ou se déconnecte pendant que l'écran est affiché : ce qu'il montre a pu changer (c'est
+  // peut-être son profil). Les autres nouvelles du compte ne changent rien ici, sauf ses amis.
   const cleDuCompte = () => {
     const etat = app.compte.etat();
-    return `${etat.connecte}|${etat.pseudo}|${etat.visible}`;
+    return `${etat.connecte}|${etat.pseudo}`;
   };
   let compteVu = cleDuCompte();
   // Elle vient de personnaliser son profil (sa photo, son statut…) : si c'est le sien qu'elle regarde, il a changé.
   const cleDeLaPresentation = () => JSON.stringify(app.compte.etat().presentation);
   let presentationVue = cleDeLaPresentation();
+  // Ses amis ont changé (on vient de les apprendre, ou un geste fait ailleurs) : le bloc « ami » et les demandes
+  // suivent, et la liste des amis du joueur affiché est redemandée.
+  const cleDesAmis = () => JSON.stringify(app.compte.etat().amis);
+  let amisVus = cleDesAmis();
   app.compte.ecouter(() => {
     const cle = cleDuCompte();
     const presentation = cleDeLaPresentation();
     // La première fois qu'on apprend ce qu'elle avait mis, rien n'a changé pour autant.
     const personnalise = presentation !== presentationVue && presentationVue !== 'null' && presentation !== 'null';
     presentationVue = presentation;
-    if (cle === compteVu && !(personnalise && profil && estLeMien(profil.pseudo))) return;
-    compteVu = cle;
-    if (app.ecran === 'joueur' && app.joueur !== '') charger(app.joueur);
+    const amisChanges = cleDesAmis() !== amisVus;
+    amisVus = cleDesAmis();
+    if (cle !== compteVu || (personnalise && profil && estLeMien(profil.pseudo))) {
+      compteVu = cle;
+      if (surCetEcran() && app.joueur !== '') charger(app.joueur);
+      return;
+    }
+    // Pendant un geste d'ami, c'est le geste qui redessine, une fois fini.
+    if (amisChanges && surCetEcran() && profil && !occupeAmi) {
+      dessinerLesLiens();
+      if (estLeMien(profil.pseudo)) chargerLesAmis(profil.pseudo);
+    }
   });
 
   // La personne vient de publier, de changer ou d'effacer un avis, depuis la fiche d'un jeu. Si c'est son propre
   // profil qu'elle regarde, ses avis ont changé.
   app.avis.ecouter(() => {
-    if (app.ecran === 'joueur' && profil && estLeMien(profil.pseudo)) charger(app.joueur);
+    if (surCetEcran() && profil && estLeMien(profil.pseudo)) charger(app.joueur);
   });
 
   // ---------- L'écran ----------
@@ -504,6 +744,10 @@ export function creerJoueur(app) {
   function reinitialiser() {
     frais = false;
     demande += 1;
+    confirmerLeRetrait = false;
+    tousLesAmis = false;
+    dire(erreurDAmi, '');
+    dire(erreurDesDemandes, '');
     listeDesAvis.replier();
     // Ses cartes ne brillent plus quand on est ailleurs ; à la prochaine visite, elles seront redessinées.
     arreterLesClinsDOeil();

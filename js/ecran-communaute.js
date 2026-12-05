@@ -1,6 +1,6 @@
 // GOTY Club : l'écran « La communauté » (hors maquette), à l'adresse « #communaute ».
 // On y cherche un joueur en tapant le début de son pseudo : à chaque lettre, le service des comptes propose les
-// joueurs qui montrent leur profil (huit au plus), et un clic mène à son profil. Et on y lit les derniers avis de
+// joueurs (huit au plus), et un clic mène à son profil. Et on y lit les derniers avis de
 // tout le monde, chacun avec son auteur et son jeu (le titre ouvre la fiche du jeu). La logique est dans
 // js/communaute.js, le service dans le point 13 de outils/comptes.sql.
 

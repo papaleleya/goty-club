@@ -201,24 +201,12 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
     },
 
     // ---------- Le profil que les autres voient ----------
-
-    /** Dit si la personne connectée montre son profil aux autres : { ok: true, visible }. */
-    async lireLaVisibilite(connexion) {
-      const reponse = ligneDe(await appel('GET', '/rest/v1/profils?select=visible', { jeton: connexion.jeton }));
-      return reponse.ok ? { ok: true, visible: reponse.ligne.visible === true } : reponse;
-    },
-
-    /** Montre aux autres le profil de la personne connectée, ou le leur cache. Rend ce que le compte a retenu. */
-    async reglerLaVisibilite(connexion, visible) {
-      const chemin = `/rest/v1/profils?id=eq.${encodeURIComponent(connexion.id)}&select=visible`;
-      const reponse = ligneDe(await appel('PATCH', chemin, { jeton: connexion.jeton, corps: { visible: visible === true }, preference: 'return=representation' }));
-      return reponse.ok ? { ok: true, visible: reponse.ligne.visible === true } : reponse;
-    },
+    // Depuis le 5 décembre 2026, tous les profils sont publics (le point 15 de outils/comptes.sql) : il n'y a plus
+    // rien à régler.
 
     /**
-     * Le profil qu'un joueur montre aux autres, d'après son pseudo : { ok: true, profil }. « profil » vaut null
-     * si ce pseudo n'existe pas ou si ce joueur garde son profil pour lui. Pas besoin d'être connecté : c'est la
-     * seule demande qui lit quelque chose d'un autre, et seulement ce qu'il a choisi de montrer.
+     * Le profil d'un joueur, tel que tout le monde le voit, d'après son pseudo : { ok: true, profil }. « profil »
+     * vaut null si personne ne porte ce pseudo, ou si son profil a été caché à la main. Pas besoin d'être connecté.
      */
     async lireUnProfil(pseudo) {
       const reponse = await appel('POST', '/rest/v1/rpc/profil_visible', { corps: { le_pseudo: pseudoNet(pseudo) } });
@@ -270,8 +258,8 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
     },
 
     /**
-     * Les avis d'un joueur qui montre son profil, d'après son pseudo : { ok: true, avis }. « avis » vaut null si
-     * ce pseudo n'existe pas ou si ce joueur garde son profil pour lui (voir avisDUnJoueurLus dans js/avis.js).
+     * Les avis d'un joueur, d'après son pseudo : { ok: true, avis }. « avis » vaut null si ce pseudo n'existe pas
+     * ou si son profil a été caché à la main (voir avisDUnJoueurLus dans js/avis.js).
      */
     async lireLesAvisDUnJoueur(pseudo) {
       const reponse = await appel('POST', '/rest/v1/rpc/avis_d_un_joueur', { corps: { le_pseudo: pseudoNet(pseudo) } });
@@ -340,12 +328,12 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       return estUnObjet(reponse.donnees) ? { ok: true, resultat: reponse.donnees } : { ok: false, erreur: 'disparu' };
     },
 
-    // ---------- Les cartes d'un joueur sur son profil public (le point 12 de outils/comptes.sql) ----------
+    // ---------- Les cartes d'un joueur sur son profil (le point 12 de outils/comptes.sql) ----------
 
     /**
-     * Ce que le profil public d'un joueur montre de ses cartes, d'après son pseudo : { ok: true, cartes }, où
+     * Ce que le profil d'un joueur montre de ses cartes, d'après son pseudo : { ok: true, cartes }, où
      * « cartes » est la réponse du service, à relire (voir cartesDuJoueurLues dans js/joueur.js), ou null si ce
-     * pseudo n'existe pas, si ce joueur garde son profil pour lui, ou s'il n'a pas de carte. Pas besoin d'être connecté.
+     * pseudo n'existe pas, si son profil a été caché à la main, ou s'il n'a pas de carte. Pas besoin d'être connecté.
      */
     async lireLesCartesDUnJoueur(pseudo) {
       const reponse = await appel('POST', '/rest/v1/rpc/cartes_d_un_joueur', { corps: { le_pseudo: pseudoNet(pseudo) } });
@@ -374,7 +362,7 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
     // Trois demandes ouvertes à tout le monde, connecté ou non.
 
     /**
-     * Les joueurs qui montrent leur profil et dont le pseudo commence par « debut » : { ok: true, joueurs }, la
+     * Les joueurs dont le pseudo commence par « debut » : { ok: true, joueurs }, la
      * réponse du service, à relire (voir joueursTrouves dans js/communaute.js).
      */
     async chercherDesJoueurs(debut) {
@@ -392,6 +380,41 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
     async lireLesDernieresLR(combien) {
       const reponse = await appel('POST', '/rest/v1/rpc/dernieres_lr', { corps: { combien } });
       return reussie(reponse) ? { ok: true, lr: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
+    // ---------- Les amis (le point 14 de outils/comptes.sql) ----------
+
+    /**
+     * Les amis de la personne connectée, et les demandes qui attendent leur réponse : { ok: true, amis }, la
+     * réponse du service, à relire (voir mesAmisLus dans js/amis.js).
+     */
+    async lireMesAmis(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/mes_amis', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, amis: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Demande ce joueur en ami (ou accepte sa demande, s'il en avait envoyé une) : { ok: true, reponse }, où
+     * « reponse » vaut { etat, refus } (voir ajouter_un_ami dans outils/comptes.sql).
+     */
+    async ajouterUnAmi(connexion, pseudo) {
+      const reponse = await appel('POST', '/rest/v1/rpc/ajouter_un_ami', { jeton: connexion.jeton, corps: { le_pseudo: pseudoNet(pseudo) } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /** Annule sa demande, refuse celle de ce joueur, ou met fin à une amitié : { ok: true, reponse }. */
+    async retirerUnAmi(connexion, pseudo) {
+      const reponse = await appel('POST', '/rest/v1/rpc/retirer_un_ami', { jeton: connexion.jeton, corps: { le_pseudo: pseudoNet(pseudo) } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /** Les amis d'un joueur, pour son profil : { ok: true, amis } (null si son profil ne se voit pas). Pas besoin d'être connecté. */
+    async lireLesAmisDUnJoueur(pseudo) {
+      const reponse = await appel('POST', '/rest/v1/rpc/amis_d_un_joueur', { corps: { le_pseudo: pseudoNet(pseudo) } });
+      return reussie(reponse) ? { ok: true, amis: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
     },
 
     /**

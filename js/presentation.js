@@ -4,7 +4,7 @@
 // La présentation, c'est ce qu'un joueur choisit pour personnaliser son profil : une photo, une bannière, un
 // statut (une ligne, tout en haut de son profil), une biographie, une couleur, et cinq jeux préférés au plus.
 // Sa photo est publique : elle s'affiche à côté de son pseudo dans ses avis, que son profil soit montré ou
-// non. Le reste se voit sur son profil public, s'il le montre.
+// non. Le reste se voit sur son profil, que tout le monde peut voir.
 // Tout est gardé par le service des comptes (voir le point 10 de outils/comptes.sql). Ce fichier dit ce qu'est
 // une bonne présentation, relit ce que le service rend sans lui faire confiance, cherche un jeu à ajouter aux
 // préférés, et calcule le cadrage d'une image. L'écran est dans js/ecran-presentation.js.

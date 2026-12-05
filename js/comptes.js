@@ -190,7 +190,7 @@ export const VERSION_DU_COMPTE = 1;
 
 /** Ce que le navigateur retient quand personne n'est connecté. */
 export function compteVide() {
-  return { connexion: null, memoire: null, modifie: {}, provisoire: false, visible: null };
+  return { connexion: null, memoire: null, modifie: {}, provisoire: false };
 }
 
 function connexionGardee(valeur) {
@@ -212,9 +212,9 @@ function souvenirGarde(valeur) {
  *               le compte étaient d'accord ({ vu, empreinte }, voir quoiFaire) ;
  * - modifie   : pour chaque sauvegarde, l'heure du dernier changement fait sur cet appareil ;
  * - provisoire : vrai si la personne s'est connectée avec un mot de passe provisoire et n'en a pas encore
- *               changé : le site le lui rappelle ;
- * - visible   : vrai si elle montre son profil aux autres, faux si elle le garde pour elle, null tant qu'on
- *               ne l'a pas demandé au compte (voir js/joueur.js).
+ *               changé : le site le lui rappelle.
+ * (Jusqu'au 5 décembre 2026, le navigateur retenait aussi si la personne montrait son profil : « visible ».
+ * Depuis, tous les profils sont publics ; une sauvegarde d'avant se relit, et ce qu'elle en disait est oublié.)
  */
 export function depuisSauvegardeDuCompte(donnees) {
   const compte = compteVide();
@@ -233,7 +233,6 @@ export function depuisSauvegardeDuCompte(donnees) {
     }
   }
   compte.provisoire = compte.connexion !== null && donnees.provisoire === true;
-  compte.visible = compte.connexion !== null && typeof donnees.visible === 'boolean' ? donnees.visible : null;
   return compte;
 }
 
@@ -245,7 +244,6 @@ export function pourSauvegardeDuCompte(compte) {
     memoire: compte.memoire,
     modifie: compte.modifie,
     provisoire: compte.provisoire === true,
-    visible: compte.connexion && typeof compte.visible === 'boolean' ? compte.visible : null,
   };
 }
 

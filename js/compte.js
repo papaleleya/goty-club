@@ -1,7 +1,7 @@
 // GOTY Club : le compte de la personne (hors maquette).
 // Il tient la connexion, et garde d'accord les deux sauvegardes de l'appareil (la liste, les tournois) et celles
 // du compte. Il passe aussi au service les demandes qui ne valent que pour la personne connectée : ses avis, sa
-// présentation, ses cartes. Il ne touche pas à la page : son écran est dans js/ecran-compte.js. Les règles
+// présentation, ses cartes, ses amis. Il ne touche pas à la page : son écran est dans js/ecran-compte.js. Les règles
 // sont dans js/comptes.js (voir quoiFaire), les demandes au service dans js/nuage.js.
 //
 // Comment les sauvegardes voyagent. Le site continue d'enregistrer dans le navigateur, comme toujours : le
@@ -23,6 +23,7 @@ import {
   resumeDesSauvegardes,
   sauvegardeVide,
 } from './comptes.js';
+import { mesAmisLus, reponseDAmiLue } from './amis.js';
 import { memePresentation, presentationLue } from './presentation.js';
 
 /** Le nom sous lequel la connexion est rangée dans le navigateur. */
@@ -76,6 +77,11 @@ export function creerCompte({
   // et de quel compte il s'agit. Gardé en mémoire seulement : après un rechargement de la page, on le redemande.
   let presentation = null;
   let presentationDe = '';
+  // Ses amis, et les demandes qui attendent (voir mesAmisLus dans js/amis.js), pour quel compte, et quand on les a
+  // demandés. En mémoire seulement, eux aussi.
+  let amis = null;
+  let amisDe = '';
+  let amisLusLe = 0;
   const ecouteurs = new Set();
 
   // ---------- Ce que le navigateur retient ----------
@@ -111,11 +117,12 @@ export function creerCompte({
       pseudo: compte.connexion ? compte.connexion.pseudo : '',
       // Vrai tant que la personne garde le mot de passe provisoire avec lequel elle s'est connectée.
       provisoire: Boolean(compte.connexion && compte.provisoire),
-      // Vrai si elle montre son profil aux autres, faux sinon, null tant qu'on ne l'a pas demandé au compte.
-      visible: compte.connexion && typeof compte.visible === 'boolean' ? compte.visible : null,
       // Ce qu'elle a mis sur son profil (sa photo, son statut… : voir js/presentation.js), ou null tant qu'on
       // ne l'a pas demandé au compte.
       presentation: presentationConnue(),
+      // Ses amis, et les demandes d'amis qui attendent (voir mesAmisLus dans js/amis.js), ou null tant qu'on ne
+      // les a pas demandés au compte.
+      amis: amisConnus(),
       synchro,
       panne,
       conflit,
@@ -149,7 +156,6 @@ export function creerCompte({
     changer((c) => {
       c.connexion = null;
       c.provisoire = false;
-      c.visible = null;
       if (raison === 'disparu') c.memoire = null;
     });
     conflit = null;
@@ -192,10 +198,9 @@ export function creerCompte({
 
   /**
    * Une connexion vient de s'ouvrir (inscription ou connexion) : le navigateur la retient. « provisoire » : elle
-   * s'est ouverte avec un mot de passe provisoire. « visible » : ce qu'on sait déjà de son profil (un compte
-   * tout neuf ne le montre pas ; pour un compte qui existait, on ne le sait pas encore).
+   * s'est ouverte avec un mot de passe provisoire.
    */
-  function ouvrir(connexion, provisoire = false, visible = null) {
+  function ouvrir(connexion, provisoire = false) {
     annuler(minuteur);
     minuteur = null;
     conflit = null;
@@ -208,7 +213,6 @@ export function creerCompte({
       }
       c.connexion = connexion;
       c.provisoire = provisoire;
-      c.visible = visible;
     });
     synchro = 'repos';
     panne = '';
@@ -228,8 +232,7 @@ export function creerCompte({
     if (!actif) return { ok: false, erreur: 'panne' };
     const reponse = await nuage.inscrire(pseudo, motDePasse);
     if (!reponse.ok) return reponse;
-    // Un compte tout neuf ne montre son profil à personne : inutile de le demander.
-    const ouverture = ouvrir(reponse.connexion, false, false);
+    const ouverture = ouvrir(reponse.connexion);
     if (!ouverture.ok) return ouverture;
     let contactGarde = true;
     if (contactNet(contact) !== '') contactGarde = (await nuage.enregistrerLeContact(reponse.connexion, contactNet(contact))).ok;
@@ -264,7 +267,6 @@ export function creerCompte({
     changer((c) => {
       c.connexion = null;
       c.provisoire = false;
-      c.visible = null;
     });
     conflit = null;
     choix = {};
@@ -288,7 +290,6 @@ export function creerCompte({
     changer((c) => {
       c.connexion = null;
       c.provisoire = false;
-      c.visible = null;
       c.memoire = null;
       c.modifie = {};
     });
@@ -521,13 +522,11 @@ export function creerCompte({
     }
     const avant = compte.connexion ? compte.connexion.id : '';
     const rappel = compte.provisoire;
-    const montre = compte.visible;
     compte = lire();
     const apres = compte.connexion ? compte.connexion.id : '';
     if (avant === apres) {
-      // Le même compte : le rappel du mot de passe provisoire a pu changer (il a été remplacé dans l'autre
-      // onglet), ou ce qu'on sait de son profil (montré ou caché depuis l'autre onglet).
-      if (rappel !== compte.provisoire || montre !== compte.visible) prevenir();
+      // Le même compte : le rappel du mot de passe provisoire a pu changer (il a été remplacé dans l'autre onglet).
+      if (rappel !== compte.provisoire) prevenir();
       return;
     }
     conflit = null;
@@ -551,45 +550,6 @@ export function creerCompte({
     if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
     const nette = contactNet(adresse);
     return demander((connexion) => (nette === '' ? nuage.retirerLeContact(connexion) : nuage.enregistrerLeContact(connexion, nette)));
-  }
-
-  // ---------- Le profil que les autres voient ----------
-
-  /** Retient ce que le compte dit du profil de la personne, et prévient si ça change quelque chose. */
-  function retenirLaVisibilite(id, visible) {
-    if (!compte.connexion || compte.connexion.id !== id || compte.visible === visible) return;
-    changer((c) => {
-      if (c.connexion && c.connexion.id === id) c.visible = visible;
-    });
-    prevenir();
-  }
-
-  /**
-   * Demande au compte si la personne montre son profil aux autres : { ok: true, visible }. Elle a pu le changer
-   * depuis un autre appareil : c'est le compte qui fait foi, et le navigateur retient sa réponse (etat().visible).
-   */
-  async function lireLaVisibilite() {
-    if (!compte.connexion) return { ok: false, erreur: 'session' };
-    if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
-    const id = compte.connexion.id;
-    const reponse = await demander((connexion) => nuage.lireLaVisibilite(connexion));
-    if (reponse.ok) retenirLaVisibilite(id, reponse.visible);
-    return reponse;
-  }
-
-  /**
-   * Montre le profil de la personne aux autres (« oui » vrai), ou le leur cache. Ce qui n'était pas encore parti
-   * dans le compte part d'abord : les autres voient ce que le compte garde.
-   */
-  async function montrerLeProfil(oui) {
-    if (!compte.connexion) return { ok: false, erreur: 'session' };
-    if (oui === true) await synchroniser();
-    if (!compte.connexion) return { ok: false, erreur: panne || 'session' };
-    if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
-    const id = compte.connexion.id;
-    const reponse = await demander((connexion) => nuage.reglerLaVisibilite(connexion, oui === true));
-    if (reponse.ok) retenirLaVisibilite(id, reponse.visible);
-    return reponse;
   }
 
   // ---------- La présentation du profil ----------
@@ -711,6 +671,58 @@ export function creerCompte({
     return avecMaConnexion((connexion) => nuage.choisirMesCartesPreferees(connexion, cartes));
   }
 
+  // ---------- Les amis ----------
+  //
+  // Ses amis et les demandes qui attendent sont gardés en mémoire tant que la page reste ouverte (etat().amis) :
+  // le profil d'un joueur y lit ce qu'il y a entre eux, et le menu, les demandes qu'on lui a envoyées. On les
+  // redemande au compte quand un profil s'affiche, quand la page revient à l'écran, et après chaque geste.
+
+  /** Ses amis, si on les connaît pour la personne connectée ; sinon null. */
+  function amisConnus() {
+    return compte.connexion && amisDe === compte.connexion.id ? amis : null;
+  }
+
+  /** Retient ce que le compte dit de ses amis, et prévient si ça change quelque chose. */
+  function retenirLesAmis(id, donnees) {
+    if (!compte.connexion || compte.connexion.id !== id) return;
+    const lus = mesAmisLus(donnees);
+    const connus = amisConnus();
+    amis = lus;
+    amisDe = id;
+    amisLusLe = horloge();
+    if (!connus || JSON.stringify(connus) !== JSON.stringify(lus)) prevenir();
+  }
+
+  /** Demande au compte les amis de la personne connectée : { ok: true, amis } (voir mesAmisLus dans js/amis.js). */
+  async function lireMesAmis() {
+    if (!compte.connexion) return { ok: false, erreur: 'session' };
+    const id = compte.connexion.id;
+    const reponse = await avecMaConnexion((connexion) => nuage.lireMesAmis(connexion));
+    if (!reponse.ok) return reponse;
+    retenirLesAmis(id, reponse.amis);
+    return { ok: true, amis: amisConnus() };
+  }
+
+  /** Ses amis, redemandés seulement si on ne les connaît pas, ou s'il y a plus de « fraicheur » millisecondes. */
+  function rafraichirMesAmis(fraicheur = 60000) {
+    if (!compte.connexion) return Promise.resolve({ ok: false, erreur: 'session' });
+    if (amisConnus() && horloge() - amisLusLe < fraicheur) return Promise.resolve({ ok: true, amis: amisConnus() });
+    return lireMesAmis();
+  }
+
+  /**
+   * Un geste sur un joueur : « ajouter » (le demander en ami, ou accepter sa demande) ou « retirer » (annuler sa
+   * demande, refuser la sienne, ne plus être amis). Rend { ok: true, etat, refus } (voir reponseDAmiLue dans
+   * js/amis.js), puis redemande ses amis au compte.
+   */
+  async function gesteDAmi(geste, pseudo) {
+    const reponse = await avecMaConnexion((connexion) => (geste === 'ajouter' ? nuage.ajouterUnAmi(connexion, pseudo) : nuage.retirerUnAmi(connexion, pseudo)));
+    if (!reponse.ok) return reponse;
+    const lue = reponseDAmiLue(reponse.reponse);
+    await lireMesAmis();
+    return lue ? { ok: true, ...lue } : { ok: false, erreur: 'refus' };
+  }
+
   // ---------- Le mot de passe ----------
 
   /**
@@ -766,8 +778,6 @@ export function creerCompte({
     relire,
     lireLeContact,
     changerLeContact,
-    lireLaVisibilite,
-    montrerLeProfil,
     lireMaPresentation,
     reglerMaPresentation,
     /** L'adresse d'une image de profil, d'après sa clé (voir adresseDUneImage dans js/nuage.js). */
@@ -775,15 +785,15 @@ export function creerCompte({
       return nuage ? nuage.adresseDUneImage(cle) : '';
     },
     /**
-     * Le profil qu'un joueur montre aux autres, d'après son pseudo (voir lireUnProfil dans js/nuage.js). Pas
-     * besoin d'être connecté, ni même que le navigateur accepte d'enregistrer : il suffit que les comptes soient
+     * Le profil d'un joueur, tel que tout le monde le voit, d'après son pseudo (voir lireUnProfil dans js/nuage.js).
+     * Pas besoin d'être connecté, ni même que le navigateur accepte d'enregistrer : il suffit que les comptes soient
      * ouverts ici.
      */
     lireUnProfil(pseudo) {
       return ouvert && nuage ? nuage.lireUnProfil(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
     },
     lireLesAvisDUnJeu,
-    /** Les avis d'un joueur qui montre son profil, d'après son pseudo. Pas besoin d'être connecté non plus. */
+    /** Les avis d'un joueur, d'après son pseudo. Pas besoin d'être connecté non plus. */
     lireLesAvisDUnJoueur(pseudo) {
       return ouvert && nuage ? nuage.lireLesAvisDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
     },
@@ -794,7 +804,7 @@ export function creerCompte({
     ouvrirUnBooster,
     vendreDesDoubles,
     vendreMesDoubles,
-    /** Ce que le profil public d'un joueur montre de ses cartes, d'après son pseudo. Pas besoin d'être connecté. */
+    /** Ce que le profil d'un joueur montre de ses cartes, d'après son pseudo. Pas besoin d'être connecté. */
     lireLesCartesDUnJoueur(pseudo) {
       return ouvert && nuage ? nuage.lireLesCartesDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
     },
@@ -809,6 +819,20 @@ export function creerCompte({
     },
     lireLesDernieresLR(combien) {
       return ouvert && nuage ? nuage.lireLesDernieresLR(combien) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    // Les amis : les siens (il faut être connecté), et ceux d'un joueur (tout le monde peut les lire).
+    lireMesAmis,
+    rafraichirMesAmis,
+    /** Demande ce joueur en ami, ou accepte sa demande : { ok: true, etat, refus }. */
+    ajouterUnAmi(pseudo) {
+      return gesteDAmi('ajouter', pseudo);
+    },
+    /** Annule sa demande, refuse celle de ce joueur, ou met fin à une amitié : { ok: true, etat, refus }. */
+    retirerUnAmi(pseudo) {
+      return gesteDAmi('retirer', pseudo);
+    },
+    lireLesAmisDUnJoueur(pseudo) {
+      return ouvert && nuage ? nuage.lireLesAmisDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
     },
     changerLeMotDePasse,
   };

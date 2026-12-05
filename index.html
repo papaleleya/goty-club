@@ -341,6 +341,10 @@
         <span class="contour">profil</span>
       </h1>
       <p class="hero__chapo">Ce que tu fais en tournoi est compté ici&nbsp;: tes tournois terminés, et les jeux que tu gardes le plus souvent. <span id="profil-chapo-fin">Ton profil reste sur cet appareil, personne d'autre ne le voit.</span></p>
+      <!-- Connecté : de quoi revenir à son profil, tel que les autres le voient (« Profil », dans le menu). -->
+      <div class="joueur__actions" id="profil-voir" hidden>
+        <button type="button" class="bouton-orange" id="profil-voir-bouton">Voir mon profil</button>
+      </div>
     </div>
 
     <!-- Le compte (hors maquette) : un pseudo et un mot de passe, pour retrouver ses sauvegardes sur tous ses
@@ -362,26 +366,10 @@
         <button type="button" class="bouton-discret" id="profil-compte-connecter">Se connecter</button>
         <button type="button" class="bouton-orange" id="profil-compte-choisir" hidden>Choisir</button>
         <button type="button" class="bouton-discret" id="profil-compte-perso" hidden>Personnaliser mon profil</button>
-        <button type="button" class="bouton-discret" id="profil-compte-public" hidden>Mon profil public</button>
         <button type="button" class="bouton-discret" id="profil-compte-gerer" hidden>Mon compte</button>
         <button type="button" class="bouton-discret" id="profil-compte-quitter" hidden>Se déconnecter</button>
       </div>
     </section>
-
-    <!-- Aller voir le profil qu'un autre joueur montre (hors maquette) : on écrit son pseudo. Caché là où les
-         comptes ne sont pas ouverts, comme le bloc du compte. Voir js/ecran-compte.js et js/ecran-joueur.js. -->
-    <form class="visite" id="profil-visite" aria-labelledby="gc-profil-visite" novalidate hidden>
-      <div class="compte__texte">
-        <h2 class="compte__titre" id="gc-profil-visite">Les autres joueurs</h2>
-        <p class="compte__phrase">Écris le pseudo d'un joueur pour voir son profil, s'il le montre.</p>
-        <p class="ajout__erreur" id="profil-visite-erreur" role="alert" hidden></p>
-      </div>
-      <div class="visite__champ">
-        <label class="visuellement-cache" for="profil-visite-pseudo">Le pseudo du joueur</label>
-        <input class="champ__entree" id="profil-visite-pseudo" name="joueur" type="text" placeholder="Son pseudo" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">
-        <button type="submit" class="bouton-discret" id="profil-visite-voir">Voir son profil</button>
-      </div>
-    </form>
 
     <!-- Les trois chiffres du profil. Les nombres et leurs mots sont écrits par le JavaScript. -->
     <ul class="totaux">
@@ -469,9 +457,10 @@
 <!-- Ce qu'un joueur montre aux autres, à l'adresse « #joueur-SonPseudo » : sa carte (sa bannière, sa photo, son
      statut, son pseudo, sa biographie, ses trois chiffres, son GOAT, ses jeux préférés), ce que sa liste a en
      commun avec celle de la personne qui regarde, ses jeux préférés avec ses avis, les jeux qu'il garde le plus
-     en duel, les vainqueurs de ses tournois, ses avis, et sa liste de GOTY rangée par époque. Un profil ne se
-     voit que si son joueur l'a décidé, dans « Mon profil public » (voir la fenêtre du compte). Tout est écrit
-     par js/ecran-joueur.js, d'après ce que le service des comptes en donne (voir js/joueur.js). -->
+     en duel, les vainqueurs de ses tournois, ses avis, ses amis, et sa liste de GOTY rangée par époque. Depuis le
+     5 décembre 2026, tous les profils sont publics ; « Profil », dans le menu, montre le sien ici (son adresse est
+     alors « #profil »), avec « Éditer le profil » et ses demandes d'amis. Tout est écrit par js/ecran-joueur.js,
+     d'après ce que le service des comptes en donne (voir js/joueur.js et js/amis.js). -->
 <main id="ecran-joueur" hidden>
   <section class="goat joueur">
     <!-- En attendant la réponse ; puis si aucun profil n'est montré sous ce pseudo, ou si le service ne répond pas. -->
@@ -507,7 +496,7 @@
           </div>
           <div class="carte-joueur__texte">
             <h1 class="carte-joueur__nom" tabindex="-1" data-titre-ecran>
-              <span class="carte-joueur__sur">Profil du joueur</span>
+              <span class="carte-joueur__sur" id="joueur-sur">Profil du joueur</span>
               <span class="carte-joueur__pseudo" id="joueur-pseudo"></span>
             </h1>
             <p class="carte-joueur__depuis" id="joueur-depuis"></p>
@@ -528,18 +517,39 @@
           </div>
         </div>
 
-        <!-- Sous la carte : ce que sa liste a en commun avec la tienne ; sans liste, une invitation à faire la
-             tienne ; et si c'est ton profil, de quoi le régler. -->
-        <div class="en-commun" id="joueur-commun" hidden>
-          <p class="en-commun__texte"><strong id="joueur-commun-titre"></strong> <span class="en-commun__detail" id="joueur-commun-detail"></span></p>
-          <div class="en-commun__gestes">
-            <button type="button" class="bouton-orange" id="joueur-commun-bouton" hidden></button>
-            <button type="button" class="bouton-discret" id="joueur-commun-second" hidden></button>
+        <div class="joueur__cote">
+          <!-- Entre toi et ce joueur (hors maquette) : le demander en ami, ta demande qui attend sa réponse, la
+               sienne, ou vous êtes amis. Pas sur ton propre profil. Écrit par js/ecran-joueur.js. -->
+          <div class="ami" id="joueur-ami" hidden>
+            <p class="ami__texte" id="joueur-ami-texte" role="status"></p>
+            <div class="ami__gestes">
+              <button type="button" class="bouton-orange" id="joueur-ami-agir" hidden></button>
+              <button type="button" class="bouton-discret" id="joueur-ami-second" hidden></button>
+            </div>
+            <p class="ajout__erreur" id="joueur-ami-erreur" role="alert" hidden></p>
+          </div>
+
+          <!-- Sous la carte : ce que sa liste a en commun avec la tienne ; sans liste, une invitation à faire la
+               tienne ; et si c'est ton profil, « Éditer le profil » et son lien. -->
+          <div class="en-commun" id="joueur-commun" hidden>
+            <p class="en-commun__texte"><strong id="joueur-commun-titre"></strong> <span class="en-commun__detail" id="joueur-commun-detail"></span></p>
+            <div class="en-commun__gestes">
+              <button type="button" class="bouton-orange" id="joueur-commun-bouton" hidden></button>
+              <button type="button" class="bouton-discret" id="joueur-commun-second" hidden></button>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="tournois" id="joueur-blocs" hidden>
+        <!-- Les demandes d'amis (hors maquette), sur son propre profil seulement : celles qu'on lui a envoyées, à
+             accepter ou à refuser, et les siennes, qui attendent leur réponse. -->
+        <section class="tournoi tournoi--large" id="joueur-demandes" aria-labelledby="gc-joueur-demandes" hidden>
+          <h2 class="tournoi__titre" id="gc-joueur-demandes">Demandes d'amis</h2>
+          <p class="tournoi__aide" id="joueur-demandes-aide"></p>
+          <ul class="demandes" id="joueur-demandes-liste"></ul>
+          <p class="ajout__erreur" id="joueur-demandes-erreur" role="alert" hidden></p>
+        </section>
         <!-- Ses cartes (hors maquette) : cinq cartes en éventail, celles qu'il a choisies dans sa collection (sinon
              ses plus rares), le nombre de ses cartes, ce que vaut sa collection, et ses LR, UR et SSR. Écrit par
              js/ecran-joueur.js, là où les cartes sont ouvertes. -->
@@ -560,6 +570,17 @@
           </div>
           <div class="tournoi__actions" id="joueur-cartes-suite" hidden>
             <button type="button" class="bouton-discret" id="joueur-cartes-collection">Ma collection</button>
+          </div>
+        </section>
+        <!-- Ses amis (hors maquette) : leur photo et leur pseudo ; un clic mène à leur profil. Les premiers d'abord,
+             puis un bouton pour les autres. Sur ton profil sans ami : de quoi en trouver. -->
+        <section class="tournoi tournoi--large" id="joueur-amis" aria-labelledby="gc-joueur-amis" hidden>
+          <h2 class="tournoi__titre" id="gc-joueur-amis"></h2>
+          <p class="tournoi__aide" id="joueur-amis-aide"></p>
+          <ul class="communaute__joueurs" id="joueur-amis-liste"></ul>
+          <div class="tournoi__actions" id="joueur-amis-suite" hidden>
+            <button type="button" class="bouton-discret" id="joueur-amis-plus" hidden></button>
+            <button type="button" class="bouton-discret" id="joueur-amis-communaute" hidden>Trouver des joueurs</button>
           </div>
         </section>
         <!-- Ses jeux préférés : ceux qu'il a choisis, chacun avec l'avis qu'il en a donné s'il y en a un. Un clic
@@ -610,8 +631,7 @@
 
 <!-- ============ Écran 4 : GOAT, le hall du tournoi (hors maquette) ============ -->
 <!-- ============ La communauté (hors maquette) ============
-     Chercher un joueur en tapant le début de son pseudo (seuls ceux qui montrent leur profil), et lire les derniers
-     avis de tout le monde. Tout est écrit par js/ecran-communaute.js ; le service des comptes le sait par le point
+     Chercher un joueur en tapant le début de son pseudo, et lire les derniers avis de tout le monde. Tout est écrit par js/ecran-communaute.js ; le service des comptes le sait par le point
      13 de outils/comptes.sql. -->
 <main id="ecran-communaute" hidden>
   <section class="goat communaute">
@@ -620,13 +640,13 @@
         <span>La</span>
         <span class="contour">communauté</span>
       </h1>
-      <p class="hero__chapo">Les joueurs qui montrent leur profil, et ce que tout le monde dit des jeux.</p>
+      <p class="hero__chapo">Les joueurs du club, et ce que tout le monde dit des jeux.</p>
     </div>
 
     <div class="tournois">
       <section class="tournoi tournoi--large" id="communaute-recherche" aria-labelledby="gc-communaute-recherche">
         <h2 class="tournoi__titre" id="gc-communaute-recherche">Trouver un joueur</h2>
-        <p class="tournoi__aide">Tape les premières lettres de son pseudo. On ne trouve que les joueurs qui montrent leur profil.</p>
+        <p class="tournoi__aide">Tape les premières lettres de son pseudo.</p>
         <div class="communaute__champ">
           <label class="visuellement-cache" for="communaute-pseudo">Les premières lettres de son pseudo</label>
           <input class="champ__entree" id="communaute-pseudo" type="search" placeholder="Son pseudo" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" enterkeyhint="search">
@@ -951,7 +971,7 @@
          vers son profil s'il le montre) et depuis quand. Écrit par js/ecran-cartes.js. Caché s'il n'y en a aucune. -->
     <section class="semaine dernieres-lr" id="cartes-dernieres" aria-labelledby="cartes-dernieres-titre" hidden>
       <h2 class="packs__titre" id="cartes-dernieres-titre">Les dernières LR</h2>
-      <p class="semaine__texte">Les dernières LR sorties d'un booster, chez tous les joueurs. Celle d'un joueur qui garde son profil pour lui se montre sans son pseudo.</p>
+      <p class="semaine__texte">Les dernières LR sorties d'un booster, chez tous les joueurs.</p>
       <ul class="dernieres-lr__liste" id="cartes-dernieres-liste"></ul>
     </section>
 
@@ -1224,7 +1244,7 @@
       <span id="carte-vue-vendre-texte"></span>
       <svg class="gemme" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>
     </button>
-    <!-- Les cartes qu'on montre sur son profil public, en éventail (hors maquette) : cinq au plus, la première au centre. -->
+    <!-- Les cartes qu'on montre sur son profil, en éventail (hors maquette) : cinq au plus, la première au centre. -->
     <button type="button" class="modifier" id="carte-vue-montrer" hidden></button>
     <button type="button" class="modifier" id="carte-vue-centre" hidden>Mettre au centre</button>
   </div>
@@ -1245,11 +1265,11 @@
   <ul class="presentoir__liste" id="presentoir-liste"></ul>
 </dialog>
 
-<!-- La fenêtre du compte (hors maquette). Elle a quatre visages, un seul affiché à la fois : le formulaire
+<!-- La fenêtre du compte (hors maquette). Elle a trois visages, un seul affiché à la fois : le formulaire
      (créer un compte, ou se connecter), le choix entre deux sauvegardes (quand le compte et l'appareil n'ont pas
-     la même), « Mon compte » (l'adresse e-mail, le mot de passe, ce que le site garde, la suppression), et « Mon
-     profil public » (montrer son profil aux autres ou non, et le lien à leur donner). Elle reprend l'allure de la
-     fenêtre de partage, et se ferme comme elle : la croix, la touche Échap, un clic à côté.
+     la même), et « Mon compte » (l'adresse e-mail, le mot de passe, ce que le site garde, la suppression). Depuis
+     le 5 décembre 2026, tous les profils sont publics : plus de visage « Mon profil public ». Elle reprend l'allure
+     de la fenêtre de partage, et se ferme comme elle : la croix, la touche Échap, un clic à côté.
      Voir js/ecran-compte.js. -->
 <dialog class="partage compte-fenetre" id="compte" aria-labelledby="compte-titre">
   <div class="partage__entete">
@@ -1355,33 +1375,12 @@
       </div>
     </div>
   </div>
-
-  <!-- « Mon profil public » : la personne décide si les autres voient son profil, et retrouve le lien à leur
-       donner. Tant qu'elle n'a rien décidé, personne ne le voit. -->
-  <div class="compte-fenetre__partie" id="compte-vitrine" hidden>
-    <p class="compte-fenetre__texte" id="compte-vitrine-etat" role="status"></p>
-    <p class="compte-fenetre__aide">Ce qu'on y voit&nbsp;: ton pseudo, ta photo, ta bannière, ton statut, ta biographie, tes jeux préférés, le mois où tu as créé ton compte, tes GOTY, les vainqueurs de tes tournois, les jeux que tu gardes le plus en duel, tes avis, et tes cartes (combien tu en as, ce que vaut ta collection, et cinq cartes de ton choix). Jamais ton adresse e-mail.</p>
-    <div class="champ" id="compte-vitrine-zone" hidden>
-      <label class="champ__label" for="compte-vitrine-lien">Le lien de ton profil</label>
-      <input class="champ__entree" id="compte-vitrine-lien" type="text" readonly spellcheck="false" autocomplete="off">
-    </div>
-    <p class="ajout__erreur" id="compte-vitrine-erreur" role="alert" hidden></p>
-    <p class="copie-ok" id="compte-vitrine-message" role="status" hidden></p>
-    <div class="partage__actions">
-      <button type="button" class="bouton-orange" id="compte-vitrine-montrer" hidden>Montrer mon profil</button>
-      <button type="button" class="bouton-orange" id="compte-vitrine-copier" hidden>Copier le lien</button>
-      <button type="button" class="modifier" id="compte-vitrine-voir" hidden>Voir mon profil</button>
-      <button type="button" class="modifier" id="compte-vitrine-perso">Personnaliser mon profil</button>
-      <button type="button" class="bouton-discret" id="compte-vitrine-cacher" hidden>Ne plus le montrer</button>
-    </div>
-    <p class="compte-fenetre__aide">Tu peux changer d'avis quand tu veux.</p>
-  </div>
 </dialog>
 
 <!-- La fenêtre « Personnaliser mon profil » (hors maquette) : la photo, la bannière, le statut, la biographie,
      la couleur et les jeux préférés de la personne connectée. Elle reprend l'allure de la fenêtre du compte.
-     Quand une image vient d'être choisie, le formulaire laisse la place à son cadrage. La photo est publique
-     (elle s'affiche dans les avis) ; le reste se voit sur le profil public, s'il est montré.
+     Quand une image vient d'être choisie, le formulaire laisse la place à son cadrage. Tout se voit sur son
+     profil, que tout le monde peut voir ; la photo s'affiche aussi dans ses avis.
      Voir js/ecran-presentation.js. -->
 <dialog class="partage compte-fenetre perso" id="perso" aria-labelledby="perso-titre">
   <div class="partage__entete">
@@ -1422,7 +1421,7 @@
       </div>
     </div>
     <input type="file" id="perso-fichier" accept="image/*" tabindex="-1" hidden>
-    <p class="compte-fenetre__aide">Ta photo est publique&nbsp;: elle s'affiche à côté de ton pseudo dans tes avis. Le reste se voit sur ton profil public, si tu le montres.</p>
+    <p class="compte-fenetre__aide">Tout ce que tu choisis ici se voit sur ton profil, que tout le monde peut voir. Ta photo s'affiche aussi à côté de tes avis.</p>
 
     <div class="champ">
       <label class="champ__label" for="perso-statut">Statut</label>
@@ -1822,6 +1821,25 @@
       </span>
       <span class="joueur-trouve__pseudo"></span>
     </a>
+  </li>
+</template>
+
+<!-- Une demande d'ami, sur son propre profil : la photo et le pseudo du joueur (un lien vers son profil), ce qu'il
+     en est, et ses boutons (« Accepter » et « Refuser » ; ou « Annuler » pour une demande qu'on a envoyée). -->
+<template id="gabarit-demande">
+  <li class="demande">
+    <a class="joueur-trouve__lien demande__joueur" href="#">
+      <span class="avatar joueur-trouve__avatar">
+        <span class="avatar__lettre" aria-hidden="true"></span>
+        <img class="avatar__image" alt="" width="256" height="256" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+      </span>
+      <span class="joueur-trouve__pseudo"></span>
+    </a>
+    <span class="demande__texte"></span>
+    <span class="demande__gestes">
+      <button type="button" class="bouton-orange demande__agir"></button>
+      <button type="button" class="bouton-discret demande__second"></button>
+    </span>
   </li>
 </template>
 

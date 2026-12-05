@@ -996,9 +996,9 @@ export function classeurLu(donnees, maintenant = 0) {
   );
 }
 
-// ---------- Les cartes d'un joueur sur son profil public ----------
+// ---------- Les cartes d'un joueur sur son profil ----------
 //
-// Un joueur qui montre son profil y montre aussi cinq cartes, en éventail : celles qu'il choisit dans sa
+// Un joueur montre sur son profil cinq cartes, en éventail : celles qu'il choisit dans sa
 // collection (« Montrer sur mon profil », dans la carte en grand), la première au centre. Tant qu'il n'en a choisi
 // aucune, ce sont ses cinq plus rares. C'est le service des comptes qui garde ce choix (le point 12 de
 // outils/comptes.sql) et qui refuse une carte qu'on n'a pas.

@@ -3,8 +3,9 @@
 // La rubrique « Communauté » (js/ecran-communaute.js) : on y cherche un joueur en tapant le début de son pseudo, et
 // on y lit les derniers avis de tout le monde. Et l'écran des boosters montre les dernières LR sorties d'un
 // booster, avec le joueur qui l'a eue (js/ecran-cartes.js). C'est le service des comptes qui le sait (le point 13
-// de outils/comptes.sql) : ce fichier relit ses réponses sans leur faire confiance. On ne trouve que les joueurs
-// qui montrent leur profil ; une LR d'un joueur qui garde son profil pour lui se montre sans son pseudo.
+// de outils/comptes.sql) : ce fichier relit ses réponses sans leur faire confiance. Depuis le 5 décembre 2026,
+// tous les profils sont publics : on trouve tous les joueurs, sauf un profil caché à la main, et une LR d'un tel
+// joueur se montre sans son pseudo.
 
 import { erreurDuPseudo, pseudoNet } from './comptes.js';
 import { dateEnFrancais } from './fiche.js';
@@ -45,14 +46,14 @@ export function joueursTrouves(donnees) {
 /** Ce que dit la recherche : combien de joueurs elle a trouvés, ou qu'elle n'en trouve aucun. */
 export function phraseDeLaRecherche(debut, nombre) {
   if (debut === '') return '';
-  if (nombre === 0) return `Aucun joueur ne montre son profil sous un pseudo qui commence par «${INSECABLE}${debut}${INSECABLE}».`;
+  if (nombre === 0) return `Aucun joueur n'a un pseudo qui commence par «${INSECABLE}${debut}${INSECABLE}».`;
   return nombre > 1 ? `${nombre} joueurs trouvés.` : '1 joueur trouvé.';
 }
 
 /**
  * Relit les dernières LR sorties d'un booster (voir dernieres_lr dans outils/comptes.sql) : [{ carte, pseudo,
  * photo, quand }], les plus récentes d'abord. « carte » est la carte de la série ; « pseudo » une chaîne vide pour
- * un joueur qui garde son profil pour lui ; « quand » l'instant de la sortie, ramené à l'horloge de l'appareil
+ * un joueur dont le profil a été caché à la main ; « quand » l'instant de la sortie, ramené à l'horloge de l'appareil
  * (« maintenant », en millisecondes) d'après l'heure que le service donne avec sa réponse. Une carte que cette page
  * ne connaît pas est oubliée.
  */

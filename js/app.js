@@ -51,6 +51,7 @@ const TITRES_DE_PAGE = {
   creation: 'GOTY Club · Créer ma liste',
   liste: 'GOTY Club · Ma liste',
   profil: 'GOTY Club · Mon profil',
+  'profil-prive': 'GOTY Club · Éditer mon profil',
   joueur: 'GOTY Club · Profil d\'un joueur', // l'écran y met le pseudo une fois le profil arrivé (voir js/ecran-joueur.js)
   communaute: 'GOTY Club · Communauté',
   goat: 'GOTY Club · Tournoi du GOAT',
@@ -79,10 +80,13 @@ const app = {
   classeur: classeurVide(),
   cartes: null,
   cinematiques: {}, // le contenu de data/cinematiques.json : les cartes qui ont un film (voir js/ouverture.js)
-  ecran: 'accueil', // 'accueil', 'creation', 'liste', 'profil', 'joueur' (le profil qu'un joueur montre aux autres), 'communaute',
+  // 'accueil', 'creation', 'liste', 'profil' (son profil : tel que les autres le voient quand on est connecté, sinon
+  // la vue privée), 'profil-prive' (la vue privée : son compte, ses tournois, la roulette), 'joueur' (le profil
+  // d'un autre joueur), 'communaute',
+  ecran: 'accueil',
   // 'goat' (le hall du tournoi), 'duel' (le tournoi), 'cartes' (les boosters) ou 'collection' (les cartes gagnées)
   annee: null, // l'année affichée par l'écran de création
-  joueur: '', // le pseudo du joueur dont on regarde le profil, lu dans l'adresse (« #joueur-Leya »), ou une chaîne vide
+  joueur: '', // le pseudo du joueur dont on regarde le profil, lu dans l'adresse (« #joueur-Leya ») ; le sien sur « #profil »
   revu: null, // le tournoi de l'historique qu'on est en train de revoir (voir historiqueDe dans js/tournoi.js), ou null
   fete: creerFete(document.getElementById('fete')), // les confettis
   sons: creerSons(stockageDuNavigateur()), // les petits sons
@@ -143,6 +147,7 @@ function adresseDe(ecran, annee) {
   if (ecran === 'creation') return `#${annee}`;
   if (ecran === 'liste') return '#liste';
   if (ecran === 'profil') return '#profil';
+  if (ecran === 'profil-prive') return '#profil-prive';
   if (ecran === 'joueur') return adresseDuJoueur(annee); // le profil d'un joueur, par son pseudo : « #joueur-Leya »
   if (ecran === 'communaute') return '#communaute';
   if (ecran === 'goat') return '#goat';
@@ -175,13 +180,38 @@ function suivreLeLienDeLEssai() {
   return demande;
 }
 
+/** Le pseudo de la personne connectée, là où les comptes sont ouverts ; sinon une chaîne vide. */
+function monPseudo() {
+  if (!app.compte || !comptesOuverts(location.hostname)) return '';
+  const etat = app.compte.etat();
+  return etat.connecte ? etat.pseudo : '';
+}
+
+/**
+ * Ce que « Profil » montre : pour quelqu'un de connecté, son profil tel que les autres le voient (son pseudo) ;
+ * sinon, ou tant que son compte et l'appareil attendent qu'il choisisse entre deux sauvegardes, la vue privée
+ * (une chaîne vide), où l'on crée son compte et où l'on fait ce choix.
+ */
+function vueDuProfil() {
+  const moi = monPseudo();
+  return moi !== '' && !app.compte.etat().conflit ? moi : '';
+}
+
 function lireLAdresse() {
   const texte = location.hash.slice(1);
   if (texte === 'liste') return { ecran: 'liste', annee: null };
-  if (texte === 'profil') return { ecran: 'profil', annee: null };
-  // Le profil qu'un joueur montre aux autres, par son pseudo. Si ce qui suit n'est pas un pseudo, l'écran dit
-  // que le lien ne mène à aucun profil. Là où les comptes ne sont pas ouverts, il n'y a pas de profils : l'accueil.
-  if (texte.startsWith('joueur-') && comptesOuverts(location.hostname)) return { ecran: 'joueur', annee: null, joueur: joueurDeLAdresse(texte) };
+  // « Profil », dans le menu : la vue que dit vueDuProfil. « Éditer le profil » mène à la vue privée.
+  if (texte === 'profil') return { ecran: 'profil', annee: null, joueur: vueDuProfil() };
+  if (texte === 'profil-prive') return { ecran: 'profil-prive', annee: null };
+  // Le profil d'un joueur, par son pseudo. Si ce qui suit n'est pas un pseudo, l'écran dit que le lien ne mène à
+  // aucun profil. Là où les comptes ne sont pas ouverts, il n'y a pas de profils : l'accueil. Son propre profil,
+  // c'est « Profil ».
+  if (texte.startsWith('joueur-') && comptesOuverts(location.hostname)) {
+    const joueur = joueurDeLAdresse(texte);
+    const moi = monPseudo();
+    if (moi !== '' && joueur.toLowerCase() === moi.toLowerCase()) return { ecran: 'profil', annee: null, joueur: vueDuProfil(), adresse: '#profil' };
+    return { ecran: 'joueur', annee: null, joueur };
+  }
   // La communauté : là où les comptes sont ouverts, comme les profils qu'on y trouve.
   if (texte === 'communaute' && comptesOuverts(location.hostname)) return { ecran: 'communaute', annee: null };
   if (texte === 'goat') return { ecran: 'goat', annee: null };
@@ -192,7 +222,7 @@ function lireLAdresse() {
   const revoir = /^revoir-(\d{1,4})$/.exec(texte);
   if (revoir) {
     const revu = tournoiGarde(app.goat, Number(revoir[1]));
-    return revu ? { ecran: 'duel', annee: null, revu } : { ecran: 'profil', annee: null };
+    return revu ? { ecran: 'duel', annee: null, revu } : { ecran: 'profil-prive', annee: null };
   }
   // L'écran des duels n'existe que s'il y a un tournoi à montrer. Sinon : le hall du GOAT.
   if (texte === 'duel') return { ecran: app.goat.tournoi ? 'duel' : 'goat', annee: null };
@@ -225,6 +255,8 @@ function appliquerLAdresse() {
   app.ecran = destination.ecran;
   app.revu = destination.revu || null;
   app.joueur = destination.joueur || '';
+  // Son propre profil, demandé par son adresse de joueur : l'adresse devient « #profil ».
+  if (destination.adresse && location.hash !== destination.adresse) history.replaceState(null, '', destination.adresse);
   if (destination.ecran === 'creation') {
     app.annee = destination.annee;
     if (location.hash !== adresseDe('creation', destination.annee)) {
@@ -262,11 +294,22 @@ function habiller() {
   if (couleur && teinteDuNavigateur) teinteDuNavigateur.content = couleur;
 }
 
+/**
+ * La zone de la page qu'un écran montre. « Profil » en a deux : celle du profil d'un joueur (le sien, tel que les
+ * autres le voient), pour quelqu'un de connecté ; sinon celle de la vue privée, comme « Éditer le profil ».
+ */
+function zoneDe(ecran) {
+  if (ecran === 'profil') return app.joueur !== '' ? zones.joueur : zones.profil;
+  if (ecran === 'profil-prive') return zones.profil;
+  return zones[ecran];
+}
+
 function afficher() {
   document.title = TITRES_DE_PAGE[app.ecran];
   habiller();
-  for (const [nom, zone] of Object.entries(zones)) {
-    zone.hidden = nom !== app.ecran;
+  const affichee = zoneDe(app.ecran);
+  for (const zone of Object.values(zones)) {
+    zone.hidden = zone !== affichee;
   }
   if (menu) menu.afficher(app.ecran);
   ecrans[app.ecran].afficher();
@@ -278,7 +321,7 @@ function afficher() {
  * au clavier, l'élément qui reçoit le focus ne passe jamais dessous (voir « scroll-padding-bottom »).
  */
 function mesurerLaBarre() {
-  const zone = zones[app.ecran];
+  const zone = zoneDe(app.ecran);
   const barre = zone.querySelector('.barre-bas');
   const reglages = document.documentElement.style;
   reglages.setProperty('--hauteur-barre-bas', `${barre ? barre.offsetHeight : 0}px`);
@@ -292,7 +335,7 @@ function mesurerLaBarre() {
 
 /** Le titre de l'écran affiché. L'écran du tournoi en a deux (le duel, le sacre) : on prend celui qui se voit. */
 function titreDeLEcran() {
-  const titres = Array.from(zones[app.ecran].querySelectorAll('[data-titre-ecran]'));
+  const titres = Array.from(zoneDe(app.ecran).querySelectorAll('[data-titre-ecran]'));
   return titres.find((titre) => titre.getClientRects().length > 0) || titres[0];
 }
 
@@ -515,12 +558,20 @@ async function demarrer() {
   app.fiche = creerFiche(app);
   app.ecranDuCompte = creerEcranDuCompte(app); // avant les écrans : le profil l'affiche, le profil d'un joueur l'ouvre
   app.presentation = creerPresentation(app); // la fenêtre « Personnaliser mon profil » : le bloc du compte et le profil d'un joueur l'ouvrent
+  const vuePrivee = creerProfil(app);
+  const profilDUnJoueur = creerJoueur(app);
   ecrans = {
     accueil: creerAccueil(app),
     creation: creerCreation(app),
     liste: creerListe(app),
-    profil: creerProfil(app),
-    joueur: creerJoueur(app),
+    // « Profil » : connecté, son profil tel que les autres le voient (l'écran d'un joueur, à son pseudo) ; sinon,
+    // la vue privée. Les deux écrans se remettent à neuf par leur propre nom, plus bas.
+    profil: {
+      afficher: () => (app.joueur !== '' ? profilDUnJoueur.afficher() : vuePrivee.afficher()),
+      reinitialiser: () => {},
+    },
+    'profil-prive': vuePrivee,
+    joueur: profilDUnJoueur,
     communaute: creerCommunaute(app),
     goat: creerGoat(app),
     duel: creerDuel(app),
@@ -554,8 +605,34 @@ async function demarrer() {
     app.compte.visiter(); // un autre appareil a peut-être changé quelque chose dans le compte
     app.cartes.revenir(); // ou ouvert des boosters
   });
+  // Les amis : le menu montre combien de demandes attendent la réponse de la personne (une pastille sur
+  // « Profil »). On les demande au compte une fois par connexion, puis quand la page revient à l'écran.
+  // Et quand la vue que « Profil » doit montrer change (la personne se connecte, se déconnecte, change de compte, ou
+  // une sauvegarde attend son choix : voir vueDuProfil), « Profil » la suit. Seulement à ce moment-là, pour qu'un
+  // envoi au compte ne change jamais l'écran sous ses yeux ; et pas pendant que la fenêtre du compte est ouverte :
+  // elle s'en charge en se fermant (voir js/ecran-compte.js).
+  let amisDemandesPour = '';
+  let vueSuivie = '';
+  const suivreLeCompte = (etat) => {
+    menu.pastille(etat.amis ? etat.amis.recues.length : 0);
+    if (!etat.connecte) amisDemandesPour = '';
+    else if (etat.pseudo !== amisDemandesPour) {
+      amisDemandesPour = etat.pseudo;
+      app.compte.rafraichirMesAmis();
+    }
+    const vue = vueDuProfil();
+    if (vue === vueSuivie) return;
+    vueSuivie = vue;
+    if (app.ecran === 'profil' && app.joueur !== vue && !app.ecranDuCompte.ouverte()) appliquerLAdresse();
+  };
+  app.compte.ecouter(suivreLeCompte);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') app.compte.rafraichirMesAmis();
+  });
   appliquerLAdresse();
+  vueSuivie = vueDuProfil();
   app.compte.demarrer();
+  suivreLeCompte(app.compte.etat());
 }
 
 demarrer();

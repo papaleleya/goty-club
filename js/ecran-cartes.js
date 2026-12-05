@@ -626,7 +626,7 @@ export function creerCartes(app) {
 
   /**
    * Les dernières LR sorties d'un booster, sous la scène : la carte, en petit, son nom, son joueur (un lien vers
-   * son profil s'il le montre, sinon « un joueur ») et depuis quand. Rien s'il n'y en a aucune.
+   * son profil, sinon « un joueur ») et depuis quand. Rien s'il n'y en a aucune.
    */
   function montrerLesDernieres() {
     const sorties = dernieresLR.slice(0, DERNIERES_LR_MONTREES);

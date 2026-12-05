@@ -1,7 +1,7 @@
 // GOTY Club : la fenêtre « Personnaliser mon profil » (hors maquette).
 // La personne connectée y choisit ce qu'elle met sur son profil : une photo, une bannière, un statut, une
 // biographie, une couleur, et cinq jeux préférés au plus. Sa photo est publique (elle s'affiche à côté de son
-// pseudo dans ses avis) ; le reste se voit sur son profil public, si elle le montre. Rien n'est envoyé avant
+// pseudo dans ses avis) ; le reste se voit sur son profil, que tout le monde peut voir. Rien n'est envoyé avant
 // « Enregistrer » : tout part alors en une fois, et ce que le compte a gardé revient par js/compte.js.
 // Une image qu'on vient de choisir se cadre ici, dans le navigateur, qui la réduit et en fait un JPEG : le
 // fichier d'origine ne quitte jamais l'appareil. Ce qu'est une bonne présentation est dans js/presentation.js.

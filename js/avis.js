@@ -2,7 +2,7 @@
 //
 // Un avis, c'est la note qu'un joueur donne à un jeu, de 1 à 5 étoiles, avec un texte s'il veut. Il en a un
 // seul par jeu, qu'il peut changer ou effacer. Un avis est public : tout le monde peut le lire dans la fiche du
-// jeu, avec le pseudo de son auteur ; et sur le profil du joueur, s'il le montre.
+// jeu, avec le pseudo de son auteur ; et sur le profil du joueur.
 // Les avis sont gardés par le service des comptes (voir le point 9 de outils/comptes.sql). Ce fichier dit ce
 // qu'est un bon avis, relit ce que le service rend sans lui faire confiance, et prépare ce que l'écran affiche
 // (js/ecran-avis.js).
@@ -94,7 +94,7 @@ function avisLu(ligne) {
  * - moyenne   : la moyenne de leurs notes, de 1 à 5, ou null si personne ne l'a noté ;
  * - critiques : combien d'avis ont un texte ;
  * - liste     : ces critiques, les plus récentes d'abord ([{ pseudo, profil, photo, aMoi, note, texte, date, jour }] ;
- *               « profil » : son auteur montre son profil ; « photo » : la clé de sa photo, ou une chaîne vide ;
+ *               « profil » : le profil de son auteur se voit (il n'a pas été caché à la main) ; « photo » : la clé de sa photo, ou une chaîne vide ;
  *               « aMoi » : c'est celle de la personne connectée) ;
  * - leMien    : l'avis de la personne connectée, { note, texte }, ou null.
  */
@@ -138,10 +138,10 @@ function avisDuCatalogue(catalogue, lignes, max) {
 }
 
 /**
- * Relit ce que le service rend pour les avis d'un joueur qui montre son profil (voir avis_d_un_joueur dans
+ * Relit ce que le service rend pour les avis d'un joueur (voir avis_d_un_joueur dans
  * outils/comptes.sql) : { nombre, liste }, les plus récents d'abord. « nombre » peut dépasser la longueur de
  * la liste : le service ne rend que les cent derniers. Rend null si la réponse n'est pas celle d'un joueur
- * (un pseudo inconnu, ou un joueur qui garde son profil pour lui).
+ * (un pseudo inconnu, ou un profil caché à la main).
  */
 export function avisDUnJoueurLus(catalogue, reponse) {
   if (!estUnObjet(reponse)) return null;
@@ -158,7 +158,7 @@ export const DERNIERS_AVIS_MAX = 50;
  * Relit les derniers avis de tous les joueurs, tels que le service les rend (voir derniers_avis dans
  * outils/comptes.sql), et y joint le jeu de chacun, pris dans le catalogue d'aujourd'hui : [{ auteur, jeu, annee,
  * note, texte, date, jour }], les plus récents d'abord. « auteur » vaut { pseudo, profil, photo } : « profil » est
- * vrai s'il montre son profil (son pseudo y mène). Un avis sur un jeu que le site ne connaît pas est oublié.
+ * vrai si son profil se voit (son pseudo y mène). Un avis sur un jeu que le site ne connaît pas est oublié.
  */
 export function derniersAvisLus(catalogue, lignes) {
   const liste = [];

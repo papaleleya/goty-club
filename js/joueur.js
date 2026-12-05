@@ -1,8 +1,8 @@
 // GOTY Club : le profil d'un joueur, tel que les autres le voient (hors maquette). La logique pure : elle ne
 // touche ni à la page, ni au réseau.
 //
-// Un profil n'est montré aux autres que si son joueur l'a décidé, dans « Mon profil public ». Il a alors une adresse,
-// « #joueur-Leya », que le joueur donne à qui il veut. Ce qu'un profil montre est préparé par le service qui
+// Depuis le 5 décembre 2026, tous les profils sont publics. Chacun a une adresse, « #joueur-Leya », que le joueur
+// donne à qui il veut. Ce qu'un profil montre est préparé par le service qui
 // garde les comptes (voir profil_visible dans outils/comptes.sql) : le pseudo, le mois de l'inscription, les
 // GOTY élus, les vainqueurs des tournois, les jeux qui gagnent le plus de duels. Rien d'autre n'en sort.
 // Ce fichier relit cette réponse comme le site relit une sauvegarde, sans lui faire confiance, et en tire ce

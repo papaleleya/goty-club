@@ -60,6 +60,10 @@ const TOURNOIS_MONTRES = 6;
 export function creerProfil(app) {
   const element = (id) => document.getElementById(id);
   const compte = app.ecranDuCompte; // le bloc « Ton compte », en haut du profil, et sa fenêtre (voir js/ecran-compte.js)
+  // La vue privée s'affiche à deux adresses : « #profil-prive » (« Éditer le profil »), et « #profil » pour quelqu'un
+  // qui n'est pas connecté (connecté, « #profil » montre son profil tel que les autres le voient : js/ecran-joueur.js).
+  const ecran = element('ecran-profil');
+  const surLEcran = () => !ecran.hidden;
   const vide = element('profil-vide');
   const blocDesTournois = element('profil-tournois');
   const listeDesTournois = element('profil-tournois-liste');
@@ -135,7 +139,7 @@ export function creerProfil(app) {
         .then((donnees) => {
           traits = lireLesTraits(donnees);
           if (!traits) demandeDesTraits = null;
-          else if (app.ecran === 'profil') afficherLaRoulette();
+          else if (surLEcran()) afficherLaRoulette();
           return traits;
         })
         .catch(() => {
@@ -270,13 +274,13 @@ export function creerProfil(app) {
     demandeDAvis += 1;
     mesAvis = null;
     avisFrais = false;
-    if (app.ecran === 'profil') afficherMesAvis();
+    if (surLEcran()) afficherMesAvis();
     else dessinerMesAvis();
   });
   // Elle vient de publier, de changer ou d'effacer un avis, depuis la fiche d'un jeu : la liste suit.
   app.avis.ecouter(() => {
     avisFrais = false;
-    if (app.ecran === 'profil') afficherMesAvis();
+    if (surLEcran()) afficherMesAvis();
   });
 
   // ---------- La roulette ----------

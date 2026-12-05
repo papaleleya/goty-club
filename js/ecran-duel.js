@@ -443,7 +443,8 @@ export function creerDuel(app) {
     if (bouton) choisir(bouton.dataset.cote);
   });
   duelPrecedent.addEventListener('click', annuler);
-  pause.addEventListener('click', () => app.aller(app.revu ? 'profil' : 'goat'));
+  // Un ancien tournoi se revoit depuis l'historique, dans la vue privée du profil : on y retourne.
+  pause.addEventListener('click', () => app.aller(app.revu ? 'profil-prive' : 'goat'));
   rejouer.addEventListener('click', () => app.aller('goat'));
   partagerLeGoat.addEventListener('click', partager);
   plusDuTableau.addEventListener('click', deplierLeTableau);
