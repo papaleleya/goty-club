@@ -11,6 +11,8 @@
 
 import { RARETES, auCentre, avecCetteCarte, bilanDuClasseur, boostersDUneCarte, exemplairesDe, sansCetteCarte, valeurDe } from './cartes.js';
 import { messageDesCartes } from './classeur.js';
+import { classeurDUnJoueur, collectionLue, titreDeLaCollection } from './classement.js';
+import { deQui } from './joueur.js';
 import { creerCarteJeu, enMilliers, eveiller, faireBrillerLesCartes, pencherLesCartes } from './carte-jeu.js';
 import { FICHIERS_DES_SONS, jouerUnSonDesCartes } from './sons-cartes.js';
 import { normaliser } from './logique.js';
@@ -130,6 +132,14 @@ export function messageSansCarte({ manquantes = false, rarete = null, recherche 
   return `Tu n'as pas encore de carte${sigle}.`;
 }
 
+/** La même chose, pour la collection d'un autre joueur (on n'y voit que ses cartes). */
+export function messageSansCarteDUnAutre({ rarete = null, recherche = '' } = {}) {
+  const sigle = rarete === null ? '' : ` ${RARETES[rarete].sigle}`;
+  const cherche = String(recherche).trim();
+  if (cherche) return `Aucune de ses cartes${sigle} ne correspond à ${entreGuillemets(cherche)}.`;
+  return rarete === null ? '' : `Pas de carte${sigle} dans sa collection.`;
+}
+
 /**
  * D'où sort une carte qu'on n'a pas encore, en une ou deux phrases. « noms » sont les noms de ses boosters,
  * celui où elle a le plus de chances d'abord (voir boostersDUneCarte dans js/cartes.js) : ceux qu'on peut ouvrir.
@@ -163,6 +173,7 @@ export function creerCollection(app) {
   const nombreDesMiennes = document.getElementById('collection-miennes');
   const nombreDesManquantes = document.getElementById('collection-manquantes');
   const pastilles = document.getElementById('collection-raretes');
+  const filtres = document.querySelector('#ecran-collection .classeur__filtres');
   const annonce = document.getElementById('collection-annonce');
   const grille = document.getElementById('collection-grille');
   const zoneDeLaSuite = document.getElementById('collection-suite-zone');
@@ -182,6 +193,8 @@ export function creerCollection(app) {
   const montrerSurLeProfil = document.getElementById('carte-vue-montrer');
   const mettreAuCentre = document.getElementById('carte-vue-centre');
   const feuilleter = document.getElementById('collection-feuilleter');
+  const titre = document.querySelector('#ecran-collection [data-titre-ecran]');
+  const versSonProfil = document.getElementById('collection-profil');
 
   // Les cartes qui manquent ne se montrent pas au public pour l'instant (voir MANQUANTES_EN_LIGNE) : ni les deux
   // pastilles du haut, ni la phrase de l'invitation qui propose de feuilleter toutes les cartes.
@@ -199,29 +212,44 @@ export function creerCollection(app) {
   let vente = false; // vrai pendant qu'une vente attend la réponse du service
   let choixEnCours = false; // vrai pendant qu'un choix de cartes à montrer attend la réponse du service
   let messageDuProfil = ''; // ce que la carte en grand dit une fois de son profil (une panne, cinq cartes déjà…)
+  // La collection d'un autre joueur, quand on la regarde (« #collection-Mika ») : { pseudo, statut, classeur }, où
+  // « statut » vaut 'attente', 'pret', 'introuvable' ou 'panne'. Sinon null : c'est la sienne.
+  let autre = null;
+  let demandeDeLAutre = 0; // change à chaque demande : une réponse arrivée trop tard est jetée
   let vu = null; // le classeur que la grille montre, et le statut qu'il avait : pour ne la refaire que s'il a changé
   let statutVu = '';
 
   /** Où en est le classeur de la personne (voir creerClasseur dans js/classeur.js) : son statut, et ce qui ne va pas. */
   const service = () => app.cartes.etat();
+  /** Le classeur que l'écran montre : celui de la personne, ou celui du joueur qu'elle regarde. */
+  const classeurMontre = () => (autre ? autre.classeur : app.classeur);
 
   // ---------- Le haut de l'écran ----------
 
   function montrerLeBilan() {
     const { statut, erreur } = service();
-    const bilan = bilanDuClasseur(app.serie, app.classeur);
-    ecrire(compte, `${tantDeCartes(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
+    const bilan = bilanDuClasseur(app.serie, classeurMontre());
+    // La collection d'un autre joueur : tant qu'elle n'est pas arrivée, ou si on ne peut pas la voir, pas de compteur.
+    const sansCompteur = Boolean(autre) && autre.statut !== 'pret';
+    ecrire(compte, sansCompteur ? '' : `${tantDeCartes(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
     // Tant que le classeur n'est pas arrivé, on ne dit pas « Ouvre ton premier booster » à quelqu'un qui en a ouvert cent.
     let texte = indiceDeLaCollection(bilan);
+    if (autre) {
+      if (autre.statut === 'attente') texte = 'Un instant…';
+      else if (autre.statut === 'panne') texte = messageDesCartes('panne');
+      else if (autre.statut === 'introuvable') texte = `Aucune collection ne se voit sous le pseudo ${entreGuillemets(autre.pseudo)}.`;
+      else texte = 'Ses cartes, une fois chacune.';
+    }
     // Sans compte, l'invitation posée juste dessous dit déjà tout : pas de phrase ici, ni le point qui la précède.
-    if (statut === 'sans-compte') texte = '';
+    else if (statut === 'sans-compte') texte = '';
     else if (statut === 'attente') texte = 'Un instant…';
     else if (statut === 'panne') texte = messageDesCartes(erreur);
     ecrire(indice, texte);
-    if (indice.previousElementSibling) indice.previousElementSibling.hidden = texte === '';
-    invite.hidden = statut !== 'sans-compte';
+    if (indice.previousElementSibling) indice.previousElementSibling.hidden = texte === '' || sansCompteur;
+    invite.hidden = Boolean(autre) || statut !== 'sans-compte';
+    jauge.hidden = sansCompteur;
     reglerJauge(jauge, bilan.uniques, bilan.total, `${tantDeCartes(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
-    vendreTout.hidden = bilan.doublons === 0 || statut !== 'pret';
+    vendreTout.hidden = Boolean(autre) || bilan.doublons === 0 || statut !== 'pret';
     // La gemme est dessinée juste après le nombre, dans la page.
     ecrire(texteDeLaVente, `Vendre mes ${tantDeDoubles(bilan.doublons)} : +${enMilliers(bilan.gemmesDesDoublons)}`);
     return bilan;
@@ -254,7 +282,7 @@ export function creerCollection(app) {
   // ---------- La grille ----------
 
   function caseDe(carte) {
-    const exemplaires = exemplairesDe(app.classeur, carte.id);
+    const exemplaires = exemplairesDe(classeurMontre(), carte.id);
     const bloc = creer('li', `classeur__case${exemplaires === 0 ? ' classeur__case--manquante' : ''}`);
     const bouton = creer('button', 'classeur__ouvrir');
     bouton.type = 'button';
@@ -274,19 +302,21 @@ export function creerCollection(app) {
    * chacune des deux pastilles du haut : le nombre de cartes qu'on verrait en la choisissant.
    */
   function montrerLaGrille() {
-    const miennes = cartesDeLaCollection(app.serie, app.classeur, rarete, { recherche });
-    const aTrouver = cartesDeLaCollection(app.serie, app.classeur, rarete, { manquantes: true, recherche });
+    const miennes = cartesDeLaCollection(app.serie, classeurMontre(), rarete, { recherche });
+    const aTrouver = cartesDeLaCollection(app.serie, classeurMontre(), rarete, { manquantes: true, recherche });
     ecrire(nombreDesMiennes, enMilliers(miennes.length));
     ecrire(nombreDesManquantes, enMilliers(aTrouver.length));
 
-    const cartes = manquantes ? aTrouver : miennes;
+    const cartes = manquantes && !autre ? aTrouver : miennes;
     grille.replaceChildren(...cartes.slice(0, montrees).map(caseDe));
     const restantes = cartes.length - Math.min(montrees, cartes.length);
     zoneDeLaSuite.hidden = restantes === 0;
     ecrire(suite, `Afficher ${tantDeCartes(Math.min(PAR_PAGE, restantes))} de plus`);
 
-    vide.hidden = cartes.length > 0;
-    if (cartes.length === 0) ecrire(vide, texteSansCarte());
+    // Une collection qu'on ne peut pas voir : rien à dire ici, le haut de l'écran l'a dit.
+    const texte = cartes.length === 0 ? texteSansCarte() : '';
+    vide.hidden = texte === '';
+    ecrire(vide, texte);
     return cartes.length;
   }
 
@@ -295,6 +325,7 @@ export function creerCollection(app) {
    * service n'a pas encore répondu, ou il ne répond pas), « Mes cartes » ne dit pas qu'on n'a pas de carte.
    */
   function texteSansCarte() {
+    if (autre) return autre.statut === 'pret' ? messageSansCarteDUnAutre({ rarete, recherche }) : '';
     const { statut, erreur } = service();
     if (!manquantes && statut === 'sans-compte') return 'Tes cartes apparaîtront ici.';
     if (!manquantes && statut === 'attente') return 'Un instant…';
@@ -304,18 +335,64 @@ export function creerCollection(app) {
 
   /** Tout ce qui dépend du classeur : le bilan, les pastilles, la grille, et la carte ouverte en grand. */
   function montrerLeClasseur() {
-    vu = app.classeur;
+    vu = classeurMontre();
     statutVu = service().statut;
+    // La collection d'un autre joueur, tant qu'elle n'est pas là (ou qu'on ne peut pas la voir) : ni recherche, ni
+    // pastilles des raretés.
+    const sansFiltres = Boolean(autre) && autre.statut !== 'pret';
+    filtres.hidden = sansFiltres;
+    pastilles.hidden = sansFiltres;
     const bilan = montrerLeBilan();
     montrerLesPastilles(bilan);
     montrerLaGrille();
     if (carteOuverte) montrerLaCarte();
   }
 
+  /**
+   * Le haut de l'écran, selon qu'on regarde sa collection ou celle d'un autre joueur : le titre, le bouton vers son
+   * profil (à la place d'« Ouvrir des boosters »), les deux pastilles des cartes qui manquent, le titre de l'onglet.
+   */
+  function montrerQui() {
+    ecrire(titre, !autre ? 'Ma collection' : autre.statut === 'introuvable' ? 'Collection introuvable' : titreDeLaCollection(autre.pseudo));
+    versSonProfil.hidden = !autre || autre.statut === 'introuvable';
+    ouvrir.hidden = Boolean(autre);
+    vues.hidden = Boolean(autre) || !voirLesManquantes;
+    if (autre) document.title = autre.statut === 'introuvable' ? "Goaty Games · Collection d'un joueur" : `Goaty Games · Collection ${deQui(autre.pseudo)}`;
+  }
+
+  /** Demande au service la collection d'un autre joueur, puis la montre. */
+  async function chargerLAutre(pseudo) {
+    demandeDeLAutre += 1;
+    const numero = demandeDeLAutre;
+    autre = { pseudo, statut: 'attente', classeur: classeurDUnJoueur([]) };
+    montrerQui();
+    montrerLeClasseur();
+    const reponse = await app.compte.lireLaCollectionDUnJoueur(pseudo);
+    if (numero !== demandeDeLAutre || !autre || app.ecran !== 'collection') return;
+    if (!reponse.ok) autre.statut = 'panne';
+    else {
+      const collection = collectionLue(reponse.collection, app.serie.parId);
+      if (!collection) autre.statut = 'introuvable';
+      else {
+        autre = { pseudo: collection.pseudo, statut: 'pret', classeur: classeurDUnJoueur(collection.cartes) };
+        // L'adresse s'écrit comme le joueur écrit son pseudo.
+        const adresse = `#collection-${collection.pseudo}`;
+        if (location.hash !== adresse) history.replaceState(null, '', adresse);
+      }
+    }
+    montrerQui();
+    montrerLeClasseur();
+  }
+
   function afficher() {
     app.cartes.regarder(true); // le classeur est demandé au service des comptes, s'il n'est pas déjà là
     app.sons.chargerDesFichiers(FICHIERS_DES_SONS); // le son des gemmes sera prêt à la première vente
-    montrerLeClasseur();
+    if (app.collectionDe) chargerLAutre(app.collectionDe);
+    else {
+      autre = null;
+      montrerQui();
+      montrerLeClasseur();
+    }
     // De temps en temps, une carte rare brille toute seule (voir faireBrillerLesCartes).
     if (!arreterLesClinsDOeil) arreterLesClinsDOeil = faireBrillerLesCartes(grille);
   }
@@ -323,6 +400,10 @@ export function creerCollection(app) {
   // Le classeur vient de changer (il est arrivé, quelqu'un s'est connecté, une vente est faite) : l'écran suit.
   app.cartes.ecouter(() => {
     if (app.ecran !== 'collection') return;
+    if (autre) {
+      if (carteOuverte) montrerLaCarte(); // « Tu l'as aussi. » suit son classeur à elle
+      return;
+    }
     if (app.classeur === vu && service().statut === statutVu) {
       montrerLeBilan();
       // Les cartes qu'elle montre sur son profil sont peut-être arrivées : la carte en grand le dit.
@@ -335,6 +416,8 @@ export function creerCollection(app) {
 
   function reinitialiser() {
     app.cartes.regarder(false);
+    autre = null;
+    demandeDeLAutre += 1;
     if (arreterLesClinsDOeil) arreterLesClinsDOeil();
     arreterLesClinsDOeil = null;
     clearTimeout(attente);
@@ -420,28 +503,33 @@ export function creerCollection(app) {
     montrerLaGrille();
   });
   ouvrir.addEventListener('click', () => app.aller('cartes'));
+  versSonProfil.addEventListener('click', () => {
+    if (autre) app.aller('joueur', autre.pseudo);
+  });
 
   // ---------- Une carte en grand ----------
 
   function montrerLaCarte() {
     const carte = carteOuverte;
-    const exemplaires = exemplairesDe(app.classeur, carte.id);
+    const exemplaires = autre ? 0 : exemplairesDe(app.classeur, carte.id);
     const rareteDeLaCarte = RARETES[carte.rarete];
     let possession = "Tu ne l'as pas encore.";
     if (exemplaires === 1) possession = 'Tu en as une.';
     else if (exemplaires > 1) possession = `Tu en as ${exemplaires}.`;
+    // La carte d'un autre joueur : si la personne l'a aussi, une fois son classeur arrivé.
+    if (autre) possession = service().statut === 'pret' ? (exemplairesDe(app.classeur, carte.id) > 0 ? "Tu l'as aussi." : "Tu ne l'as pas encore.") : '';
     ecrire(titreDeLaCarte, carte.title);
-    ecrire(detailDeLaCarte, `${rareteDeLaCarte.sigle} · ${rareteDeLaCarte.nom} · ${tantDeGemmes(valeurDe(carte))}. ${possession}`);
+    ecrire(detailDeLaCarte, `${rareteDeLaCarte.sigle} · ${rareteDeLaCarte.nom} · ${tantDeGemmes(valeurDe(carte))}.${possession ? ` ${possession}` : ''}`);
     // Une carte qu'on n'a pas : de quels boosters elle peut sortir. Tant qu'il n'y a qu'un booster, rien à dire.
-    const aDire = exemplaires === 0 && app.boosters.length > 1;
+    const aDire = !autre && exemplaires === 0 && app.boosters.length > 1;
     boostersDeLaCarte.hidden = !aDire;
     // Les boosters qu'on peut ouvrir d'abord ; un booster fermé pour l'instant n'est cité que si elle ne sort que de lui.
     const sorties = aDire ? boostersDUneCarte(app.boosters, carte) : [];
     const nomsDes = (fermes) => sorties.filter((booster) => Boolean(booster.ferme) === fermes).map((booster) => booster.nom);
     ecrire(boostersDeLaCarte, aDire ? texteDesBoosters(nomsDes(false), nomsDes(true)) : '');
-    vendreUne.hidden = exemplaires < 2 || service().statut !== 'pret';
+    vendreUne.hidden = Boolean(autre) || exemplaires < 2 || service().statut !== 'pret';
     ecrire(texteDeLaVenteDUne, `Vendre un double : +${enMilliers(valeurDe(carte))}`);
-    montrerLaPlaceSurLeProfil(exemplaires > 0);
+    montrerLaPlaceSurLeProfil(!autre && exemplaires > 0);
   }
 
   /**
@@ -497,9 +585,9 @@ export function creerCollection(app) {
     if (!carte) return;
     carteOuverte = carte;
     messageDuProfil = '';
-    const aElle = exemplairesDe(app.classeur, id) > 0;
+    const aElle = exemplairesDe(classeurMontre(), id) > 0;
     // Les cartes qu'elle montre sur son profil : demandées une fois, la première fois qu'elle ouvre une des siennes.
-    if (aElle && app.cartes.preferees() === null) app.cartes.lireLesPreferees();
+    if (aElle && !autre && app.cartes.preferees() === null) app.cartes.lireLesPreferees();
     const grande = creerCarteJeu(carte, { jaquettes: app.jaquettes, place: LARGEUR_DE_LA_GRANDE_CARTE, eteinte: !aElle });
     if (aElle) eveiller(grande); // en grand, la carte qu'on a brille sans arrêt : il n'y en a qu'une
     placeDeLaCarte.replaceChildren(grande);

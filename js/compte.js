@@ -834,6 +834,14 @@ export function creerCompte({
     lireLesAmisDUnJoueur(pseudo) {
       return ouvert && nuage ? nuage.lireLesAmisDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
     },
+    /** Le classement des collections (voir lireLeClassement dans js/nuage.js). Pas besoin d'être connecté. */
+    lireLeClassement() {
+      return ouvert && nuage ? nuage.lireLeClassement() : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    /** La collection d'un joueur, pour tout le monde (voir lireLaCollectionDUnJoueur dans js/nuage.js). */
+    lireLaCollectionDUnJoueur(pseudo) {
+      return ouvert && nuage ? nuage.lireLaCollectionDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
     changerLeMotDePasse,
   };
 }

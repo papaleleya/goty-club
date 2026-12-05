@@ -18,6 +18,8 @@ import { creerGoat } from './ecran-goat.js';
 import { creerDuel } from './ecran-duel.js';
 import { creerCartes } from './ecran-cartes.js';
 import { creerCollection } from './ecran-collection.js';
+import { creerClassement } from './ecran-classement.js';
+import { adresseDeLaCollection, joueurDeLaCollection } from './classement.js';
 import { boostersDuSite, classeurVide, creerLaSerie } from './cartes.js';
 import { CATEGORIES } from './categories.js';
 import { creerClasseur } from './classeur.js';
@@ -57,7 +59,8 @@ const TITRES_DE_PAGE = {
   goat: 'GOTY Club · Tournoi du GOAT',
   duel: 'GOTY Club · Tournoi du GOAT',
   cartes: 'Goaty Games · Boosters',
-  collection: 'Goaty Games · Ma collection',
+  collection: 'Goaty Games · Ma collection', // celle d'un autre joueur : l'écran y met son pseudo (voir js/ecran-collection.js)
+  classement: 'Goaty Games · Classement',
 };
 
 // Tout ce que les écrans ont besoin de connaître.
@@ -87,6 +90,7 @@ const app = {
   // 'goat' (le hall du tournoi), 'duel' (le tournoi), 'cartes' (les boosters) ou 'collection' (les cartes gagnées)
   annee: null, // l'année affichée par l'écran de création
   joueur: '', // le pseudo du joueur dont on regarde le profil, lu dans l'adresse (« #joueur-Leya ») ; le sien sur « #profil »
+  collectionDe: '', // le pseudo du joueur dont on regarde la collection (« #collection-Mika ») ; vide pour la sienne
   revu: null, // le tournoi de l'historique qu'on est en train de revoir (voir historiqueDe dans js/tournoi.js), ou null
   fete: creerFete(document.getElementById('fete')), // les confettis
   sons: creerSons(stockageDuNavigateur()), // les petits sons
@@ -115,6 +119,7 @@ const zones = {
   duel: document.getElementById('ecran-duel'),
   cartes: document.getElementById('ecran-cartes'),
   collection: document.getElementById('ecran-collection'),
+  classement: document.getElementById('ecran-classement'),
 };
 let menu = null; // le menu du site (voir js/menu.js), branché au démarrage
 // Goaty Games (les cartes) est ouvert à tout le monde depuis le 5 décembre 2026 (voir GOATY_GAMES_EN_LIGNE dans
@@ -154,7 +159,8 @@ function adresseDe(ecran, annee) {
   if (ecran === 'duel') return '#duel';
   if (ecran === 'revoir') return `#revoir-${annee}`; // un tournoi de l'historique, par son numéro
   if (ecran === 'cartes') return '#cartes';
-  if (ecran === 'collection') return '#collection';
+  if (ecran === 'collection') return annee ? adresseDeLaCollection(annee) : '#collection'; // celle d'un autre joueur, par son pseudo
+  if (ecran === 'classement') return '#classement';
   return '#accueil';
 }
 
@@ -218,6 +224,17 @@ function lireLAdresse() {
   // Les écrans des cartes n'existent que si Goaty Games est ouvert ici. Sinon : l'accueil.
   if (texte === 'cartes' && goatyOuvert) return { ecran: 'cartes', annee: null };
   if (texte === 'collection' && goatyOuvert) return { ecran: 'collection', annee: null };
+  // Le classement des collections, et la collection d'un autre joueur (« #collection-Mika ») : là où les cartes et
+  // les comptes sont ouverts. Sa propre collection, c'est « #collection » ; une adresse qui ne porte pas un pseudo
+  // mène au classement.
+  if (texte === 'classement' && goatyOuvert && comptesOuverts(location.hostname)) return { ecran: 'classement', annee: null };
+  if (texte.startsWith('collection-') && goatyOuvert && comptesOuverts(location.hostname)) {
+    const joueur = joueurDeLaCollection(texte);
+    if (joueur === '') return { ecran: 'classement', annee: null, adresse: '#classement' };
+    const moi = monPseudo();
+    if (moi !== '' && joueur.toLowerCase() === moi.toLowerCase()) return { ecran: 'collection', annee: null, adresse: '#collection' };
+    return { ecran: 'collection', annee: null, collectionDe: joueur };
+  }
   // Revoir un ancien tournoi : l'écran des duels, avec ce tournoi-là. S'il n'est plus dans l'historique : le profil.
   const revoir = /^revoir-(\d{1,4})$/.exec(texte);
   if (revoir) {
@@ -255,6 +272,7 @@ function appliquerLAdresse() {
   app.ecran = destination.ecran;
   app.revu = destination.revu || null;
   app.joueur = destination.joueur || '';
+  app.collectionDe = destination.collectionDe || '';
   // Son propre profil, demandé par son adresse de joueur : l'adresse devient « #profil ».
   if (destination.adresse && location.hash !== destination.adresse) history.replaceState(null, '', destination.adresse);
   if (destination.ecran === 'creation') {
@@ -311,7 +329,8 @@ function afficher() {
   for (const zone of Object.values(zones)) {
     zone.hidden = zone !== affichee;
   }
-  if (menu) menu.afficher(app.ecran);
+  // La collection d'un autre joueur : on y arrive par le classement, qui reste allumé dans le menu.
+  if (menu) menu.afficher(app.ecran === 'collection' && app.collectionDe ? 'classement' : app.ecran);
   ecrans[app.ecran].afficher();
   mesurerLaBarre();
 }
@@ -577,6 +596,7 @@ async function demarrer() {
     duel: creerDuel(app),
     cartes: creerCartes(app),
     collection: creerCollection(app),
+    classement: creerClassement(app),
   };
   brancherLEntete();
   window.addEventListener('hashchange', () => {

@@ -60,6 +60,7 @@
       <div class="mondes__rubriques" data-du-monde="goaty">
         <button type="button" class="mondes__lien" data-ecran="collection">Collection</button>
         <button type="button" class="mondes__lien" data-ecran="cartes">Boosters</button>
+        <button type="button" class="mondes__lien" data-ecran="classement">Classement</button>
       </div>
       <button type="button" class="mondes__porte" data-monde="goaty" data-ecran="cartes"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>Goaty Games<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
       <button type="button" class="mondes__porte" data-monde="goty" data-ecran="accueil"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>GOTY Club<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
@@ -98,6 +99,7 @@
     <h2 class="tiroir__nom"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>Goaty Games</h2>
     <button type="button" class="tiroir__lien" data-ecran="collection"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="11" height="15" rx="2"></rect><path d="M5 7.5V18a2 2 0 002 2h7.5"></path></svg>Collection</button>
     <button type="button" class="tiroir__lien" data-ecran="cartes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17h-11z"></path><path d="M6.5 7h11M6.5 17.5h11"></path><path d="M12 9.8l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"></path></svg>Boosters</button>
+    <button type="button" class="tiroir__lien" data-ecran="classement"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5v-9h6v9M3 20.5v-5.5h6M15 20.5v-7.5h6v7.5M2 20.5h20"></path><path d="M12 4.2l.8 1.6 1.8.3-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.3z" fill="currentColor" stroke="none"></path></svg>Classement</button>
   </section>
 </aside>
 <!-- Quand on passe d'un monde à l'autre par le menu, ce voile couvre la page un instant, de la couleur du monde
@@ -992,6 +994,10 @@
         <p class="liste__compte"><strong id="collection-compte"></strong><span class="liste__point"> · </span><span id="collection-indice"></span></p>
       </div>
       <div class="liste__actions">
+        <button type="button" class="bouton-plein" id="collection-profil" hidden>
+          <span>Voir son profil</span>
+          <span class="bouton-plein__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
+        </button>
         <button type="button" class="bouton-plein" id="collection-ouvrir">
           <span>Ouvrir des boosters</span>
           <span class="bouton-plein__icone" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></span>
@@ -1046,6 +1052,74 @@
     <p class="classeur__vide" id="collection-vide" hidden></p>
 
     <p class="credit">Jaquettes : <a href="https://www.igdb.com/" rel="noopener">IGDB</a></p>
+  </section>
+</main>
+
+<!-- Le classement (hors maquette), à l'adresse « #classement » : les joueurs dont le profil se voit et qui ont au
+     moins une carte, classés par la valeur de leur collection, leur nombre de cartes ou leurs LR. Les trois premiers
+     sur un podium, les autres dans un tableau ; un clic sur un joueur mène à son profil. Tout est écrit par
+     js/ecran-classement.js ; la logique est dans js/classement.js, le service dans le point 16 de
+     outils/comptes.sql. -->
+<main id="ecran-classement" hidden>
+  <section class="goat classement">
+    <div class="goat__entete">
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span>Le</span>
+        <span class="contour">classement</span>
+      </h1>
+      <p class="hero__chapo">Les collections des joueurs du club, de celle qui vaut le plus à celle qui commence.</p>
+    </div>
+
+    <div class="tournois">
+      <section class="tournoi tournoi--large" aria-labelledby="gc-classement">
+        <h2 class="visuellement-cache" id="gc-classement">Le classement</h2>
+        <div class="classement__commandes">
+          <div class="classement__onglets" id="classement-qui" role="group" aria-label="Qui est classé" hidden>
+            <button type="button" data-qui="tous" aria-pressed="true">Tout le monde</button>
+            <button type="button" data-qui="amis" aria-pressed="false">Mes amis</button>
+          </div>
+          <div class="classement__tri" id="classement-tri" role="group" aria-label="Classer par">
+            <span class="classement__tri-titre" aria-hidden="true">Classer par</span>
+            <button type="button" data-critere="valeur" aria-pressed="true">Valeur</button>
+            <button type="button" data-critere="cartes" aria-pressed="false">Cartes</button>
+            <button type="button" data-critere="lr" aria-pressed="false">LR</button>
+          </div>
+          <p class="classement__aide" id="classement-aide"></p>
+          <p class="classement__ma-place" id="classement-place"></p>
+          <div class="classement__invite" id="classement-invite" hidden>
+            <button type="button" class="bouton-orange" id="classement-creer"><span>Créer un compte</span></button>
+            <button type="button" class="modifier" id="classement-connecter">Se connecter</button>
+          </div>
+        </div>
+
+        <p class="classement__etat" id="classement-etat" role="status"></p>
+        <div class="tournoi__actions" id="classement-reessayer-zone" hidden>
+          <button type="button" class="modifier" id="classement-reessayer">Réessayer</button>
+        </div>
+
+        <!-- Les trois premiers, sur leurs marches : dans l'ordre pour les lecteurs d'écran, le premier au milieu à
+             l'écran (voir « order » dans css/cartes.css). -->
+        <ol class="classement__podium" id="classement-podium" aria-label="Les trois premiers" hidden></ol>
+
+        <table class="classement__tableau" id="classement-tableau" hidden>
+          <thead>
+            <tr>
+              <th scope="col" class="classement__col-rang"><span aria-hidden="true">#</span><span class="visuellement-cache">Rang</span></th>
+              <th scope="col" class="classement__col-joueur">Joueur</th>
+              <th scope="col" data-critere="cartes"><button type="button" data-critere="cartes">Cartes<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3h8L5 8z" fill="currentColor"></path></svg></button></th>
+              <th scope="col" data-critere="lr"><button type="button" data-critere="lr">LR<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3h8L5 8z" fill="currentColor"></path></svg></button></th>
+              <th scope="col" class="classement__large">UR</th>
+              <th scope="col" class="classement__large">SSR</th>
+              <th scope="col" data-critere="valeur"><button type="button" data-critere="valeur">Valeur<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3h8L5 8z" fill="currentColor"></path></svg></button></th>
+            </tr>
+          </thead>
+          <tbody id="classement-lignes"></tbody>
+        </table>
+        <div class="tournoi__actions" id="classement-suite-zone" hidden>
+          <button type="button" class="modifier" id="classement-suite"></button>
+        </div>
+      </section>
+    </div>
   </section>
 </main>
 

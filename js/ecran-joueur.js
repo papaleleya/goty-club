@@ -510,7 +510,9 @@ export function creerJoueur(app) {
       const leMien = estLeMien(pseudo);
       ecrire(element('gc-joueur-cartes'), `Les cartes ${deQui(pseudo)}`);
       ecrire(element('joueur-cartes-aide'), aideDesCartes({ choisies: cartes.choisies, leMien }));
-      suiteDesCartes.hidden = !leMien;
+      // « Ma collection » sur son profil ; « Voir sa collection » sur celui d'un autre joueur.
+      suiteDesCartes.hidden = false;
+      ecrire(element('joueur-cartes-collection'), leMien ? 'Ma collection' : 'Voir sa collection');
       if (cartesAffichees !== cartes) dessinerLesCartes();
     } else if (cartesAffichees) {
       arreterLesClinsDOeil();
@@ -671,8 +673,12 @@ export function creerJoueur(app) {
     dessinerLesAmis();
   });
   versLaCommunaute.addEventListener('click', () => app.aller('communaute'));
-  // Sur son propre profil : de quoi aller choisir les cartes qu'on y montre.
-  element('joueur-cartes-collection').addEventListener('click', () => app.aller('collection'));
+  // Sur son propre profil : de quoi aller choisir les cartes qu'on y montre. Sur celui d'un autre joueur : toute sa
+  // collection (« #collection-Mika »).
+  element('joueur-cartes-collection').addEventListener('click', () => {
+    if (profil && !estLeMien(profil.pseudo)) app.aller('collection', profil.pseudo);
+    else app.aller('collection');
+  });
   pencherLesCartes(eventail);
 
   // La fenêtre du compte se referme. Si le bouton qui l'avait ouverte a disparu entre-temps (le profil a été

@@ -2808,6 +2808,454 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   }
 }
 
+/* ---------- Le classement (hors maquette) ----------
+   L'écran « #classement » : les choix (tout le monde ou ses amis, ce qu'on classe), le podium des trois premiers,
+   puis le tableau des autres. Un clic sur un joueur mène à son profil. Écrit par js/ecran-classement.js. */
+
+.classement__commandes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.classement__onglets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  max-width: 420px;
+  padding: 4px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-rond);
+  background: var(--creux);
+}
+
+.classement__onglets[hidden] {
+  display: none;
+}
+
+.classement__onglets button {
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--rayon-rond);
+  background: transparent;
+  color: var(--doux);
+  font: 700 14px/1 var(--police-texte);
+  cursor: pointer;
+}
+
+.classement__onglets button[aria-pressed='true'] {
+  background: var(--clair);
+  color: var(--encre);
+}
+
+.classement__tri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.classement__tri-titre {
+  margin-right: 4px;
+  font: 700 12px/1 var(--police-texte);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bleu);
+}
+
+.classement__tri button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--bord-fort);
+  border-radius: var(--rayon-rond);
+  background: transparent;
+  color: var(--clair);
+  font: 700 13px/1 var(--police-texte);
+  cursor: pointer;
+}
+
+.classement__tri button[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--clair);
+  color: var(--encre);
+}
+
+.classement__aide,
+.classement__etat {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--doux);
+}
+
+.classement__etat {
+  margin-top: 18px;
+}
+
+.classement__etat[hidden] {
+  display: none;
+}
+
+.classement__ma-place {
+  margin: 0;
+  font: 700 15px/20px var(--police-texte);
+  color: var(--orange);
+}
+
+.classement__ma-place:empty {
+  display: none;
+}
+
+.classement__invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.classement__invite[hidden] {
+  display: none;
+}
+
+/* Les métaux des trois premières places. */
+.classement [data-rang='1'] {
+  --metal: #e9a93a;
+  --metal-clair: #ffe6a0;
+}
+
+.classement [data-rang='2'] {
+  --metal: #9fb1c8;
+  --metal-clair: #f2f6fc;
+}
+
+.classement [data-rang='3'] {
+  --metal: #c07443;
+  --metal-clair: #f6c7a2;
+}
+
+.classement__moi {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--rayon-rond);
+  background: var(--orange-sombre);
+  color: #fff;
+  font: 700 11px/16px var(--police-texte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.classement__mesure {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.classement__mesure .gemme {
+  font-size: 15px;
+}
+
+/* Le podium : le premier au milieu, le deuxième à gauche, le troisième à droite. */
+.classement__podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.classement__podium[hidden] {
+  display: none;
+}
+
+.classement__place {
+  min-width: 0;
+}
+
+.classement__place[data-rang='1'] {
+  order: 2;
+}
+
+.classement__place[data-rang='2'] {
+  order: 1;
+}
+
+.classement__place[data-rang='3'] {
+  order: 3;
+}
+
+.classement__marche {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--clair);
+  text-align: center;
+  text-decoration: none;
+}
+
+.classement__couronne {
+  width: 30px;
+  height: 22px;
+  color: var(--metal-clair);
+  filter: drop-shadow(0 2px 6px rgba(255, 200, 90, 0.55));
+}
+
+.classement__marche .avatar {
+  --taille: 58px;
+  box-shadow: 0 0 0 3px var(--metal), 0 8px 20px rgba(0, 0, 0, 0.4);
+  transition: translate 0.18s ease;
+}
+
+.classement__place[data-rang='1'] .avatar {
+  --taille: 76px;
+}
+
+.classement__pseudo {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 16px/1.2 var(--police-titre);
+}
+
+.classement__marche .classement__mesure {
+  font: 700 14px/1 var(--police-texte);
+}
+
+.classement__socle {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-radius: 14px 14px 6px 6px;
+  background: linear-gradient(180deg, var(--metal-clair) 0%, var(--metal) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 24px rgba(0, 0, 0, 0.35);
+  color: #2a1406;
+  font: 900 30px/1 var(--police-titre);
+  text-align: center;
+}
+
+.classement__place[data-rang='1'] .classement__socle {
+  height: 96px;
+}
+
+.classement__place[data-rang='2'] .classement__socle {
+  height: 70px;
+}
+
+.classement__place[data-rang='3'] .classement__socle {
+  height: 54px;
+}
+
+/* Le tableau des autres : une ligne par joueur ; un clic n'importe où sur la ligne mène à son profil. */
+.classement__tableau {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+
+.classement__tableau[hidden] {
+  display: none;
+}
+
+.classement__tableau th {
+  padding: 4px 8px;
+  color: var(--bleu);
+  font: 700 11px/1 var(--police-texte);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.classement__tableau th.classement__col-rang {
+  text-align: center;
+}
+
+.classement__tableau th.classement__col-joueur {
+  text-align: left;
+}
+
+.classement__tableau th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.classement__tableau th button svg {
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+}
+
+.classement__tableau th[aria-sort] button {
+  color: var(--clair);
+}
+
+.classement__tableau th[aria-sort] button svg {
+  opacity: 1;
+}
+
+.classement__tableau td {
+  padding: 10px 8px;
+  background: var(--creux);
+  color: var(--doux);
+  font: 700 14px/1 var(--police-texte);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.classement__tableau td:first-child {
+  border-radius: 12px 0 0 12px;
+  text-align: center;
+}
+
+.classement__tableau td:last-child {
+  border-radius: 0 12px 12px 0;
+}
+
+.classement__tableau td.classement__col-joueur {
+  width: 100%;
+  max-width: 0;
+  text-align: left;
+}
+
+.classement__tableau td.classement__actif {
+  color: var(--clair);
+  font-weight: 800;
+}
+
+.classement__ligne {
+  cursor: pointer;
+}
+
+.classement__ligne--moi td {
+  background: var(--clair);
+  color: var(--encre-douce);
+}
+
+/* Sur une ligne claire, le bord de chaque case laissait un fil sombre entre deux cases (l'arrondi des pixels) :
+   chaque case déborde d'un pixel, de sa propre couleur, sous la suivante. */
+.classement__ligne--moi td:not(:last-child) {
+  box-shadow: 1px 0 0 var(--clair);
+}
+
+.classement__ligne--moi td.classement__actif,
+.classement__ligne--moi .classement__joueur {
+  color: var(--encre);
+}
+
+.classement__rang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font: 900 14px/1 var(--police-titre);
+}
+
+.classement__joueur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--clair);
+  text-decoration: none;
+}
+
+.classement__joueur .avatar {
+  --taille: 30px;
+}
+
+.classement__joueur-pseudo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+  .classement__marche:hover .avatar {
+    translate: 0 -4px;
+  }
+
+  .classement__ligne:not(.classement__ligne--moi):hover td {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .classement__joueur:hover .classement__joueur-pseudo {
+    text-decoration: underline;
+  }
+}
+
+@media (min-width: 600px) {
+  .classement__podium {
+    gap: 16px;
+    max-width: 620px;
+    margin-inline: auto;
+  }
+
+  .classement__marche .avatar {
+    --taille: 76px;
+  }
+
+  .classement__place[data-rang='1'] .avatar {
+    --taille: 96px;
+  }
+}
+
+@media (max-width: 599px) {
+  .classement__tri-titre {
+    flex: 1 0 100%;
+    margin-bottom: 2px;
+  }
+
+  .classement__large,
+  .classement__tableau .classement__moi {
+    display: none;
+  }
+
+  .classement__tableau td,
+  .classement__tableau th {
+    padding-inline: 4px;
+  }
+
+  .classement__tableau th {
+    letter-spacing: 0.04em;
+  }
+
+  .classement__tableau td {
+    font-size: 13px;
+  }
+
+  .classement__tableau td:first-child {
+    padding-left: 6px;
+  }
+
+  .classement__tableau td:last-child {
+    padding-right: 10px;
+  }
+
+  .classement__joueur {
+    gap: 6px;
+  }
+
+  .classement__joueur .avatar {
+    --taille: 24px;
+  }
+}
+
 /* ---------- L'habit de Goaty Games : « Rouge et noir » (hors maquette) ----------
    Les écrans des cartes ne portent pas l'habit bleu du site. Quand on y entre, la balise <html> reçoit
    « data-monde="goaty" » (voir « habiller » dans js/app.js), et tout passe au rouge : le fond, l'en-tête, les

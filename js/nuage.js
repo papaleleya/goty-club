@@ -418,6 +418,25 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
     },
 
     /**
+     * Le classement des collections (voir classement_des_collections dans outils/comptes.sql) : { ok: true,
+     * joueurs }, la liste que rend le service, telle quelle (le site la relit : voir classementLu dans
+     * js/classement.js). Pas besoin d'être connecté.
+     */
+    async lireLeClassement() {
+      const reponse = await appel('POST', '/rest/v1/rpc/classement_des_collections', { corps: {} });
+      return reussie(reponse) ? { ok: true, joueurs: Array.isArray(reponse.donnees) ? reponse.donnees : [] } : echec(reponse);
+    },
+
+    /**
+     * La collection d'un joueur, pour tout le monde : { ok: true, collection }, où « collection » vaut { pseudo,
+     * cartes } (ses cartes, une fois chacune), ou null si on ne peut pas la voir. Pas besoin d'être connecté.
+     */
+    async lireLaCollectionDUnJoueur(pseudo) {
+      const reponse = await appel('POST', '/rest/v1/rpc/collection_d_un_joueur', { corps: { le_pseudo: pseudoNet(pseudo) } });
+      return reussie(reponse) ? { ok: true, collection: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
+    /**
      * Les cartes que le service connaît, pour qui veut le vérifier sans être connecté : { ok: true, etat }, où
      * « etat » vaut { empreinte, cartes, boosters }, ou null si rien n'est installé.
      */
