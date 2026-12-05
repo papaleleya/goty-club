@@ -166,6 +166,18 @@ export const RARETES_LIMITEES = ['ssr', 'ur', 'lr'];
  */
 export const BOOSTERS_A_THEME = false;
 
+/**
+ * Les boosters fermés pour l'instant (5 décembre 2026) : pour chacun, par son identifiant, le message écrit sur
+ * sa case. Le site le montre, sous un cadenas et avec ce message, mais ne le propose pas : on ne peut ni le
+ * choisir ni l'ouvrir, et le premier booster qu'on peut ouvrir est choisi d'office. Aujourd'hui : le booster de
+ * tous les jeux. Pour le rouvrir : retirer sa ligne. Pour en fermer un autre : ajouter la sienne.
+ * Un booster fermé n'est pas donné au service des comptes (voir reglesPourLeService) : il ne le connaît pas,
+ * donc personne ne peut l'ouvrir, même sans passer par le site. Fermer ou rouvrir un booster change donc les
+ * règles du service : après avoir touché à cette liste, « npm run service », lancer outils/cartes-du-service.sql
+ * chez Supabase, puis mettre en ligne aussitôt (dans cet ordre : le service d'abord, le site ensuite).
+ */
+export const BOOSTERS_FERMES = { tous: 'Pas encore fini' };
+
 /** Les raretés limitées, par leur place dans RARETES. */
 const LIMITEES = new Set(RARETES_LIMITEES.map((id) => RARETES.findIndex((rarete) => rarete.id === id)).filter((rang) => rang >= 0));
 
@@ -342,9 +354,23 @@ export function boostersDe(serie, categories = [], categoriesDesJeux = null, pre
  * (CATEGORIES, dans js/categories.js) ; « categoriesDesJeux » : le contenu de data/categories.json. Le site
  * (js/app.js) et l'outil qui donne les cartes au service (outils/service.js) passent tous les deux par ici : ils
  * parlent des mêmes boosters.
+ * Chacun porte en plus « ferme » : le message de sa case s'il est fermé pour l'instant (voir BOOSTERS_FERMES ;
+ * « fermes » : cette liste, remplaçable pour les essais), sinon une chaîne vide. Le site montre un booster fermé
+ * sans l'ouvrir, et le service ne le reçoit pas.
  */
-export function boostersDuSite(serie, categories = [], categoriesDesJeux = null) {
-  return boostersDe(serie, BOOSTERS_A_THEME ? categories : [], categoriesDesJeux, PREMIUM);
+export function boostersDuSite(serie, categories = [], categoriesDesJeux = null, fermes = BOOSTERS_FERMES) {
+  const message = (id) => (estUnObjet(fermes) && typeof fermes[id] === 'string' ? fermes[id].trim() : '');
+  return boostersDe(serie, BOOSTERS_A_THEME ? categories : [], categoriesDesJeux, PREMIUM).map((booster) => ({ ...booster, ferme: message(booster.id) }));
+}
+
+/** Le premier booster de la liste qu'on peut ouvrir : celui qui est choisi d'office. null s'ils sont tous fermés. */
+export function premierOuvert(boosters) {
+  return boosters.find((booster) => !booster.ferme) || null;
+}
+
+/** Les boosters dans l'ordre où on les montre : ceux qu'on peut ouvrir d'abord, ceux qui sont fermés ensuite. */
+export function boostersARanger(boosters) {
+  return boosters.filter((booster) => !booster.ferme).concat(boosters.filter((booster) => booster.ferme));
 }
 
 /**
@@ -872,6 +898,8 @@ function sorteDePioche(serie, booster) {
  * - le reste : le nombre de cartes d'un booster, le stock de boosters gratuits, le temps pour en regagner un (en
  *              millisecondes), le prix d'un booster, la valeur d'une carte de chaque rareté, le plus long compte
  *              de boosters sans LR, et le nombre de cartes récentes gardées.
+ * Un booster fermé pour l'instant (« ferme », voir BOOSTERS_FERMES) n'y est pas : le service ne le connaît pas,
+ * et refuse donc de l'ouvrir à qui le lui demanderait sans passer par le site.
  * C'est « npm run service » qui en fait le texte à installer chez Supabase (outils/cartes-du-service.sql). Le
  * faux service des tests s'en sert aussi. Plante si une carte ou un booster ne peut pas se dire ainsi.
  */
@@ -892,7 +920,7 @@ export function reglesPourLeService(serie, boosters) {
   return {
     version: VERSION_DES_REGLES,
     cartes,
-    boosters: boosters.map((booster) => ({
+    boosters: boosters.filter((booster) => !booster.ferme).map((booster) => ({
       id: booster.id,
       pioche: sorteDePioche(serie, booster),
       chances: booster.chances.cartes.map(net),

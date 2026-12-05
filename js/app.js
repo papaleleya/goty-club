@@ -110,9 +110,10 @@ const zones = {
   collection: document.getElementById('ecran-collection'),
 };
 let menu = null; // le menu du site (voir js/menu.js), branché au démarrage
-// Goaty Games (les cartes) n'est pas encore ouvert au public : en ligne, le menu ne le propose pas et ses
-// adresses ramènent à l'accueil (voir GOATY_GAMES_EN_LIGNE dans js/menu.js). Sauf sur un appareil qui a suivi
-// le lien caché de l'essai (voir MOT_DE_L_ESSAI, au même endroit). La feuille de style lit ces deux marques :
+// Goaty Games (les cartes) est ouvert à tout le monde depuis le 5 décembre 2026 (voir GOATY_GAMES_EN_LIGNE dans
+// js/menu.js). S'il ne l'était pas : en ligne, le menu ne le proposerait pas et ses adresses ramèneraient à
+// l'accueil, sauf sur un appareil qui aurait suivi le lien caché de l'essai (voir MOT_DE_L_ESSAI, au même
+// endroit). La feuille de style lit ces deux marques :
 // « data-goaty-ouvert » montre les cartes dans le menu, « data-goaty-essai » la ligne « Version d'essai ».
 const lienSuivi = suivreLeLienDeLEssai(); // ce que demandait l'adresse d'arrivée, si c'était un lien de l'essai
 const essaiSuivi = lienSuivi === 'entrer' || lienSuivi === 'lr'; // même si le navigateur refuse de le retenir : pour cette page
@@ -163,7 +164,9 @@ function suivreLeLienDeLEssai() {
     ecrireLEssai(stockageDuNavigateur(), dedans);
     ecrireLEssaiDesLR(stockageDuNavigateur(), demande === 'lr');
   }
-  history.replaceState(null, '', adresseDe(dedans ? 'cartes' : 'accueil'));
+  // Une fois les cartes ouvertes à tout le monde, un ancien lien de l'essai mène encore aux boosters.
+  const versLesCartes = dedans || (demande === 'rien' && GOATY_GAMES_EN_LIGNE);
+  history.replaceState(null, '', adresseDe(versLesCartes ? 'cartes' : 'accueil'));
   return demande;
 }
 

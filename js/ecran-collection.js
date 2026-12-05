@@ -94,10 +94,17 @@ export function messageSansCarte({ manquantes = false, rarete = null, recherche 
 
 /**
  * D'où sort une carte qu'on n'a pas encore, en une ou deux phrases. « noms » sont les noms de ses boosters,
- * celui où elle a le plus de chances d'abord (voir boostersDUneCarte dans js/cartes.js).
+ * celui où elle a le plus de chances d'abord (voir boostersDUneCarte dans js/cartes.js) : ceux qu'on peut ouvrir.
+ * « fermes » : les noms de ses boosters fermés pour l'instant, qu'on ne cite que si elle ne sort d'aucun autre.
  */
-export function texteDesBoosters(noms) {
-  if (noms.length === 0) return '';
+export function texteDesBoosters(noms, fermes = []) {
+  if (noms.length === 0) {
+    // Elle ne sort que de boosters fermés pour l'instant (voir BOOSTERS_FERMES dans js/cartes.js) : on le dit.
+    const lesquels = fermes.map(entreGuillemets);
+    if (lesquels.length === 0) return '';
+    if (lesquels.length === 1) return `Elle sortira du booster ${lesquels[0]}, qui n'est pas encore disponible.`;
+    return `Elle sortira des boosters ${lesquels.slice(0, -1).join(', ')} et ${lesquels[lesquels.length - 1]}, qui ne sont pas encore disponibles.`;
+  }
   if (noms.length === 1) return `Elle sort du booster ${entreGuillemets(noms[0])}.`;
   const autres = noms.slice(1).map(entreGuillemets);
   const suite = autres.length === 1 ? `du booster ${autres[0]}` : `des boosters ${autres.slice(0, -1).join(', ')} et ${autres[autres.length - 1]}`;
@@ -375,7 +382,10 @@ export function creerCollection(app) {
     // Une carte qu'on n'a pas : de quels boosters elle peut sortir. Tant qu'il n'y a qu'un booster, rien à dire.
     const aDire = exemplaires === 0 && app.boosters.length > 1;
     boostersDeLaCarte.hidden = !aDire;
-    ecrire(boostersDeLaCarte, aDire ? texteDesBoosters(boostersDUneCarte(app.boosters, carte).map((booster) => booster.nom)) : '');
+    // Les boosters qu'on peut ouvrir d'abord ; un booster fermé pour l'instant n'est cité que si elle ne sort que de lui.
+    const sorties = aDire ? boostersDUneCarte(app.boosters, carte) : [];
+    const nomsDes = (fermes) => sorties.filter((booster) => Boolean(booster.ferme) === fermes).map((booster) => booster.nom);
+    ecrire(boostersDeLaCarte, aDire ? texteDesBoosters(nomsDes(false), nomsDes(true)) : '');
     vendreUne.hidden = exemplaires < 2 || service().statut !== 'pret';
     ecrire(texteDeLaVenteDUne, `Vendre un double : +${enMilliers(valeurDe(carte))}`);
   }

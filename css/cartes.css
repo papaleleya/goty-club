@@ -1988,7 +1988,7 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   .facon:not([aria-pressed='true']):hover,
   .rarete:not([aria-pressed='true']):hover,
   .classeur__vue:not([aria-pressed='true']):hover,
-  .presentoir__choix:not([aria-pressed='true']):hover {
+  .presentoir__choix:not([aria-pressed='true']):not(:disabled):hover {
     border-color: var(--bord-fort);
   }
 }
@@ -2332,6 +2332,69 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   cursor: default;
 }
 
+/* ---------- Un booster fermé pour l'instant ----------
+   (Voir BOOSTERS_FERMES dans js/cartes.js.) Sa case reste là, mais ne répond pas : un bord en pointillés, le
+   sachet assombri sous un cadenas, le nom en retrait, et le message dans une étiquette. Le sachet et le cadenas
+   partagent la même place de la grille : l'un sur l'autre, sans rien positionner à la main. Rien n'y bouge. */
+
+.presentoir__choix[data-ferme],
+.packs .presentoir__choix[data-ferme]:disabled {
+  opacity: 1;
+  border-style: dashed;
+  border-color: var(--bord-fort);
+  cursor: default;
+}
+
+.presentoir__choix[data-ferme] .presentoir__sachet {
+  grid-area: 1 / 1;
+  filter: grayscale(0.8) brightness(0.45);
+}
+
+.presentoir__choix[data-ferme] .presentoir__textes {
+  grid-area: 1 / 2;
+  align-items: flex-start;
+}
+
+.presentoir__choix[data-ferme] .presentoir__nom {
+  color: var(--doux);
+}
+
+/* Le cadenas : une pastille sombre, posée au milieu du sachet. Son dessin est un masque : il prend la couleur du texte. */
+.presentoir__cadenas {
+  grid-area: 1 / 1;
+  place-self: center;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(23, 4, 7, 0.86);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 2px 8px rgba(24, 2, 5, 0.6);
+  display: grid;
+  place-items: center;
+}
+
+.presentoir__cadenas::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  background: var(--clair);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 10V7.5a5 5 0 0 1 10 0V10h1.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10H7zm2.4 0h5.2V7.5a2.6 2.6 0 0 0-5.2 0V10z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 10V7.5a5 5 0 0 1 10 0V10h1.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10H7zm2.4 0h5.2V7.5a2.6 2.6 0 0 0-5.2 0V10z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Son message : « Pas encore fini ». */
+.presentoir__verrou {
+  padding: 3px 10px;
+  border: 1px solid var(--bord-fort);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
 /* ---------- Les LR de la semaine ----------
    Sous la scène, quand le booster choisi met des cartes en avant : ces cartes, en petit, et une phrase qui dit
    ce que « en avant » veut dire. Ce sont de vraies cartes, au repos : rien n'y bouge. */
@@ -2490,6 +2553,17 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   .packs .presentoir__sachet {
     width: 28px;
     height: 43px;
+  }
+
+  /* Le cadenas d'un booster fermé : un peu plus petit, pour laisser voir le sachet. */
+  .packs .presentoir__cadenas {
+    width: 24px;
+    height: 24px;
+  }
+
+  .packs .presentoir__cadenas::before {
+    width: 13px;
+    height: 13px;
   }
 
   .packs .presentoir__textes {

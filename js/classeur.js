@@ -41,6 +41,7 @@ export function empreinteDesRegles(regles) {
  */
 export function messageDesCartes(code) {
   if (code === 'refus') return 'Le service a refusé cette demande. Recharge la page, puis réessaie.';
+  if (code === 'ferme') return "Ce booster n'est pas encore disponible.";
   return messageDErreur(code);
 }
 
@@ -194,6 +195,8 @@ export function creerClasseur({ compte, serie, boosters, essaiDesLR = false, hor
    * mot, et le service rend alors le même booster au lieu d'en ouvrir un second.
    */
   async function ouvrir(booster, avecDesGemmes = false) {
+    // Un booster fermé pour l'instant (voir BOOSTERS_FERMES dans js/cartes.js) : le site ne le demande pas.
+    if (booster.ferme) return { ok: false, erreur: 'ferme' };
     if (bacASable) {
       if (occupe) return { ok: false, erreur: 'occupe' };
       const resultat = ouvrirUnBooster(pretPourUneLR(classeur, horloge()), booster.pioche, horloge(), hasard, booster);

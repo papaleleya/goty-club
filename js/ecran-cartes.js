@@ -7,6 +7,8 @@
 // retournées. Sans compte, pas de collection : l'écran invite à en créer un.
 // Quand le site a peu de boosters (deux cette semaine), on les choisit dans la page, au-dessus de la scène ; avec
 // beaucoup (un par catégorie), dans une fenêtre, le présentoir.
+// Un booster peut être fermé pour l'instant (voir BOOSTERS_FERMES dans js/cartes.js) : sa case reste là, sous un
+// cadenas et avec son message, mais elle ne répond pas, et c'est le premier booster ouvert qui est choisi.
 
 import {
   AVANTAGE_MAX,
@@ -21,11 +23,13 @@ import {
   avantLaGarantie,
   bilanDeLaPioche,
   bilanDuClasseur,
+  boostersARanger,
   chancesDe,
   etatDuStock,
   exemplairesDe,
   garantieDe,
   moyenDOuvrir,
+  premierOuvert,
   tailleDeLaPioche,
   vedettesDUnBooster,
 } from './cartes.js';
@@ -185,6 +189,8 @@ export function etiquetteDUnBooster(booster, bilan, vedettes = []) {
  * tout en haut (« 18 LR · 31 UR »).
  */
 export function motDUnBooster(booster) {
+  // Un booster fermé pour l'instant : son message (voir BOOSTERS_FERMES dans js/cartes.js).
+  if (booster.ferme) return booster.ferme;
   if (booster.id === BOOSTER_DE_TOUS) return 'Toutes les cartes';
   if (booster.id === BOOSTER_PREMIUM) return 'Taux augmentés';
   return sommetDUnBooster(booster.pioche);
@@ -192,6 +198,8 @@ export function motDUnBooster(booster) {
 
 /** Ce qu'un lecteur d'écran dit d'une case de la page : « Premium : 12 cartes sur 2 240. Taux augmentés. » */
 export function etiquetteDUnPack(booster, bilan) {
+  // Un booster fermé : son nom et son message, sans majuscule au milieu de la phrase.
+  if (booster.ferme) return `${booster.nom} : ${booster.ferme.charAt(0).toLowerCase()}${booster.ferme.slice(1)}.`;
   return `${booster.nom} : ${compteDUnBooster(bilan, true)}. ${motDUnBooster(booster)}.`;
 }
 
@@ -271,8 +279,14 @@ export function creerCartes(app) {
   let affiche; // ce que l'écran propose en ce moment (le statut du classeur, et 'stock', 'gemmes' ou rien) : voir montrerLesBoutons
   let demande = false; // vrai pendant qu'on attend la réponse du service à « ouvre ce booster »
 
-  /** Le booster choisi. Si sa catégorie n'existe plus, c'est celui de tous les jeux. */
-  const boosterChoisi = () => app.boosters.find((booster) => booster.id === choisi) || app.boosters[0];
+  /**
+   * Le booster choisi. S'il n'existe plus, ou s'il est fermé pour l'instant (voir BOOSTERS_FERMES dans
+   * js/cartes.js), c'est le premier qu'on peut ouvrir.
+   */
+  const boosterChoisi = () => {
+    const voulu = app.boosters.find((booster) => booster.id === choisi);
+    return voulu && !voulu.ferme ? voulu : premierOuvert(app.boosters) || app.boosters[0];
+  };
 
   /** Où l'on choisit son booster : dans la page s'il y en a peu, sinon dans la fenêtre (« Changer de booster »). */
   const parLaFenetre = () => app.boosters.length > BOOSTERS_DANS_LA_PAGE;
@@ -285,7 +299,7 @@ export function creerCartes(app) {
   const boosterGaranti = () => {
     const booster = boosterChoisi();
     if (garantieDe(booster) > 0) return booster;
-    return app.boosters.find((candidat) => garantieDe(candidat) > 0) || null;
+    return app.boosters.find((candidat) => !candidat.ferme && garantieDe(candidat) > 0) || null;
   };
 
   /**
@@ -394,24 +408,26 @@ export function creerCartes(app) {
       return;
     }
     changer.hidden = !parLaFenetre() || demande;
-    const propose = `${statut} ${moyen} ${demande}`;
+    const ferme = boosterChoisi().ferme; // seulement si tous les boosters sont fermés : aucun ne s'ouvre
+    const propose = `${statut} ${moyen} ${demande} ${ferme}`;
     if (propose === affiche && etat !== 'vide') return;
     affiche = propose;
     // Sous le booster fermé : « Clique sur le booster pour l'ouvrir. », ou ce qui l'en empêche.
     let consigne = '';
-    if (demande || statut === 'attente') consigne = UN_INSTANT;
+    if (ferme) consigne = `${ferme}.`;
+    else if (demande || statut === 'attente') consigne = UN_INSTANT;
     else if (statut === 'sans-compte') consigne = SANS_COMPTE;
     else if (statut === 'panne') consigne = SANS_REPONSE;
     else if (moyen !== 'stock') consigne = SANS_BOOSTER_GRATUIT;
     ouverture.direEnAttente(consigne);
 
     const fini = etat === 'fini';
-    autre.hidden = !(fini && moyen === 'stock');
-    acheter.hidden = moyen !== 'gemmes' || demande;
+    autre.hidden = !(fini && moyen === 'stock') || Boolean(ferme);
+    acheter.hidden = moyen !== 'gemmes' || demande || Boolean(ferme);
     ecrire(texteDAchat, `Ouvrir un booster pour ${PRIX_DU_BOOSTER} gemmes`);
     if (fini) return; // les cinq cartes restent à l'écran, avec leur bilan : la note ne change pas
     if (etat === 'vide') ouverture.montrerLeBooster(sachet());
-    if (statut !== 'pret' || moyen === 'stock') ecrire(note, '');
+    if (statut !== 'pret' || moyen === 'stock' || ferme) ecrire(note, '');
     else if (moyen === 'gemmes') ecrire(note, `Plus de booster gratuit pour l'instant. Tu peux en ouvrir un avec tes gemmes.`);
     else ecrire(note, `Plus de booster pour l'instant. Reviens un peu plus tard, ou vends tes doubles dans ta collection.`);
   }
@@ -423,6 +439,10 @@ export function creerCartes(app) {
   async function ouvrir(avecDesGemmes) {
     const etat = ouverture.etat();
     if (etat === 'ouverture' || etat === 'cartes' || demande) return;
+    if (boosterChoisi().ferme) {
+      app.sons.jouer('erreur'); // aucun booster ne s'ouvre pour l'instant : la scène dit pourquoi
+      return;
+    }
     const { statut } = service();
     if (statut === 'sans-compte') {
       // Sans compte, pas de collection : la fenêtre du compte s'ouvre par-dessus la page.
@@ -498,6 +518,17 @@ export function creerCartes(app) {
     const textes = creer('span', 'presentoir__textes');
     const element = creer('li', 'presentoir__case');
     element.append(bouton);
+    if (booster.ferme) {
+      // Fermé pour l'instant : le sachet assombri sous un cadenas, le nom, et le message. La case ne répond pas.
+      bouton.disabled = true;
+      bouton.dataset.ferme = 'oui';
+      const cadenas = creer('span', 'presentoir__cadenas');
+      cadenas.setAttribute('aria-hidden', 'true');
+      textes.append(creer('span', 'presentoir__nom', booster.nom), creer('span', 'presentoir__verrou', booster.ferme));
+      bouton.setAttribute('aria-label', etiquetteDUnPack(booster, bilan));
+      bouton.append(dessin, cadenas, textes);
+      return element;
+    }
     if (pourLaPage) {
       textes.append(
         creer('span', 'presentoir__nom', booster.nom),
@@ -542,7 +573,7 @@ export function creerCartes(app) {
   function reglerLesPacks(occupe = demande || ['ouverture', 'cartes'].includes(ouverture.etat())) {
     const identifiant = boosterChoisi().id;
     for (const bouton of listeDesPacks.querySelectorAll('[data-booster]')) {
-      bouton.disabled = occupe;
+      bouton.disabled = occupe || bouton.dataset.ferme === 'oui'; // un booster fermé ne répond jamais
       bouton.setAttribute('aria-pressed', bouton.dataset.booster === identifiant ? 'true' : 'false');
     }
   }
@@ -550,7 +581,7 @@ export function creerCartes(app) {
   /** Les cases des boosters, dans la page, quand ils sont peu nombreux : refaites avec les comptes du moment. */
   function montrerLesPacks() {
     packs.hidden = !dansLaPage();
-    listeDesPacks.replaceChildren(...(packs.hidden ? [] : app.boosters.map((booster) => caseDuPresentoir(booster, true))));
+    listeDesPacks.replaceChildren(...(packs.hidden ? [] : boostersARanger(app.boosters).map((booster) => caseDuPresentoir(booster, true))));
     reglerLesPacks();
   }
 
@@ -582,7 +613,7 @@ export function creerCartes(app) {
   function ouvrirLePresentoir() {
     const etat = ouverture.etat();
     if (etat === 'ouverture' || etat === 'cartes' || demande) return; // on ne change pas de booster pendant qu'il s'ouvre
-    cases.replaceChildren(...app.boosters.map(caseDuPresentoir));
+    cases.replaceChildren(...boostersARanger(app.boosters).map((booster) => caseDuPresentoir(booster)));
     if (!presentoir.open) {
       if (typeof presentoir.showModal === 'function') presentoir.showModal();
       else presentoir.setAttribute('open', '');
@@ -602,7 +633,8 @@ export function creerCartes(app) {
     fermerLePresentoir();
     const etat = ouverture.etat();
     if (etat === 'ouverture' || etat === 'cartes' || demande) return;
-    if (!app.boosters.some((booster) => booster.id === id)) return;
+    const voulu = app.boosters.find((booster) => booster.id === id);
+    if (!voulu || voulu.ferme) return; // un booster fermé pour l'instant ne se choisit pas
     if (id === boosterChoisi().id && etat === 'attente') return; // c'est déjà lui qui attend
     choisi = id;
     ecrire(note, '');

@@ -425,7 +425,7 @@ html[data-monde='goaty'] .mondes__porte[data-monde='goaty'] {
   display: none;
 }
 
-/* Goaty Games n'est pas encore ouvert au public. Tant que le site ne dit pas qu'il l'est ici (« data-goaty-ouvert »,
+/* Goaty Games est ouvert à tout le monde depuis le 5 décembre 2026. Mais tant que le site ne dit pas qu'il l'est ici (« data-goaty-ouvert »,
    posé par js/app.js : voir GOATY_GAMES_EN_LIGNE dans js/menu.js), le menu ne le propose pas : ni son groupe
    dans le tiroir, ni sa porte dans l'en-tête. */
 html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='goaty'] {

@@ -20,12 +20,12 @@ export const MONDES = {
 export const LARGEUR_DU_GRAND_MENU = 1040;
 
 /**
- * Goaty Games est-il ouvert à tout le monde ? Tant que c'est « false », les cartes ne se voient que là où le
- * site est fabriqué (http://localhost:8000), et sur les appareils qui ont suivi le lien de l'essai (voir
- * MOT_DE_L_ESSAI, plus bas) : en ligne, le menu ne les propose pas et leurs adresses ramènent à l'accueil.
- * Pour les ouvrir au public : écrire « true » ici, puis mettre en ligne.
+ * Goaty Games est-il ouvert à tout le monde ? Oui, depuis le 5 décembre 2026. Avec « false », les cartes ne se
+ * verraient que là où le site est fabriqué (http://localhost:8000), et sur les appareils qui ont suivi le lien
+ * de l'essai (voir MOT_DE_L_ESSAI, plus bas) : en ligne, le menu ne les proposerait pas et leurs adresses
+ * ramèneraient à l'accueil. Pour les refermer : écrire « false » ici, puis mettre en ligne.
  */
-export const GOATY_GAMES_EN_LIGNE = false;
+export const GOATY_GAMES_EN_LIGNE = true;
 
 /** Les adresses où le site est chez lui, en cours de fabrication. */
 const CHEZ_SOI = ['localhost', '127.0.0.1', '[::1]', ''];
@@ -42,8 +42,9 @@ export function chezSoi(hote) {
  * Ce lien cache les cartes, il ne les protège pas : toute personne qui l'a les voit, et ce fichier est public.
  * Pour fermer l'essai à ceux qui ont le lien : changer ce mot (l'ancien lien ne marche plus, et les appareils
  * qui l'avaient suivi ne voient plus les cartes), ou le vider (plus de lien du tout), puis mettre en ligne.
+ * Vide depuis le 5 décembre 2026 : les cartes sont ouvertes à tout le monde, le lien ne sert plus.
  */
-export const MOT_DE_L_ESSAI = 'e9hm66';
+export const MOT_DE_L_ESSAI = '';
 
 /** Où le navigateur retient qu'il a suivi le lien de l'essai : il y garde le mot du lien. */
 export const CLE_DE_L_ESSAI = 'goty-club.essai';
@@ -53,9 +54,10 @@ export const CLE_DE_L_ESSAI = 'goty-club.essai';
  * l'adresse « #essai- » suivie de ce mot entre dans l'essai, et tant qu'il y reste ainsi, chacun de ses boosters
  * est gratuit et contient une LR (voir pretPourUneLR dans js/cartes.js). Le lien ordinaire de l'essai ramène à
  * l'essai ordinaire ; « #essai-fin » fait tout quitter. Ce lien-là ne se donne pas à tout le monde : les cartes
- * qu'il fait gagner ne disent rien des chances d'un vrai booster. Vide : pas de lien.
+ * qu'il fait gagner ne disent rien des chances d'un vrai booster. Vide : pas de lien. (Vide depuis le
+ * 5 décembre 2026, avec l'ouverture des cartes à tout le monde.)
  */
-export const MOT_DES_LR = 'lr-5a3fg2';
+export const MOT_DES_LR = '';
 
 /** Où le navigateur retient qu'il a suivi le lien de l'essai des LR : il y garde le mot du lien. */
 export const CLE_DE_L_ESSAI_DES_LR = 'goty-club.essai-lr';
