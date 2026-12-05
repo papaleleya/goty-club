@@ -3,15 +3,31 @@
 // compteur, les doubles à vendre contre des gemmes, une recherche, une pastille par rareté pour ne voir que
 // celle-là, et chaque carte en grand quand on clique dessus. Les règles (ce que vaut une carte, ce qu'est un
 // double, de quel booster elle sort) sont dans js/cartes.js. La collection, elle, est gardée par le service des
-// comptes, et c'est lui qui fait les ventes (voir js/classeur.js) : sans compte, on feuillette les cartes du
-// site, sans en avoir.
+// comptes, et c'est lui qui fait les ventes (voir js/classeur.js) : sans compte, on n'en a pas.
+// Les cartes qui manquent ne se montrent pas au public pour l'instant (voir MANQUANTES_EN_LIGNE) : en ligne, on
+// ne voit que les siennes.
 
 import { RARETES, bilanDuClasseur, boostersDUneCarte, exemplairesDe, valeurDe } from './cartes.js';
 import { messageDesCartes } from './classeur.js';
 import { creerCarteJeu, enMilliers, eveiller, faireBrillerLesCartes, pencherLesCartes } from './carte-jeu.js';
 import { FICHIERS_DES_SONS, jouerUnSonDesCartes } from './sons-cartes.js';
 import { normaliser } from './logique.js';
+import { chezSoi } from './menu.js';
 import { attribut, creer, ecrire, reglerJauge } from './dom.js';
+
+/**
+ * Les cartes qui manquent se montrent-elles au public ? Pas pour l'instant (décidé le 5 décembre 2026) : on ne
+ * sait pas, en ligne, quelles cartes on peut avoir. La collection n'y montre que les cartes qu'on a : ni les deux
+ * pastilles « Mes cartes » et « Manquantes », ni la phrase de l'invitation qui propose de feuilleter toutes les
+ * cartes. Là où le site est fabriqué (http://localhost:8000), elles se montrent toujours. Pour les montrer à tout
+ * le monde : écrire « true », puis mettre en ligne.
+ */
+export const MANQUANTES_EN_LIGNE = false;
+
+/** Vrai si les cartes qui manquent se montrent à cette adresse (« hote » : location.hostname). */
+export function manquantesMontrees(hote, enLigne = MANQUANTES_EN_LIGNE) {
+  return enLigne === true || chezSoi(hote);
+}
 
 /** Le nombre de cartes affichées d'un coup : au-delà, un bouton montre les suivantes. */
 const PAR_PAGE = 60;
@@ -140,6 +156,13 @@ export function creerCollection(app) {
   const resume = document.getElementById('carte-vue-resume');
   const vendreUne = document.getElementById('carte-vue-vendre');
   const texteDeLaVenteDUne = document.getElementById('carte-vue-vendre-texte');
+  const feuilleter = document.getElementById('collection-feuilleter');
+
+  // Les cartes qui manquent ne se montrent pas au public pour l'instant (voir MANQUANTES_EN_LIGNE) : ni les deux
+  // pastilles du haut, ni la phrase de l'invitation qui propose de feuilleter toutes les cartes.
+  const voirLesManquantes = manquantesMontrees(location.hostname);
+  vues.hidden = !voirLesManquantes;
+  feuilleter.hidden = !voirLesManquantes;
 
   let rarete = null; // la rareté affichée (son rang), ou null pour toutes
   let manquantes = false; // faux : les cartes qu'on a ; vrai : celles qu'on n'a pas encore

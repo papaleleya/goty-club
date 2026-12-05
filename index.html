@@ -921,7 +921,7 @@
 
     <!-- Sans compte, pas de collection : voir l'écran des boosters. On peut quand même feuilleter les cartes. -->
     <div class="invite-cartes" id="collection-invite" hidden>
-      <p class="invite-cartes__texte"><strong>Il faut un compte pour collectionner.</strong> Crée le tien, ou connecte-toi, pour retrouver tes cartes. En attendant, tu peux regarder toutes les cartes du site.</p>
+      <p class="invite-cartes__texte"><strong>Il faut un compte pour collectionner.</strong> Crée le tien, ou connecte-toi, pour retrouver tes cartes.<span id="collection-feuilleter"> En attendant, tu peux regarder toutes les cartes du site.</span></p>
       <div class="invite-cartes__boutons">
         <button type="button" class="bouton-orange" id="collection-creer"><span>Créer un compte</span></button>
         <button type="button" class="modifier" id="collection-connecter">Se connecter</button>
@@ -929,7 +929,8 @@
     </div>
 
     <!-- Ce qu'on regarde : ses cartes ou celles qui manquent, et la recherche. Sur un grand écran comme sur
-         téléphone, le libellé de la recherche est écrit dans le champ. -->
+         téléphone, le libellé de la recherche est écrit dans le champ. Les deux pastilles ne se montrent pas en
+         ligne pour l'instant : on n'y voit que ses cartes (voir MANQUANTES_EN_LIGNE dans js/ecran-collection.js). -->
     <div class="classeur__filtres">
       <div class="recherche" role="search">
         <label class="recherche__label visuellement-cache" for="collection-cherche">Chercher une carte</label>
