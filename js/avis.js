@@ -151,6 +151,28 @@ export function avisDUnJoueurLus(catalogue, reponse) {
   return { nombre: dits > AVIS_D_UN_JOUEUR_MAX ? dits : liste.length, liste };
 }
 
+/** Le nombre de derniers avis que le service rend, au plus (voir derniers_avis dans outils/comptes.sql). */
+export const DERNIERS_AVIS_MAX = 50;
+
+/**
+ * Relit les derniers avis de tous les joueurs, tels que le service les rend (voir derniers_avis dans
+ * outils/comptes.sql), et y joint le jeu de chacun, pris dans le catalogue d'aujourd'hui : [{ auteur, jeu, annee,
+ * note, texte, date, jour }], les plus récents d'abord. « auteur » vaut { pseudo, profil, photo } : « profil » est
+ * vrai s'il montre son profil (son pseudo y mène). Un avis sur un jeu que le site ne connaît pas est oublié.
+ */
+export function derniersAvisLus(catalogue, lignes) {
+  const liste = [];
+  for (const ligne of Array.isArray(lignes) ? lignes : []) {
+    const avis = avisLu(ligne);
+    const trouve = avis && typeof ligne.jeu === 'string' ? jeuDuCatalogue(catalogue, ligne.jeu) : null;
+    const pseudo = estUnObjet(ligne) ? pseudoNet(ligne.pseudo) : '';
+    if (!trouve || erreurDuPseudo(pseudo) !== '') continue;
+    liste.push({ auteur: { pseudo, profil: ligne.profil === true, photo: cleDImage(ligne.photo) }, jeu: trouve.jeu, annee: trouve.annee, ...avis });
+    if (liste.length >= DERNIERS_AVIS_MAX) break;
+  }
+  return liste;
+}
+
 /**
  * Relit les jeux préférés d'un joueur, tels que son profil les rend ([{ jeu, note, texte, date }], dans l'ordre
  * qu'il a choisi : voir profil_visible dans outils/comptes.sql), et y joint le jeu de chacun, pris dans le

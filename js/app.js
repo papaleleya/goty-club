@@ -12,6 +12,7 @@ import { creerListe } from './ecran-liste.js';
 import { creerProfil } from './ecran-profil.js';
 import { creerEcranDuCompte } from './ecran-compte.js';
 import { creerJoueur } from './ecran-joueur.js';
+import { creerCommunaute } from './ecran-communaute.js';
 import { creerPresentation } from './ecran-presentation.js';
 import { creerGoat } from './ecran-goat.js';
 import { creerDuel } from './ecran-duel.js';
@@ -51,6 +52,7 @@ const TITRES_DE_PAGE = {
   liste: 'GOTY Club · Ma liste',
   profil: 'GOTY Club · Mon profil',
   joueur: 'GOTY Club · Profil d\'un joueur', // l'écran y met le pseudo une fois le profil arrivé (voir js/ecran-joueur.js)
+  communaute: 'GOTY Club · Communauté',
   goat: 'GOTY Club · Tournoi du GOAT',
   duel: 'GOTY Club · Tournoi du GOAT',
   cartes: 'Goaty Games · Boosters',
@@ -77,7 +79,7 @@ const app = {
   classeur: classeurVide(),
   cartes: null,
   cinematiques: {}, // le contenu de data/cinematiques.json : les cartes qui ont un film (voir js/ouverture.js)
-  ecran: 'accueil', // 'accueil', 'creation', 'liste', 'profil', 'joueur' (le profil qu'un joueur montre aux autres),
+  ecran: 'accueil', // 'accueil', 'creation', 'liste', 'profil', 'joueur' (le profil qu'un joueur montre aux autres), 'communaute',
   // 'goat' (le hall du tournoi), 'duel' (le tournoi), 'cartes' (les boosters) ou 'collection' (les cartes gagnées)
   annee: null, // l'année affichée par l'écran de création
   joueur: '', // le pseudo du joueur dont on regarde le profil, lu dans l'adresse (« #joueur-Leya »), ou une chaîne vide
@@ -104,6 +106,7 @@ const zones = {
   liste: document.getElementById('ecran-liste'),
   profil: document.getElementById('ecran-profil'),
   joueur: document.getElementById('ecran-joueur'),
+  communaute: document.getElementById('ecran-communaute'),
   goat: document.getElementById('ecran-goat'),
   duel: document.getElementById('ecran-duel'),
   cartes: document.getElementById('ecran-cartes'),
@@ -141,6 +144,7 @@ function adresseDe(ecran, annee) {
   if (ecran === 'liste') return '#liste';
   if (ecran === 'profil') return '#profil';
   if (ecran === 'joueur') return adresseDuJoueur(annee); // le profil d'un joueur, par son pseudo : « #joueur-Leya »
+  if (ecran === 'communaute') return '#communaute';
   if (ecran === 'goat') return '#goat';
   if (ecran === 'duel') return '#duel';
   if (ecran === 'revoir') return `#revoir-${annee}`; // un tournoi de l'historique, par son numéro
@@ -178,6 +182,8 @@ function lireLAdresse() {
   // Le profil qu'un joueur montre aux autres, par son pseudo. Si ce qui suit n'est pas un pseudo, l'écran dit
   // que le lien ne mène à aucun profil. Là où les comptes ne sont pas ouverts, il n'y a pas de profils : l'accueil.
   if (texte.startsWith('joueur-') && comptesOuverts(location.hostname)) return { ecran: 'joueur', annee: null, joueur: joueurDeLAdresse(texte) };
+  // La communauté : là où les comptes sont ouverts, comme les profils qu'on y trouve.
+  if (texte === 'communaute' && comptesOuverts(location.hostname)) return { ecran: 'communaute', annee: null };
   if (texte === 'goat') return { ecran: 'goat', annee: null };
   // Les écrans des cartes n'existent que si Goaty Games est ouvert ici. Sinon : l'accueil.
   if (texte === 'cartes' && goatyOuvert) return { ecran: 'cartes', annee: null };
@@ -515,6 +521,7 @@ async function demarrer() {
     liste: creerListe(app),
     profil: creerProfil(app),
     joueur: creerJoueur(app),
+    communaute: creerCommunaute(app),
     goat: creerGoat(app),
     duel: creerDuel(app),
     cartes: creerCartes(app),

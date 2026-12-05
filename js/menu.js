@@ -15,9 +15,11 @@ export const MONDES = {
 
 /**
  * La largeur de fenêtre à partir de laquelle les rubriques tiennent dans l'en-tête : en dessous, c'est le
- * tiroir. À garder d'accord avec « @media (min-width: 1040px) » dans css/styles.css (un test les compare).
+ * tiroir. À garder d'accord avec « @media (min-width: 1120px) » dans css/styles.css (un test les compare).
+ * C'était 1 040 jusqu'au 5 décembre 2026 : avec « Communauté », la quatrième rubrique de GOTY Club, le nom « GOTY
+ * Club » passait sur deux lignes en dessous d'environ 1 095 px.
  */
-export const LARGEUR_DU_GRAND_MENU = 1040;
+export const LARGEUR_DU_GRAND_MENU = 1120;
 
 /**
  * Goaty Games est-il ouvert à tout le monde ? Oui, depuis le 5 décembre 2026. Avec « false », les cartes ne se
@@ -155,6 +157,8 @@ export function lieuDe(ecran) {
   if (ecran === 'profil') return { monde: 'goty', rubrique: 'profil' };
   if (ecran === 'liste' || ecran === 'creation') return { monde: 'goty', rubrique: 'liste' };
   if (ecran === 'goat' || ecran === 'duel') return { monde: 'goty', rubrique: 'goat' };
+  // La communauté, et le profil d'un joueur, qu'on y trouve.
+  if (ecran === 'communaute' || ecran === 'joueur') return { monde: 'goty', rubrique: 'communaute' };
   return { monde: 'goty', rubrique: null };
 }
 

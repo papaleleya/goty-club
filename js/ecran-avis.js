@@ -467,6 +467,25 @@ export function creerAvis(app) {
    */
   function ligne(avis) {
     const bloc = copierGabarit('gabarit-avis');
+    // Dans la communauté, son auteur vient en premier : sa photo, et son pseudo, qui mène à son profil s'il le montre.
+    if (avis.auteur) {
+      const auteur = bloc.querySelector('.avis-ligne__auteur');
+      poserAvatar(auteur.querySelector('.avis-ligne__avatar'), initialeDe(avis.auteur.pseudo), app.compte.adresseDUneImage(avis.auteur.photo));
+      const qui = auteur.querySelector('.avis-ligne__qui');
+      if (avis.auteur.profil) {
+        const lien = creer('a', 'avis-ligne__pseudo', avis.auteur.pseudo);
+        lien.href = adresseDuJoueur(avis.auteur.pseudo);
+        lien.addEventListener('click', (evenement) => {
+          if (evenement.button !== 0 || evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return;
+          evenement.preventDefault();
+          app.aller('joueur', avis.auteur.pseudo);
+        });
+        qui.append(lien);
+      } else {
+        qui.append(creer('span', 'avis-ligne__pseudo', avis.auteur.pseudo));
+      }
+      auteur.hidden = false;
+    }
     poserJaquette(bloc.querySelector('.jaquette'), app.jaquettes, avis.jeu.id, '54px');
     bloc.querySelector('.avis-ligne__annee').textContent = String(avis.annee);
     bloc.querySelector('.avis-ligne__titre').textContent = avis.jeu.title;
@@ -492,14 +511,15 @@ export function creerAvis(app) {
   }
 
   /**
-   * Prépare une liste d'avis d'un même joueur : « zones » donne la liste, la zone du bouton « Voir les autres »
-   * et ce bouton. Rend de quoi la remplir. Elle ne montre d'abord que les premiers avis.
+   * Prépare une liste d'avis (d'un même joueur, ou de la communauté) : « zones » donne la liste, la zone du bouton
+   * « Voir les autres » et ce bouton. Rend de quoi la remplir. Elle ne montre d'abord que les premiers avis
+   * (« montres » : combien).
    */
-  function liste({ liste: zone, suite, bouton }) {
+  function liste({ liste: zone, suite, bouton, montres: premiers = AVIS_MONTRES }) {
     let avis = [];
     let tout = false;
     function remettre() {
-      const montres = tout ? avis : avis.slice(0, AVIS_MONTRES);
+      const montres = tout ? avis : avis.slice(0, premiers);
       zone.replaceChildren(...montres.map(ligne));
       const caches = avis.length - montres.length;
       suite.hidden = caches === 0;
@@ -510,7 +530,7 @@ export function creerAvis(app) {
       remettre();
       // Les avis qui viennent d'apparaître suivent celui qu'on voyait en dernier : le focus y va.
       const lignes = zone.querySelectorAll('.avis-ligne__jeu');
-      if (lignes[AVIS_MONTRES]) lignes[AVIS_MONTRES].focus({ preventScroll: true });
+      if (lignes[premiers]) lignes[premiers].focus({ preventScroll: true });
     });
     return {
       /** Affiche ces avis. « garder » : si la personne avait demandé à tout voir, elle voit toujours tout. */

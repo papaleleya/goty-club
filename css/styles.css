@@ -404,10 +404,10 @@ button {
    Le site a deux mondes : « GOTY Club » (la liste, le tournoi, un jour un profil) et « Goaty Games » (les
    cartes). La balise <html> dit celui où l'on est (« data-monde », posé par js/app.js) : le logo, les
    rubriques et l'habit de la page suivent.
-   - En dessous de 1 040 px de large : un bouton à gauche du logo ouvre un tiroir, qui glisse depuis la gauche
+   - En dessous de 1 120 px de large : un bouton à gauche du logo ouvre un tiroir, qui glisse depuis la gauche
      et ne prend que la place de ce qu'il contient. Dedans, les deux mondes l'un sous l'autre, chacun peint à
      ses couleurs : on voit la porte avant de la passer.
-   - À partir de 1 040 px : les rubriques du monde où l'on est, puis une « porte », un bouton aux couleurs de
+   - À partir de 1 120 px : les rubriques du monde où l'on est, puis une « porte », un bouton aux couleurs de
      l'autre monde, qui y mène.
    Ce menu a remplacé celui de la maquette le 30 novembre 2026 : avec les cartes, il comptait cinq rubriques,
    qui ne tenaient plus sur un téléphone. Son comportement est dans js/menu.js ; ses textes dans index.html. */
@@ -627,7 +627,7 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   display: none;
 }
 
-@media (min-width: 1040px) {
+@media (min-width: 1120px) {
   .menu-bouton {
     display: none;
   }
@@ -6040,6 +6040,88 @@ a.critique__pseudo {
 
 .notation__etoile input:focus-visible + svg {
   border-radius: 8px;
+}
+
+/* ---------- La communauté (hors maquette) ----------
+   Chercher un joueur par le début de son pseudo, et lire les derniers avis de tout le monde : écrit par
+   js/ecran-communaute.js. Les avis reprennent la liste d'avis d'un profil (« .avis-liste »), avec leur auteur en tête. */
+
+.communaute__champ {
+  max-width: 420px;
+  margin-top: 12px;
+}
+
+.communaute__etat:empty {
+  display: none;
+}
+
+.communaute__joueurs {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.communaute__joueurs:empty {
+  display: none;
+}
+
+.joueur-trouve__lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 6px 18px 6px 6px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-rond);
+  background: var(--creux);
+  color: var(--clair);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.joueur-trouve__avatar {
+  --taille: 36px;
+}
+
+.joueur-trouve__pseudo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .joueur-trouve__lien:hover {
+    border-color: var(--bord-fort);
+    box-shadow: var(--halo);
+  }
+}
+
+/* Dans une liste d'avis de la communauté : son auteur, en tête. */
+.avis-ligne__auteur {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avis-ligne__avatar {
+  --taille: 28px;
+}
+
+.avis-ligne__pseudo {
+  min-width: 0;
+  color: var(--clair);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+a.avis-ligne__pseudo {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---------- Téléphone : tout tient dans la main (hors maquette) ----------

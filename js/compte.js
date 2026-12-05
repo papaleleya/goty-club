@@ -800,6 +800,16 @@ export function creerCompte({
     },
     lireMesCartesPreferees,
     choisirMesCartesPreferees,
+    // La communauté : trois demandes ouvertes à tout le monde, connecté ou non.
+    chercherDesJoueurs(debut) {
+      return ouvert && nuage ? nuage.chercherDesJoueurs(debut) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    lireLesDerniersAvis(combien) {
+      return ouvert && nuage ? nuage.lireLesDerniersAvis(combien) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    lireLesDernieresLR(combien) {
+      return ouvert && nuage ? nuage.lireLesDernieresLR(combien) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
     changerLeMotDePasse,
   };
 }

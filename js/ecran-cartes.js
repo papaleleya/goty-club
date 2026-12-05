@@ -40,6 +40,8 @@ import { FICHIERS_DES_SONS, jouerUnSonDesCartes, sonEnregistre } from './sons-ca
 import { messageDesCartes } from './classeur.js';
 import { messageDErreur } from './comptes.js';
 import { copierGabarit, creer, ecrire, poserJaquette } from './dom.js';
+import { dernieresLRLues, ilYA } from './communaute.js';
+import { adresseDuJoueur } from './joueur.js';
 
 /** Le nombre de cartes qu'une case du présentoir montre : les plus rares du booster. Sur téléphone, une de moins. */
 export const VEDETTES_PAR_BOOSTER = 4;
@@ -60,6 +62,9 @@ export const BOOSTERS_DANS_LA_PAGE = 3;
 
 /** La largeur à l'écran d'une carte « de la semaine », dite au navigateur pour qu'il charge la bonne jaquette. */
 const LARGEUR_DES_CARTES_DE_LA_SEMAINE = '132px';
+
+/** Les dernières LR sorties d'un booster, chez tous les joueurs : combien on en montre, sous la scène. */
+const DERNIERES_LR_MONTREES = 10;
 
 /** Un temps d'attente écrit simplement : « 12 min 05 s », « 45 s ». */
 export function dureeEnClair(millisecondes) {
@@ -272,6 +277,11 @@ export function creerCartes(app) {
   const titreDeSemaine = document.getElementById('cartes-semaine-titre');
   const texteDeSemaine = document.getElementById('cartes-semaine-texte');
   const cartesDeSemaine = document.getElementById('cartes-semaine-liste');
+  // Les dernières LR sorties d'un booster, chez tous les joueurs.
+  const dernieres = document.getElementById('cartes-dernieres');
+  const listeDesDernieres = document.getElementById('cartes-dernieres-liste');
+  let dernieresLR = []; // les dernières reçues (voir dernieresLRLues dans js/communaute.js)
+  let demandeDesDernieres = 0; // change à chaque demande : une réponse arrivée trop tard est jetée
   let arreterLesClinsDOeil = null; // de temps en temps, une carte de la semaine brille (voir faireBrillerLesCartes)
   let facon = 'pile'; // la façon de retourner les cartes : 'pile' (une par une) ou 'rangee' (les cinq posées)
   let choisi = BOOSTER_DE_TOUS; // le booster choisi : celui de tous les jeux, le Premium, ou l'identifiant d'une catégorie
@@ -338,6 +348,8 @@ export function creerCartes(app) {
       montrerLaSemaine();
       affiche = undefined; // les boutons sont à refaire
       montrerLesBoutons();
+      // Les dernières LR : une fois les cartes retournées, pour ne pas dévoiler une LR encore dans le sachet.
+      lireLesDernieres();
     },
   });
 
@@ -610,6 +622,55 @@ export function creerCartes(app) {
     );
   }
 
+  // ---------- Les dernières LR, chez tous les joueurs ----------
+
+  /**
+   * Les dernières LR sorties d'un booster, sous la scène : la carte, en petit, son nom, son joueur (un lien vers
+   * son profil s'il le montre, sinon « un joueur ») et depuis quand. Rien s'il n'y en a aucune.
+   */
+  function montrerLesDernieres() {
+    const sorties = dernieresLR.slice(0, DERNIERES_LR_MONTREES);
+    dernieres.hidden = sorties.length === 0;
+    listeDesDernieres.replaceChildren(
+      ...sorties.map((sortie) => {
+        const bloc = creer('li', 'semaine__case dernieres-lr__case');
+        bloc.append(creerCarteJeu(sortie.carte, { jaquettes: app.jaquettes, place: LARGEUR_DES_CARTES_DE_LA_SEMAINE }), creer('span', 'semaine__nom', sortie.carte.title));
+        const qui = creer('span', 'semaine__etat dernieres-lr__qui');
+        if (sortie.pseudo) {
+          const lien = creer('a', 'dernieres-lr__pseudo', sortie.pseudo);
+          lien.href = adresseDuJoueur(sortie.pseudo);
+          lien.addEventListener('click', (evenement) => {
+            if (evenement.button !== 0 || evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey) return;
+            evenement.preventDefault();
+            app.aller('joueur', sortie.pseudo);
+          });
+          qui.append('par ', lien);
+        } else {
+          qui.append('par un joueur');
+        }
+        const quand = creer('span', 'semaine__etat dernieres-lr__quand', ilYA(sortie.quand, Date.now()));
+        quand.dataset.quand = String(sortie.quand);
+        bloc.append(qui, quand);
+        return bloc;
+      }),
+    );
+  }
+
+  /** Remet à l'heure les « il y a 5 min » des dernières LR, sans refaire leurs cartes. */
+  function remettreLesHeures() {
+    for (const quand of listeDesDernieres.querySelectorAll('.dernieres-lr__quand')) ecrire(quand, ilYA(Number(quand.dataset.quand), Date.now()));
+  }
+
+  /** Demande les dernières LR au service des comptes. S'il ne répond pas, on garde ce qu'on montrait. */
+  async function lireLesDernieres() {
+    demandeDesDernieres += 1;
+    const numero = demandeDesDernieres;
+    const reponse = await app.compte.lireLesDernieresLR(DERNIERES_LR_MONTREES);
+    if (numero !== demandeDesDernieres || app.ecran !== 'cartes' || !reponse.ok) return;
+    dernieresLR = dernieresLRLues(app.serie, reponse.lr, Date.now());
+    montrerLesDernieres();
+  }
+
   function ouvrirLePresentoir() {
     const etat = ouverture.etat();
     if (etat === 'ouverture' || etat === 'cartes' || demande) return; // on ne change pas de booster pendant qu'il s'ouvre
@@ -719,12 +780,17 @@ export function creerCartes(app) {
     montrerLesPacks();
     montrerLaSemaine();
     montrerLesBoutons();
-    // De temps en temps, une carte de la semaine brille toute seule.
-    if (!arreterLesClinsDOeil) arreterLesClinsDOeil = faireBrillerLesCartes(cartesDeSemaine);
+    montrerLesDernieres(); // celles qu'on avait, en attendant celles qu'on demande
+    lireLesDernieres();
+    // De temps en temps, une carte de la semaine, ou une des dernières LR, brille toute seule (une à la fois).
+    if (!arreterLesClinsDOeil) arreterLesClinsDOeil = faireBrillerLesCartes(semaine.parentElement);
     clearInterval(horloge);
+    let secondes = 0;
     horloge = setInterval(() => {
       montrerLesAvoirs();
       montrerLesBoutons(); // un booster vient peut-être d'arriver
+      secondes += 1;
+      if (secondes % 30 === 0) remettreLesHeures();
     }, 1000);
   }
 
@@ -738,6 +804,8 @@ export function creerCartes(app) {
     fermerLePresentoir();
     ouverture.vider();
     cartesDeSemaine.replaceChildren();
+    listeDesDernieres.replaceChildren(); // les cartes ne restent pas dans la page quand on est ailleurs
+    demandeDesDernieres += 1;
     affiche = undefined;
     autre.hidden = true;
     acheter.hidden = true;

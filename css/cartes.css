@@ -2447,6 +2447,27 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   color: var(--doux);
 }
 
+/* ---------- Les dernières LR, chez tous les joueurs (hors maquette) ----------
+   Sous les LR de la semaine : les dernières LR sorties d'un booster, leur joueur (un lien vers son profil s'il le
+   montre) et depuis quand. Les cases reprennent celles de la semaine (« .semaine__case »). */
+
+.dernieres-lr__liste {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 132px));
+  gap: 18px 16px;
+}
+
+.dernieres-lr__pseudo {
+  color: var(--clair);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Les cartes d'un joueur, sur son profil (hors maquette) ----------
    Cinq cartes en éventail, comme en main : la première au centre et par-dessus, les autres de part et d'autre,
    de plus en plus penchées (« --place », de -2 à 2, et « --descente » sont posés par js/ecran-joueur.js). Au
@@ -2700,6 +2721,12 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   }
 
   /* Les LR de la semaine : cinq petites cartes sur une ligne, leur nom dessous. */
+  /* Les dernières LR : trois par ligne, leur nom et leur joueur dessous. */
+  .dernieres-lr__liste {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+
   .semaine__liste {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;

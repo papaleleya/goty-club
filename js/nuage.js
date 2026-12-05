@@ -370,6 +370,30 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       return Array.isArray(reponse.donnees) ? { ok: true, preferees: reponse.donnees } : { ok: false, erreur: 'disparu' };
     },
 
+    // ---------- La communauté (le point 13 de outils/comptes.sql) ----------
+    // Trois demandes ouvertes à tout le monde, connecté ou non.
+
+    /**
+     * Les joueurs qui montrent leur profil et dont le pseudo commence par « debut » : { ok: true, joueurs }, la
+     * réponse du service, à relire (voir joueursTrouves dans js/communaute.js).
+     */
+    async chercherDesJoueurs(debut) {
+      const reponse = await appel('POST', '/rest/v1/rpc/chercher_des_joueurs', { corps: { le_debut: String(debut) } });
+      return reussie(reponse) ? { ok: true, joueurs: Array.isArray(reponse.donnees) ? reponse.donnees : [] } : echec(reponse);
+    },
+
+    /** Les derniers avis de tous les joueurs : { ok: true, avis }, à relire (voir derniersAvisLus dans js/avis.js). */
+    async lireLesDerniersAvis(combien) {
+      const reponse = await appel('POST', '/rest/v1/rpc/derniers_avis', { corps: { combien } });
+      return reussie(reponse) ? { ok: true, avis: Array.isArray(reponse.donnees) ? reponse.donnees : [] } : echec(reponse);
+    },
+
+    /** Les dernières LR sorties d'un booster : { ok: true, lr }, à relire (voir dernieresLRLues dans js/communaute.js). */
+    async lireLesDernieresLR(combien) {
+      const reponse = await appel('POST', '/rest/v1/rpc/dernieres_lr', { corps: { combien } });
+      return reussie(reponse) ? { ok: true, lr: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
     /**
      * Les cartes que le service connaît, pour qui veut le vérifier sans être connecté : { ok: true, etat }, où
      * « etat » vaut { empreinte, cartes, boosters }, ou null si rien n'est installé.
