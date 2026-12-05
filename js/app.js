@@ -120,6 +120,7 @@ const essaiSuivi = lienSuivi === 'entrer' || lienSuivi === 'lr'; // même si le 
 const enEssai = essaiSuivi || lireLEssai(stockageDuNavigateur());
 const goatyOuvert = mondeOuvert('goaty', location.hostname, GOATY_GAMES_EN_LIGNE, enEssai);
 document.documentElement.toggleAttribute('data-goaty-ouvert', goatyOuvert);
+app.goatyOuvert = goatyOuvert; // le profil d'un joueur ne montre ses cartes que là où elles sont ouvertes
 document.documentElement.toggleAttribute('data-goaty-essai', enEssai && !GOATY_GAMES_EN_LIGNE);
 // L'essai des LR (voir MOT_DES_LR dans js/menu.js) : sur un appareil entré par ce lien-là, chaque booster est
 // gratuit et contient une LR. L'écran des boosters le lit ici ; « data-goaty-lr » montre la ligne qui le dit.

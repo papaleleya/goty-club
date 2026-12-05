@@ -13,7 +13,7 @@
 // LR, ce que le service ne donne à personne. Les cartes y sont donc tirées dans le navigateur, comme avant, et ne
 // sont gardées nulle part : elles disparaissent quand la page se ferme.
 
-import { classeurLu, classeurVide, exemplairesDe, ouvrirUnBooster, pretPourUneLR, reglesPourLeService, vendre, vendreLesDoublons } from './cartes.js';
+import { classeurLu, classeurVide, exemplairesDe, ouvrirUnBooster, prefereesLues, pretPourUneLR, reglesPourLeService, vendre, vendreLesDoublons } from './cartes.js';
 import { empreinte, messageDErreur } from './comptes.js';
 
 /** Si le classeur a été lu il y a moins longtemps que ça, on ne le redemande pas en changeant d'écran. */
@@ -69,6 +69,9 @@ function motAuHasard() {
  * - decale   : vrai si le service n'a pas les mêmes cartes que cette page (elle est restée ouverte pendant une
  *              mise à jour du site : il faut la recharger) ;
  * - occupe   : vrai pendant qu'une demande est en route.
+ * preferees() rend les cartes que la personne montre sur son profil public, dans l'ordre (la première au centre de
+ * l'éventail), ou null tant qu'on ne les a pas lues : lireLesPreferees() les demande (voir le point 12 de
+ * outils/comptes.sql).
  */
 export function creerClasseur({ compte, serie, boosters, essaiDesLR = false, horloge = () => Date.now(), hasard = Math.random, mot = motAuHasard }) {
   const bacASable = essaiDesLR === true;
@@ -87,6 +90,9 @@ export function creerClasseur({ compte, serie, boosters, essaiDesLR = false, hor
   let regarde = false; // vrai tant qu'un écran des cartes est affiché
   let lecture = null; // la lecture du classeur en cours, s'il y en a une
   let derniereLecture = 0;
+  let preferees = null; // les cartes qu'elle montre sur son profil (voir « preferees », plus haut)
+  let lectureDesPreferees = null; // leur lecture en cours, s'il y en a une
+  let choix = false; // vrai pendant qu'un choix de cartes à montrer est en route
   let enSuspens = null; // une ouverture dont la réponse n'est jamais arrivée : { booster, avecDesGemmes, mot }
   const ecouteurs = new Set();
 
@@ -119,6 +125,8 @@ export function creerClasseur({ compte, serie, boosters, essaiDesLR = false, hor
     lecture = null;
     derniereLecture = 0;
     enSuspens = null;
+    preferees = null;
+    lectureDesPreferees = null;
     prevenir();
     if (pseudo !== '' && regarde) actualiser();
   }
@@ -158,6 +166,51 @@ export function creerClasseur({ compte, serie, boosters, essaiDesLR = false, hor
     })();
     lecture = cette;
     return cette;
+  }
+
+  /**
+   * Demande au service les cartes que la personne montre sur son profil. Une seule lecture à la fois. Rend une
+   * promesse : true si elles sont arrivées. Si le service ne les rend pas, elles restent inconnues (null).
+   */
+  function lireLesPreferees() {
+    if (bacASable) return Promise.resolve(false);
+    suivreLeCompte();
+    if (qui === '') return Promise.resolve(false);
+    if (lectureDesPreferees) return lectureDesPreferees;
+    const pour = qui;
+    const cette = (async () => {
+      const reponse = await compte.lireMesCartesPreferees();
+      if (lectureDesPreferees === cette) lectureDesPreferees = null;
+      if (pour !== qui) return false;
+      const lues = reponse.ok ? prefereesLues(reponse.preferees, serie) : null;
+      if (!lues) return false;
+      preferees = lues;
+      prevenir();
+      return true;
+    })();
+    lectureDesPreferees = cette;
+    return cette;
+  }
+
+  /**
+   * Choisit les cartes que la personne montre sur son profil (cinq au plus, parmi les siennes ; la première au
+   * centre de l'éventail) : { ok: true } ou { ok: false, erreur }. 'occupe' : un choix est déjà en route.
+   */
+  async function choisirLesPreferees(cartes) {
+    if (bacASable) return { ok: false, erreur: 'sans-compte' };
+    if (choix) return { ok: false, erreur: 'occupe' };
+    suivreLeCompte();
+    if (qui === '') return { ok: false, erreur: 'sans-compte' };
+    const pour = qui;
+    choix = true;
+    const reponse = await compte.choisirMesCartesPreferees(cartes);
+    choix = false;
+    if (pour !== qui) return { ok: false, erreur: 'session' };
+    const lues = reponse.ok ? prefereesLues(reponse.preferees, serie) : null;
+    if (!lues) return { ok: false, erreur: reponse.ok ? 'panne' : reponse.erreur };
+    preferees = lues;
+    prevenir();
+    return { ok: true };
   }
 
   /**
@@ -312,5 +365,11 @@ export function creerClasseur({ compte, serie, boosters, essaiDesLR = false, hor
     ouvrir,
     vendreDesDoubles,
     vendreLesDoubles,
+    /** Les cartes que la personne montre sur son profil, ou null tant qu'on ne les a pas lues. */
+    preferees() {
+      return bacASable || preferees === null ? null : preferees.slice();
+    },
+    lireLesPreferees,
+    choisirLesPreferees,
   };
 }

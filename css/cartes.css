@@ -2447,6 +2447,126 @@ html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   color: var(--doux);
 }
 
+/* ---------- Les cartes d'un joueur, sur son profil (hors maquette) ----------
+   Cinq cartes en éventail, comme en main : la première au centre et par-dessus, les autres de part et d'autre,
+   de plus en plus penchées (« --place », de -2 à 2, et « --descente » sont posés par js/ecran-joueur.js). Au
+   survol, une carte se lève. Dessous, deux jetons (ses cartes, ce que vaut sa collection) et ses raretés hautes.
+   Ce sont de vraies cartes, au repos : de temps en temps, l'une d'elles brille. Le profil porte « Nuit bleue », ou
+   la couleur que son joueur a choisie : le premier jeton la suit. */
+
+.eventail {
+  --ecart: 27px;
+  --largeur: 96px;
+  --angle: 8deg;
+  position: relative;
+  height: 182px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 600px) {
+  .eventail {
+    --ecart: 92px;
+    --largeur: 158px;
+    --angle: 10deg;
+    height: 290px;
+  }
+}
+
+.eventail__carte {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: var(--largeur);
+  margin-left: calc(var(--largeur) / -2);
+  transform-origin: 50% 125%;
+  rotate: calc(var(--place) * var(--angle));
+  translate: calc(var(--place) * var(--ecart)) var(--descente);
+  transition: translate 0.22s ease;
+}
+
+@media (hover: hover) {
+  .eventail__carte:hover {
+    translate: calc(var(--place) * var(--ecart)) calc(var(--descente) - 26px);
+    z-index: 30 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eventail__carte {
+    transition: none;
+  }
+}
+
+.cartes-du-joueur {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.cartes-du-joueur__jeton {
+  box-sizing: border-box;
+  flex: 1 1 120px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--rayon-tuile);
+  border: 1px solid var(--bord);
+  background: var(--creux);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cartes-du-joueur__nombre {
+  font: 900 32px/1 var(--police-titre);
+  color: var(--orange);
+}
+
+.cartes-du-joueur__jeton--gemmes .cartes-du-joueur__nombre {
+  color: #9FE4FF;
+}
+
+.cartes-du-joueur__mot {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--doux);
+}
+
+.cartes-du-joueur__mot .gemme {
+  font-size: 15px;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+.cartes-du-joueur__raretes {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cartes-du-joueur__raretes li {
+  padding: 4px 12px;
+  border-radius: var(--rayon-rond);
+  border: 1px solid var(--teinte);
+  background: var(--creux);
+  color: var(--teinte);
+  font: 700 13px/18px var(--police-texte);
+}
+
+@media (min-width: 600px) {
+  .cartes-du-joueur__raretes {
+    flex: 0 1 auto;
+    align-self: center;
+  }
+}
+
 /* ---------- Sur téléphone ---------- */
 
 @media (max-width: 600px) {

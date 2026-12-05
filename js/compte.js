@@ -701,6 +701,16 @@ export function creerCompte({
     return avecMaConnexion((connexion) => nuage.vendreMesDoubles(connexion));
   }
 
+  /** Les cartes que la personne connectée montre sur son profil : { ok: true, preferees }. */
+  function lireMesCartesPreferees() {
+    return avecMaConnexion((connexion) => nuage.lireMesCartesPreferees(connexion));
+  }
+
+  /** Choisit les cartes que la personne connectée montre sur son profil : { ok: true, preferees }. */
+  function choisirMesCartesPreferees(cartes) {
+    return avecMaConnexion((connexion) => nuage.choisirMesCartesPreferees(connexion, cartes));
+  }
+
   // ---------- Le mot de passe ----------
 
   /**
@@ -784,6 +794,12 @@ export function creerCompte({
     ouvrirUnBooster,
     vendreDesDoubles,
     vendreMesDoubles,
+    /** Ce que le profil public d'un joueur montre de ses cartes, d'après son pseudo. Pas besoin d'être connecté. */
+    lireLesCartesDUnJoueur(pseudo) {
+      return ouvert && nuage ? nuage.lireLesCartesDUnJoueur(pseudo) : Promise.resolve({ ok: false, erreur: 'panne' });
+    },
+    lireMesCartesPreferees,
+    choisirMesCartesPreferees,
     changerLeMotDePasse,
   };
 }

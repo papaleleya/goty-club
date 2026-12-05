@@ -6,8 +6,10 @@
 // comptes, et c'est lui qui fait les ventes (voir js/classeur.js) : sans compte, on n'en a pas.
 // Les cartes qui manquent ne se montrent pas au public pour l'instant (voir MANQUANTES_EN_LIGNE) : en ligne, on
 // ne voit que les siennes.
+// En grand, une carte qu'on a peut aussi se montrer sur son profil public, en éventail : cinq au plus, la première
+// au centre (« Montrer sur mon profil », voir le point 12 de outils/comptes.sql).
 
-import { RARETES, bilanDuClasseur, boostersDUneCarte, exemplairesDe, valeurDe } from './cartes.js';
+import { RARETES, auCentre, avecCetteCarte, bilanDuClasseur, boostersDUneCarte, exemplairesDe, sansCetteCarte, valeurDe } from './cartes.js';
 import { messageDesCartes } from './classeur.js';
 import { creerCarteJeu, enMilliers, eveiller, faireBrillerLesCartes, pencherLesCartes } from './carte-jeu.js';
 import { FICHIERS_DES_SONS, jouerUnSonDesCartes } from './sons-cartes.js';
@@ -50,6 +52,28 @@ const tantDeDoubles = (nombre) => `${enMilliers(nombre)} ${nombre > 1 ? 'doubles
 
 /** Un nom entre guillemets, avec leurs espaces insécables : « RPG ». */
 const entreGuillemets = (nom) => `« ${nom} »`;
+
+/** « A », « A et B », « A, B et C ». */
+function enumeration(mots) {
+  if (mots.length <= 1) return mots.join('');
+  return `${mots.slice(0, -1).join(', ')} et ${mots[mots.length - 1]}`;
+}
+
+/**
+ * Ce que la carte en grand dit de sa place sur le profil public : « place », son rang parmi les cartes montrées
+ * (0 : au centre de l'éventail ; -1 : elle n'y est pas) ; « visible » : ce que le compte dit du profil public
+ * (faux : personne ne le voit pour l'instant).
+ */
+export function phraseDeLaPlace(place, visible) {
+  if (place < 0) return '';
+  const ou = place === 0 ? "Elle est au centre de l'éventail, sur ton profil." : "Elle est dans l'éventail de ton profil.";
+  return visible === false ? `${ou} Ton profil n'est montré à personne pour l'instant.` : ou;
+}
+
+/** Ce qu'on dit quand elle montre déjà cinq cartes : lesquelles, pour qu'elle en retire une. */
+export function phraseDesCinq(titres) {
+  return `Tu montres déjà cinq cartes sur ton profil${titres.length > 0 ? ` : ${enumeration(titres)}` : ''}. Retires-en une d'abord.`;
+}
 
 /** Ce qu'on cherche dans une carte : le nom du jeu, son studio et son année, sans accents ni majuscules. */
 const textesDesCartes = new WeakMap();
@@ -156,6 +180,9 @@ export function creerCollection(app) {
   const resume = document.getElementById('carte-vue-resume');
   const vendreUne = document.getElementById('carte-vue-vendre');
   const texteDeLaVenteDUne = document.getElementById('carte-vue-vendre-texte');
+  const placeSurLeProfil = document.getElementById('carte-vue-profil');
+  const montrerSurLeProfil = document.getElementById('carte-vue-montrer');
+  const mettreAuCentre = document.getElementById('carte-vue-centre');
   const feuilleter = document.getElementById('collection-feuilleter');
 
   // Les cartes qui manquent ne se montrent pas au public pour l'instant (voir MANQUANTES_EN_LIGNE) : ni les deux
@@ -172,6 +199,8 @@ export function creerCollection(app) {
   let arreterLesClinsDOeil = null;
   let attente = 0; // le minuteur de la recherche
   let vente = false; // vrai pendant qu'une vente attend la réponse du service
+  let choixEnCours = false; // vrai pendant qu'un choix de cartes à montrer attend la réponse du service
+  let messageDuProfil = ''; // ce que la carte en grand dit une fois de son profil (une panne, cinq cartes déjà…)
   let vu = null; // le classeur que la grille montre, et le statut qu'il avait : pour ne la refaire que s'il a changé
   let statutVu = '';
 
@@ -296,8 +325,11 @@ export function creerCollection(app) {
   // Le classeur vient de changer (il est arrivé, quelqu'un s'est connecté, une vente est faite) : l'écran suit.
   app.cartes.ecouter(() => {
     if (app.ecran !== 'collection') return;
-    if (app.classeur === vu && service().statut === statutVu) montrerLeBilan();
-    else montrerLeClasseur();
+    if (app.classeur === vu && service().statut === statutVu) {
+      montrerLeBilan();
+      // Les cartes qu'elle montre sur son profil sont peut-être arrivées : la carte en grand le dit.
+      if (carteOuverte) montrerLaCarte();
+    } else montrerLeClasseur();
   });
   // Sans compte : la fenêtre du compte s'ouvre par-dessus la page. Une fois connecté, le classeur arrive tout seul.
   document.getElementById('collection-creer').addEventListener('click', () => app.ecranDuCompte.ouvrir('inscription'));
@@ -411,13 +443,65 @@ export function creerCollection(app) {
     ecrire(boostersDeLaCarte, aDire ? texteDesBoosters(nomsDes(false), nomsDes(true)) : '');
     vendreUne.hidden = exemplaires < 2 || service().statut !== 'pret';
     ecrire(texteDeLaVenteDUne, `Vendre un double : +${enMilliers(valeurDe(carte))}`);
+    montrerLaPlaceSurLeProfil(exemplaires > 0);
+  }
+
+  /**
+   * Sa place sur le profil public : « Montrer sur mon profil », ou « Retirer de mon profil » et « Mettre au
+   * centre ». Seulement pour une carte qu'on a, une fois qu'on sait lesquelles on montre déjà.
+   */
+  function montrerLaPlaceSurLeProfil(aElle) {
+    const preferees = app.cartes.preferees();
+    const possible = aElle && service().statut === 'pret' && preferees !== null;
+    const place = possible ? preferees.indexOf(carteOuverte.id) : -1;
+    montrerSurLeProfil.hidden = !possible;
+    ecrire(montrerSurLeProfil, place >= 0 ? 'Retirer de mon profil' : 'Montrer sur mon profil');
+    mettreAuCentre.hidden = !possible || place <= 0;
+    montrerSurLeProfil.disabled = choixEnCours;
+    mettreAuCentre.disabled = choixEnCours;
+    const texte = messageDuProfil || (possible ? phraseDeLaPlace(place, app.compte.etat().visible) : '');
+    placeSurLeProfil.hidden = texte === '';
+    ecrire(placeSurLeProfil, texte);
+  }
+
+  /** Une carte montrée sort du profil ; une autre y entre, au centre (null s'il y en a déjà cinq). */
+  const retirerOuMontrer = (preferees, id) => (preferees.includes(id) ? sansCetteCarte(preferees, id) : avecCetteCarte(preferees, id));
+
+  /**
+   * Change les cartes montrées sur le profil : « calculer » reçoit celles d'aujourd'hui et la carte ouverte, et
+   * rend les nouvelles (ou null s'il y en a déjà cinq). Le service les garde ; la carte en grand suit.
+   */
+  async function changerLeProfil(calculer) {
+    const preferees = app.cartes.preferees();
+    if (!carteOuverte || choixEnCours || preferees === null) return;
+    const id = carteOuverte.id;
+    const retiree = calculer === retirerOuMontrer && preferees.includes(id);
+    const nouvelles = calculer(preferees, id);
+    if (nouvelles === null) {
+      app.sons.jouer('erreur');
+      messageDuProfil = phraseDesCinq(preferees.map((une) => app.serie.parId.get(une)).filter(Boolean).map((une) => une.title));
+      montrerLaCarte();
+      return;
+    }
+    choixEnCours = true;
+    messageDuProfil = '';
+    montrerLaCarte();
+    const resultat = await app.cartes.choisirLesPreferees(nouvelles);
+    choixEnCours = false;
+    app.sons.jouer(resultat.ok ? 'copie' : 'erreur');
+    if (!resultat.ok) messageDuProfil = messageDesCartes(resultat.erreur);
+    else if (retiree) messageDuProfil = "Elle n'est plus sur ton profil.";
+    if (carteOuverte && carteOuverte.id === id) montrerLaCarte();
   }
 
   function ouvrirLaCarte(id) {
     const carte = app.serie.parId.get(id);
     if (!carte) return;
     carteOuverte = carte;
+    messageDuProfil = '';
     const aElle = exemplairesDe(app.classeur, id) > 0;
+    // Les cartes qu'elle montre sur son profil : demandées une fois, la première fois qu'elle ouvre une des siennes.
+    if (aElle && app.cartes.preferees() === null) app.cartes.lireLesPreferees();
     const grande = creerCarteJeu(carte, { jaquettes: app.jaquettes, place: LARGEUR_DE_LA_GRANDE_CARTE, eteinte: !aElle });
     if (aElle) eveiller(grande); // en grand, la carte qu'on a brille sans arrêt : il n'y en a qu'une
     placeDeLaCarte.replaceChildren(grande);
@@ -459,6 +543,8 @@ export function creerCollection(app) {
   resume.addEventListener('click', () => {
     if (carteOuverte && app.fiche) app.fiche.ouvrir(carteOuverte.id);
   });
+  montrerSurLeProfil.addEventListener('click', () => changerLeProfil(retirerOuMontrer));
+  mettreAuCentre.addEventListener('click', () => changerLeProfil(auCentre));
   vendreUne.addEventListener('click', async () => {
     if (!carteOuverte) return;
     const id = carteOuverte.id;

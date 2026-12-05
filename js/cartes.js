@@ -995,3 +995,46 @@ export function classeurLu(donnees, maintenant = 0) {
     maintenant,
   );
 }
+
+// ---------- Les cartes d'un joueur sur son profil public ----------
+//
+// Un joueur qui montre son profil y montre aussi cinq cartes, en éventail : celles qu'il choisit dans sa
+// collection (« Montrer sur mon profil », dans la carte en grand), la première au centre. Tant qu'il n'en a choisi
+// aucune, ce sont ses cinq plus rares. C'est le service des comptes qui garde ce choix (le point 12 de
+// outils/comptes.sql) et qui refuse une carte qu'on n'a pas.
+
+/** Le nombre de cartes qu'un joueur montre sur son profil, au plus. */
+export const CARTES_DU_PROFIL = 5;
+
+/**
+ * Relit les cartes qu'un joueur montre, telles que le service les rend : les identifiants de cartes du site,
+ * chacune une fois, dans l'ordre, cinq au plus. Rend null si ce n'est pas une liste.
+ */
+export function prefereesLues(donnees, serie) {
+  if (!Array.isArray(donnees)) return null;
+  const lues = [];
+  for (const id of donnees) {
+    if (typeof id === 'string' && serie.parId.has(id) && !lues.includes(id)) lues.push(id);
+  }
+  return lues.slice(0, CARTES_DU_PROFIL);
+}
+
+/**
+ * Les cartes montrées, avec celle-ci en plus, au centre de l'éventail (la première). Rend null s'il y en a déjà
+ * cinq. Une carte déjà montrée passe au centre.
+ */
+export function avecCetteCarte(preferees, id) {
+  if (preferees.includes(id)) return auCentre(preferees, id);
+  if (preferees.length >= CARTES_DU_PROFIL) return null;
+  return [id, ...preferees];
+}
+
+/** Les cartes montrées, sans celle-ci. */
+export function sansCetteCarte(preferees, id) {
+  return preferees.filter((une) => une !== id);
+}
+
+/** Les cartes montrées, celle-ci au centre de l'éventail (la première), les autres dans leur ordre. */
+export function auCentre(preferees, id) {
+  return [id, ...preferees.filter((une) => une !== id)];
+}

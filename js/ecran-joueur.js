@@ -8,14 +8,19 @@
 // sans lui faire confiance (voir profilLu dans js/joueur.js). Ses avis sont demandés en même temps, à part (voir
 // lireLesAvisDUnJoueur) : s'ils n'arrivent pas, le profil s'affiche sans eux. Tout ce qui vient du joueur (son pseudo, les titres
 // de ses jeux) est écrit comme un texte, jamais comme du HTML.
+// Ses cartes aussi (voir lireLesCartesDUnJoueur), là où les cartes sont ouvertes : cinq cartes en éventail, celles
+// qu'il a choisies dans sa collection (sinon ses plus rares), et ce que vaut sa collection.
 
 import { avisDUnJoueurLus, favorisLus, phraseDesAvisDUnJoueur } from './avis.js';
+import { creerCarteJeu, faireBrillerLesCartes, pencherLesCartes } from './carte-jeu.js';
 import { copierGabarit, creer, ecrire, poserAvatar, poserImage, poserJaquette } from './dom.js';
 import { jeuDuCatalogue } from './fiche.js';
 import {
   PREFERES_SUR_LA_CARTE,
   adresseDuJoueur,
+  aideDesCartes,
   anneesEnCommun,
+  cartesDuJoueurLues,
   chiffresDuJoueur,
   deQui,
   goatDuJoueur,
@@ -24,6 +29,7 @@ import {
   memeJoueur,
   phraseEnCommun,
   profilLu,
+  raretesHautes,
   vainqueursDuJoueur,
 } from './joueur.js';
 import { compter, numero, premiereAnneeLibre } from './logique.js';
@@ -41,6 +47,14 @@ const TITRE_DE_L_ONGLET = 'GOTY Club · Profil d\'un joueur';
 /** La largeur d'une jaquette à l'écran, dite au navigateur pour qu'il choisisse la bonne image. */
 const PLACE_DU_GOAT = '(min-width: 600px) 150px, 44px';
 const PLACE_D_UN_GOTY = '(min-width: 600px) 160px, 30vw';
+const PLACE_D_UNE_CARTE = '(min-width: 600px) 158px, 96px';
+
+/**
+ * La place de chaque carte dans l'éventail, de la première (au centre) à la cinquième : -2 tout à gauche, 2 tout à
+ * droite. Plus une carte est loin du centre, plus elle penche et plus elle descend ; celles de droite passent
+ * par-dessus celles de gauche.
+ */
+const PLACES_DANS_L_EVENTAIL = [0, -1, 1, -2, 2];
 
 export function creerJoueur(app) {
   const element = (id) => document.getElementById(id);
@@ -58,6 +72,9 @@ export function creerJoueur(app) {
   const zoneCommune = element('joueur-commun');
   const boutonCommun = element('joueur-commun-bouton');
   const boutonSecond = element('joueur-commun-second');
+  const blocDesCartes = element('joueur-cartes');
+  const eventail = element('joueur-eventail');
+  const suiteDesCartes = element('joueur-cartes-suite');
   const blocDesFavoris = element('joueur-favoris');
   const zoneDesBlocs = element('joueur-blocs');
   const blocDesJeux = element('joueur-jeux');
@@ -69,6 +86,9 @@ export function creerJoueur(app) {
 
   let profil = null; // le dernier profil reçu (voir profilLu dans js/joueur.js)
   let avis = null; // les avis de ce joueur (voir avisDUnJoueurLus dans js/avis.js), ou null s'il n'y en a pas à montrer
+  let cartes = null; // ses cartes (voir cartesDuJoueurLues dans js/joueur.js), ou null s'il n'y en a pas à montrer
+  let cartesAffichees = null; // celles qui sont à l'écran, pour ne pas les redessiner sans raison
+  let arreterLesClinsDOeil = () => {};
   let avisAffiches = null; // ceux qui sont à l'écran, pour ne pas les redessiner sans raison
   let joueurDesAvis = ''; // et le joueur qui les a donnés
   let frais = false; // vrai tant qu'on n'a pas quitté l'écran depuis qu'il est arrivé
@@ -248,6 +268,38 @@ export function creerJoueur(app) {
     return new Set(enCommun);
   }
 
+  /** Ses cartes : cinq cartes en éventail, et dessous, combien il en a, ce que vaut sa collection, ses raretés hautes. */
+  function dessinerLesCartes() {
+    arreterLesClinsDOeil();
+    eventail.replaceChildren(
+      ...cartes.preferees.map((carte, rang) => {
+        const place = PLACES_DANS_L_EVENTAIL[rang];
+        const emplacement = creer('li', 'eventail__carte');
+        emplacement.style.setProperty('--place', String(place));
+        emplacement.style.setProperty('--descente', `${place * place * 5 + Math.abs(place) * 4}px`);
+        emplacement.style.zIndex = String(10 - Math.abs(place) * 2 + (place > 0 ? 1 : 0));
+        emplacement.append(creerCarteJeu(carte, { jaquettes: app.jaquettes, place: PLACE_D_UNE_CARTE }));
+        return emplacement;
+      }),
+    );
+    // De temps en temps, l'une de ses cartes rares brille (voir faireBrillerLesCartes).
+    arreterLesClinsDOeil = faireBrillerLesCartes(eventail);
+    ecrire(element('joueur-cartes-nombre'), enMilliers(cartes.cartes));
+    ecrire(element('joueur-cartes-sur'), `${cartes.cartes > 1 ? 'cartes' : 'carte'} sur ${enMilliers(app.serie.cartes.length)}`);
+    ecrire(element('joueur-cartes-valeur'), enMilliers(cartes.valeur));
+    const hautes = raretesHautes(cartes.raretes);
+    const pastilles = element('joueur-cartes-raretes');
+    pastilles.hidden = hautes.length === 0;
+    pastilles.replaceChildren(
+      ...hautes.map(({ rarete, nombre }) => {
+        const pastille = creer('li', '', `${enMilliers(nombre)} ${rarete.sigle}`);
+        pastille.dataset.rarete = rarete.id;
+        return pastille;
+      }),
+    );
+    cartesAffichees = cartes;
+  }
+
   function dessiner() {
     // Le focus était sur le titre de l'attente, qui va disparaître : celui de la carte le reprend.
     const avaitLeFocus = zoneDeLEtat.contains(document.activeElement);
@@ -257,6 +309,21 @@ export function creerJoueur(app) {
 
     dessinerLaCarte();
     const enCommun = dessinerLeCommun(elus);
+
+    // Ses cartes, en éventail : celles qu'il a choisies dans sa collection, sinon ses plus rares.
+    const aDesCartes = Boolean(cartes);
+    blocDesCartes.hidden = !aDesCartes;
+    if (aDesCartes) {
+      const leMien = estLeMien(pseudo);
+      ecrire(element('gc-joueur-cartes'), `Les cartes ${deQui(pseudo)}`);
+      ecrire(element('joueur-cartes-aide'), aideDesCartes({ choisies: cartes.choisies, leMien }));
+      suiteDesCartes.hidden = !leMien;
+      if (cartesAffichees !== cartes) dessinerLesCartes();
+    } else if (cartesAffichees) {
+      arreterLesClinsDOeil();
+      eventail.replaceChildren();
+      cartesAffichees = null;
+    }
 
     // Ses jeux préférés : ceux qu'il a choisis, chacun avec l'avis qu'il en a donné. Le titre d'un jeu ouvre sa fiche.
     blocDesFavoris.hidden = profil.favoris.length === 0;
@@ -289,7 +356,7 @@ export function creerJoueur(app) {
       avisAffiches = avis;
       joueurDesAvis = pseudo;
     }
-    zoneDesBlocs.hidden = blocDesFavoris.hidden && blocDesJeux.hidden && blocDesGoats.hidden && blocDesAvis.hidden;
+    zoneDesBlocs.hidden = blocDesCartes.hidden && blocDesFavoris.hidden && blocDesJeux.hidden && blocDesGoats.hidden && blocDesAvis.hidden;
 
     // Sa liste de GOTY, par époque.
     const epoques = gotyParDecennie(app.nommes, profil.liste);
@@ -308,7 +375,7 @@ export function creerJoueur(app) {
       }),
     );
 
-    const rien = elus === 0 && classement.length === 0 && vainqueurs.length === 0 && !aDesAvis && profil.favoris.length === 0;
+    const rien = elus === 0 && classement.length === 0 && vainqueurs.length === 0 && !aDesAvis && profil.favoris.length === 0 && !aDesCartes;
     vide.hidden = !rien;
     ecrire(vide, rien ? `${pseudo} n'a encore élu aucun GOTY ni terminé de tournoi.` : '');
 
@@ -327,10 +394,16 @@ export function creerJoueur(app) {
     else {
       profil = null;
       avis = null;
+      cartes = null;
       montrerLEtat('attente', pseudo);
     }
-    // Son profil et ses avis sont deux demandes, envoyées ensemble.
-    const [reponse, reponseDesAvis] = await Promise.all([app.compte.lireUnProfil(pseudo), app.compte.lireLesAvisDUnJoueur(pseudo)]);
+    // Son profil, ses avis et ses cartes sont trois demandes, envoyées ensemble. Ses cartes, seulement là où les
+    // cartes sont ouvertes.
+    const [reponse, reponseDesAvis, reponseDesCartes] = await Promise.all([
+      app.compte.lireUnProfil(pseudo),
+      app.compte.lireLesAvisDUnJoueur(pseudo),
+      app.goatyOuvert ? app.compte.lireLesCartesDUnJoueur(pseudo) : Promise.resolve({ ok: true, cartes: null }),
+    ]);
     if (numeroDeLaDemande !== demande || app.ecran !== 'joueur') return; // on est passé à autre chose entre-temps
     if (!reponse.ok) {
       // Le service ne répond pas : on garde ce qu'on montrait déjà, s'il y avait quelque chose.
@@ -341,6 +414,7 @@ export function creerJoueur(app) {
     if (!lu) {
       profil = null;
       avis = null;
+      cartes = null;
       frais = false;
       montrerLEtat(estLeMien(pseudo) ? 'cache' : 'introuvable', pseudo);
       return;
@@ -350,6 +424,8 @@ export function creerJoueur(app) {
     frais = true;
     // Ses avis : si le service ne les a pas rendus cette fois, on garde ceux qu'on montrait déjà.
     if (reponseDesAvis.ok) avis = avisDUnJoueurLus(app.catalogue, reponseDesAvis.avis);
+    // Ses cartes : pareil.
+    if (reponseDesCartes.ok) cartes = cartesDuJoueurLues(app.serie, reponseDesCartes.cartes);
     // L'adresse reprend le pseudo tel que le joueur l'écrit (« #joueur-mika » devient « #joueur-Mika »).
     if (app.joueur !== lu.pseudo) {
       app.joueur = lu.pseudo;
@@ -368,6 +444,9 @@ export function creerJoueur(app) {
   boutonSecond.addEventListener('click', () => {
     if (secondGeste) secondGeste();
   });
+  // Sur son propre profil : de quoi aller choisir les cartes qu'on y montre.
+  element('joueur-cartes-collection').addEventListener('click', () => app.aller('collection'));
+  pencherLesCartes(eventail);
 
   // La fenêtre du compte se referme. Si le bouton qui l'avait ouverte a disparu entre-temps (le profil a été
   // caché, ou montré, derrière elle), le focus n'a plus où revenir : le titre qui se voit le reprend.
@@ -426,6 +505,10 @@ export function creerJoueur(app) {
     frais = false;
     demande += 1;
     listeDesAvis.replier();
+    // Ses cartes ne brillent plus quand on est ailleurs ; à la prochaine visite, elles seront redessinées.
+    arreterLesClinsDOeil();
+    arreterLesClinsDOeil = () => {};
+    cartesAffichees = null;
   }
 
   return { afficher, reinitialiser };

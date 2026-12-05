@@ -538,6 +538,28 @@
       </div>
 
       <div class="tournois" id="joueur-blocs" hidden>
+        <!-- Ses cartes (hors maquette) : cinq cartes en éventail, celles qu'il a choisies dans sa collection (sinon
+             ses plus rares), le nombre de ses cartes, ce que vaut sa collection, et ses LR, UR et SSR. Écrit par
+             js/ecran-joueur.js, là où les cartes sont ouvertes. -->
+        <section class="tournoi tournoi--large" id="joueur-cartes" aria-labelledby="gc-joueur-cartes" hidden>
+          <h2 class="tournoi__titre" id="gc-joueur-cartes"></h2>
+          <p class="tournoi__aide" id="joueur-cartes-aide"></p>
+          <ul class="eventail" id="joueur-eventail"></ul>
+          <div class="cartes-du-joueur" id="joueur-cartes-compte">
+            <p class="cartes-du-joueur__jeton">
+              <strong class="cartes-du-joueur__nombre" id="joueur-cartes-nombre"></strong>
+              <span class="cartes-du-joueur__mot" id="joueur-cartes-sur"></span>
+            </p>
+            <p class="cartes-du-joueur__jeton cartes-du-joueur__jeton--gemmes">
+              <strong class="cartes-du-joueur__nombre" id="joueur-cartes-valeur"></strong>
+              <span class="cartes-du-joueur__mot"><svg class="gemme" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>gemmes de valeur</span>
+            </p>
+            <ul class="cartes-du-joueur__raretes" id="joueur-cartes-raretes" aria-label="Ses cartes les plus rares"></ul>
+          </div>
+          <div class="tournoi__actions" id="joueur-cartes-suite" hidden>
+            <button type="button" class="bouton-discret" id="joueur-cartes-collection">Ma collection</button>
+          </div>
+        </section>
         <!-- Ses jeux préférés : ceux qu'il a choisis, chacun avec l'avis qu'il en a donné s'il y en a un. Un clic
              sur un jeu ouvre sa fiche. -->
         <section class="tournoi tournoi--large" id="joueur-favoris" aria-labelledby="gc-joueur-favoris" hidden>
@@ -1147,12 +1169,16 @@
   <h2 class="carte-vue__titre" id="carte-vue-titre" tabindex="-1"></h2>
   <p class="carte-vue__detail" id="carte-vue-detail"></p>
   <p class="carte-vue__detail" id="carte-vue-boosters" hidden></p>
+  <p class="carte-vue__detail" id="carte-vue-profil" role="status" hidden></p>
   <div class="carte-vue__actions">
     <button type="button" class="modifier" id="carte-vue-resume">Résumé</button>
     <button type="button" class="modifier" id="carte-vue-vendre" hidden>
       <span id="carte-vue-vendre-texte"></span>
       <svg class="gemme" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>
     </button>
+    <!-- Les cartes qu'on montre sur son profil public, en éventail (hors maquette) : cinq au plus, la première au centre. -->
+    <button type="button" class="modifier" id="carte-vue-montrer" hidden></button>
+    <button type="button" class="modifier" id="carte-vue-centre" hidden>Mettre au centre</button>
   </div>
 </dialog>
 
@@ -1286,7 +1312,7 @@
        donner. Tant qu'elle n'a rien décidé, personne ne le voit. -->
   <div class="compte-fenetre__partie" id="compte-vitrine" hidden>
     <p class="compte-fenetre__texte" id="compte-vitrine-etat" role="status"></p>
-    <p class="compte-fenetre__aide">Ce qu'on y voit&nbsp;: ton pseudo, ta photo, ta bannière, ton statut, ta biographie, tes jeux préférés, le mois où tu as créé ton compte, tes GOTY, les vainqueurs de tes tournois, les jeux que tu gardes le plus en duel et tes avis. Jamais ton adresse e-mail.</p>
+    <p class="compte-fenetre__aide">Ce qu'on y voit&nbsp;: ton pseudo, ta photo, ta bannière, ton statut, ta biographie, tes jeux préférés, le mois où tu as créé ton compte, tes GOTY, les vainqueurs de tes tournois, les jeux que tu gardes le plus en duel, tes avis, et tes cartes (combien tu en as, ce que vaut ta collection, et cinq cartes de ton choix). Jamais ton adresse e-mail.</p>
     <div class="champ" id="compte-vitrine-zone" hidden>
       <label class="champ__label" for="compte-vitrine-lien">Le lien de ton profil</label>
       <input class="champ__entree" id="compte-vitrine-lien" type="text" readonly spellcheck="false" autocomplete="off">

@@ -8,6 +8,7 @@
 // Ce fichier relit cette réponse comme le site relit une sauvegarde, sans lui faire confiance, et en tire ce
 // que l'écran affiche (js/ecran-joueur.js).
 
+import { CARTES_DU_PROFIL, RARETES } from './cartes.js';
 import { erreurDuPseudo, pseudoNet } from './comptes.js';
 import { anneesDe, compter, depuisSauvegarde, gotyDe, normaliser } from './logique.js';
 import { classementDesJeux, nombreDeDuels, tournoisDuProfil } from './profil.js';
@@ -210,4 +211,42 @@ export function phraseEnCommun(pseudo, annees) {
   const etoile = nombre > 1 ? 'Une étoile marque ces jeux.' : 'Une étoile marque ce jeu.';
   if (nombre > ANNEES_DITES_UNE_PAR_UNE) return { titre, detail: `De ${annees[0]} à ${annees[nombre - 1]}. ${etoile}` };
   return { titre, detail: `${enumeration(annees.map(String))}. ${etoile}` };
+}
+
+// ---------- Ses cartes (le point 12 de outils/comptes.sql) ----------
+
+/**
+ * Relit ce que le service rend des cartes d'un joueur (voir cartes_d_un_joueur) : { cartes, valeur, raretes,
+ * choisies, preferees }. « cartes » : le nombre de ses cartes ; « valeur » : ce que vaut sa collection, en gemmes ;
+ * « raretes » : combien il en a de chaque rareté, de R à LR ; « choisies » : vrai s'il a choisi les cartes qu'il
+ * montre ; « preferees » : ces cartes (celles de la série, cinq au plus, la première au centre de l'éventail).
+ * Rend null s'il n'y a rien à montrer. On ne fait pas plus confiance à cette réponse qu'au reste du profil.
+ */
+export function cartesDuJoueurLues(serie, donnees) {
+  if (!estUnObjet(donnees)) return null;
+  const nombre = (valeur) => (Number.isSafeInteger(valeur) && valeur >= 0 ? valeur : 0);
+  const raretes = RARETES.map((_, rang) => (Array.isArray(donnees.raretes) ? nombre(donnees.raretes[rang]) : 0));
+  const preferees = [];
+  for (const id of Array.isArray(donnees.preferees) ? donnees.preferees : []) {
+    const carte = typeof id === 'string' ? serie.parId.get(id) : undefined;
+    if (carte && !preferees.includes(carte) && preferees.length < CARTES_DU_PROFIL) preferees.push(carte);
+  }
+  const cartes = nombre(donnees.cartes);
+  if (cartes === 0 || preferees.length === 0) return null;
+  return { cartes, valeur: nombre(donnees.valeur), raretes, choisies: donnees.choisies === true, preferees };
+}
+
+/** Ce qu'on lit sous le titre du bloc de ses cartes. « leMien » : c'est son propre profil que la personne regarde. */
+export function aideDesCartes({ choisies, leMien }) {
+  if (!leMien) return choisies ? 'Ses cartes préférées, et ce que vaut sa collection.' : 'Ses cartes les plus rares, et ce que vaut sa collection.';
+  if (choisies) return 'Tes cartes préférées, et ce que vaut ta collection. Pour en changer, ouvre une carte dans ta collection.';
+  return `Tes cartes les plus rares, et ce que vaut ta collection. Pour choisir celles que tu montres, ouvre une carte dans ta collection, puis «${INSECABLE}Montrer sur mon profil${INSECABLE}».`;
+}
+
+/** Ses raretés hautes, à montrer en pastilles : la LR, l'UR et la SSR, celles qu'il a au moins une fois. */
+export function raretesHautes(raretes) {
+  return RARETES.map((rarete, rang) => ({ rarete, nombre: raretes[rang] || 0 }))
+    .slice(-3)
+    .reverse()
+    .filter(({ nombre }) => nombre > 0);
 }

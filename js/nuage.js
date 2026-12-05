@@ -340,6 +340,36 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       return estUnObjet(reponse.donnees) ? { ok: true, resultat: reponse.donnees } : { ok: false, erreur: 'disparu' };
     },
 
+    // ---------- Les cartes d'un joueur sur son profil public (le point 12 de outils/comptes.sql) ----------
+
+    /**
+     * Ce que le profil public d'un joueur montre de ses cartes, d'après son pseudo : { ok: true, cartes }, où
+     * « cartes » est la réponse du service, à relire (voir cartesDuJoueurLues dans js/joueur.js), ou null si ce
+     * pseudo n'existe pas, si ce joueur garde son profil pour lui, ou s'il n'a pas de carte. Pas besoin d'être connecté.
+     */
+    async lireLesCartesDUnJoueur(pseudo) {
+      const reponse = await appel('POST', '/rest/v1/rpc/cartes_d_un_joueur', { corps: { le_pseudo: pseudoNet(pseudo) } });
+      return reussie(reponse) ? { ok: true, cartes: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
+    /** Les cartes que la personne connectée montre sur son profil, dans l'ordre : { ok: true, preferees }. */
+    async lireMesCartesPreferees(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/mes_cartes_preferees', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return Array.isArray(reponse.donnees) ? { ok: true, preferees: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Choisit les cartes que la personne connectée montre sur son profil (cinq au plus, parmi les siennes ; la
+     * première au centre de l'éventail). Rend celles que le compte a gardées : { ok: true, preferees }.
+     */
+    async choisirMesCartesPreferees(connexion, cartes) {
+      const corps = { les_cartes: Array.isArray(cartes) ? cartes.map(String) : [] };
+      const reponse = await appel('POST', '/rest/v1/rpc/choisir_mes_cartes_preferees', { jeton: connexion.jeton, corps });
+      if (!reussie(reponse)) return echec(reponse);
+      return Array.isArray(reponse.donnees) ? { ok: true, preferees: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
     /**
      * Les cartes que le service connaît, pour qui veut le vérifier sans être connecté : { ok: true, etat }, où
      * « etat » vaut { empreinte, cartes, boosters }, ou null si rien n'est installé.
