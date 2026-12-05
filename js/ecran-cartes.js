@@ -1,8 +1,10 @@
 // GOTY Club : l'écran des boosters, la rubrique « Boosters » de Goaty Games (hors maquette).
 // On y voit ce qu'on a (ses boosters, ses gemmes, ses cartes), on y choisit son booster (celui de tous les jeux,
 // le Premium de la semaine, ou celui d'une catégorie) et on l'ouvre : la scène est celle de js/ouverture.js. Les
-// règles du jeu (le tirage, le stock, les gemmes, les boosters) sont dans js/cartes.js ; ici, on affiche, et on
-// enregistre le classeur dès qu'un booster est ouvert : les cartes sont gagnées avant même d'être retournées.
+// règles du jeu (le tirage, le stock, les gemmes, les boosters) sont dans js/cartes.js ; mais ce n'est pas cet
+// écran qui tire les cartes : il le demande au service des comptes (voir js/classeur.js), qui les tire, les donne
+// à la personne et garde sa collection. Les cartes sont gagnées dès qu'il a répondu, avant même d'être
+// retournées. Sans compte, pas de collection : l'écran invite à en créer un.
 // Quand le site a peu de boosters (deux cette semaine), on les choisit dans la page, au-dessus de la scène ; avec
 // beaucoup (un par catégorie), dans une fenêtre, le présentoir.
 
@@ -24,15 +26,15 @@ import {
   exemplairesDe,
   garantieDe,
   moyenDOuvrir,
-  ouvrirUnBooster,
-  pretPourUneLR,
   tailleDeLaPioche,
   vedettesDUnBooster,
 } from './cartes.js';
 import { chargerLImage, creerPetitSachet, sachetDUnBooster } from './booster.js';
 import { creerCarteJeu, enMilliers, faireBrillerLesCartes } from './carte-jeu.js';
 import { creerOuverture } from './ouverture.js';
-import { SONS_DES_CARTES } from './sons-cartes.js';
+import { FICHIERS_DES_SONS, jouerUnSonDesCartes, sonEnregistre } from './sons-cartes.js';
+import { messageDesCartes } from './classeur.js';
+import { messageDErreur } from './comptes.js';
 import { copierGabarit, creer, ecrire, poserJaquette } from './dom.js';
 
 /** Le nombre de cartes qu'une case du présentoir montre : les plus rares du booster. Sur téléphone, une de moins. */
@@ -40,6 +42,11 @@ export const VEDETTES_PAR_BOOSTER = 4;
 
 /** Ce que la scène dit sous le booster fermé quand le stock est vide : un clic ne l'ouvrirait pas. */
 const SANS_BOOSTER_GRATUIT = "Plus de booster gratuit pour l'instant.";
+
+/** Ce qu'elle dit quand personne n'est connecté, pendant que le service des comptes répond, et s'il ne répond pas. */
+const SANS_COMPTE = 'Il faut un compte pour ouvrir ce booster.';
+const UN_INSTANT = 'Un instant…';
+const SANS_REPONSE = "Les comptes ne répondent pas pour l'instant.";
 
 /** La largeur d'une de ces petites jaquettes à l'écran, dite au navigateur pour qu'il charge la plus petite image. */
 const LARGEUR_DES_VEDETTES = '48px';
@@ -225,6 +232,12 @@ export function texteDeLaSemaine(booster) {
 }
 
 export function creerCartes(app) {
+  // Ce qui dépend du service des comptes : l'invitation à créer un compte, et ce qu'on dit s'il ne répond pas.
+  const invite = document.getElementById('cartes-invite');
+  const alerte = document.getElementById('cartes-alerte');
+  const texteDeLAlerte = document.getElementById('cartes-alerte-texte');
+  const reessayer = document.getElementById('cartes-reessayer');
+  const avoirs = document.getElementById('cartes-avoirs');
   const stock = document.getElementById('cartes-stock');
   const recharge = document.getElementById('cartes-recharge');
   const gemmes = document.getElementById('cartes-gemmes');
@@ -255,7 +268,8 @@ export function creerCartes(app) {
   let facon = 'pile'; // la façon de retourner les cartes : 'pile' (une par une) ou 'rangee' (les cinq posées)
   let choisi = BOOSTER_DE_TOUS; // le booster choisi : celui de tous les jeux, le Premium, ou l'identifiant d'une catégorie
   let horloge = 0; // remet le stock à l'heure, chaque seconde, tant que l'écran est affiché
-  let moyenAffiche; // ce que l'écran propose en ce moment : 'stock', 'gemmes' ou null (il faut attendre)
+  let affiche; // ce que l'écran propose en ce moment (le statut du classeur, et 'stock', 'gemmes' ou rien) : voir montrerLesBoutons
+  let demande = false; // vrai pendant qu'on attend la réponse du service à « ouvre ce booster »
 
   /** Le booster choisi. Si sa catégorie n'existe plus, c'est celui de tous les jeux. */
   const boosterChoisi = () => app.boosters.find((booster) => booster.id === choisi) || app.boosters[0];
@@ -298,6 +312,8 @@ export function creerCartes(app) {
     fete: app.fete,
     jaquettes: app.jaquettes,
     cinematiques: app.cinematiques,
+    // Les sons d'un tirage : quelques bruitages enregistrés, doux et peu nombreux (voir js/sons-cartes.js).
+    sonsEnregistres: sonEnregistre,
     surDemande: () => ouvrir(false),
     surFin(cartes) {
       const nouvelles = cartes.filter((carte) => carte.nouvelle).length;
@@ -306,23 +322,42 @@ export function creerCartes(app) {
       montrerLaCollection(); // les cartes sont retournées : le nombre de cartes et la LR garantie peuvent se dire
       montrerLesPacks(); // on peut de nouveau changer de booster, et les comptes ont changé
       montrerLaSemaine();
-      moyenAffiche = undefined; // les boutons sont à refaire
+      affiche = undefined; // les boutons sont à refaire
       montrerLesBoutons();
     },
   });
 
+  /** Où en est le classeur de la personne (voir creerClasseur dans js/classeur.js) : son statut, et ce qui ne va pas. */
+  const service = () => app.cartes.etat();
+
   /**
-   * Le classeur d'où part ce que l'écran dit du stock et de la LR garantie, et d'où sort le prochain booster.
-   * C'est celui de la personne, sauf dans l'essai des LR (voir MOT_DES_LR dans js/menu.js) : le stock y est
-   * toujours plein, et le prochain booster contient toujours une LR. Ce classeur « prêt » n'est jamais
-   * enregistré tel quel : seul l'est celui que rend un booster ouvert, avec ses cinq cartes.
+   * Ce qui dépend du service des comptes. Sans compte, pas de collection : l'invitation prend la place des trois
+   * cases. Si le service ne répond pas, ou si cette page est plus vieille que lui, on le dit.
    */
-  const classeurDuMoment = () => (app.essaiDesLR ? pretPourUneLR(app.classeur, Date.now()) : app.classeur);
+  function montrerLeService() {
+    const { statut, erreur, decale } = service();
+    invite.hidden = statut !== 'sans-compte';
+    avoirs.hidden = statut === 'sans-compte';
+    let texte = '';
+    if (statut === 'panne') texte = messageDesCartes(erreur);
+    else if (decale) texte = messageDErreur('ancien');
+    alerte.hidden = texte === '';
+    ecrire(texteDeLAlerte, texte);
+    // « Réessayer » redemande le classeur. Une page trop vieille, elle, se recharge : pas de bouton.
+    reessayer.hidden = statut !== 'panne';
+  }
 
   /** Les trois cases du haut : les boosters, les gemmes, la collection. */
   function montrerLesAvoirs() {
-    const maintenant = Date.now();
-    const etat = etatDuStock(classeurDuMoment(), maintenant);
+    const { statut } = service();
+    if (statut !== 'pret') {
+      // Le classeur n'est pas arrivé : on n'affiche pas des zéros qui n'en sont pas.
+      ecrire(stock, '…');
+      ecrire(recharge, statut === 'attente' ? UN_INSTANT : '');
+      ecrire(gemmes, '…');
+      return;
+    }
+    const etat = etatDuStock(app.classeur, Date.now());
     ecrire(stock, `${etat.nombre} sur ${STOCK_MAX}`);
     ecrire(recharge, etat.prochain > 0 ? `Un de plus dans ${dureeEnClair(etat.prochain)}.` : 'Le stock est plein.');
     ecrire(gemmes, enMilliers(app.classeur.gemmes));
@@ -330,9 +365,14 @@ export function creerCartes(app) {
 
   /** Ce qui ne change que lorsqu'on ouvre un booster ou qu'on en choisit un autre : le nombre de cartes, la LR garantie. */
   function montrerLaCollection() {
+    if (service().statut !== 'pret') {
+      ecrire(compte, '…');
+      ecrire(garantie, '');
+      return;
+    }
     const bilan = bilanDuClasseur(app.serie, app.classeur);
     ecrire(compte, `${enMilliers(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
-    ecrire(garantie, texteDeLaGarantie(avantLaGarantie(classeurDuMoment(), boosterGaranti()), nomDuGaranti()));
+    ecrire(garantie, texteDeLaGarantie(avantLaGarantie(app.classeur, boosterGaranti()), nomDuGaranti()));
   }
 
   /**
@@ -340,56 +380,91 @@ export function creerCartes(app) {
    * il n'y a que « Tout retourner ». Sinon : un booster gratuit l'attend sur la scène, ou elle peut en ouvrir un
    * avec ses gemmes, ou elle doit attendre le prochain. Et elle peut changer de booster, s'il y en a plusieurs :
    * par ce bouton quand ils sont nombreux, sinon par leurs cases, dans la page.
+   * Sans compte, ou tant que le service n'a pas rendu son classeur, le booster est là mais ne s'ouvre pas : la
+   * scène dit pourquoi.
    */
   function montrerLesBoutons() {
     const etat = ouverture.etat();
-    const moyen = moyenDOuvrir(classeurDuMoment(), Date.now());
+    const { statut } = service();
+    const moyen = statut === 'pret' ? moyenDOuvrir(app.classeur, Date.now()) : null;
     if (etat === 'ouverture' || etat === 'cartes') {
       autre.hidden = true;
       acheter.hidden = true;
       changer.hidden = true;
       return;
     }
-    changer.hidden = !parLaFenetre();
-    if (moyen === moyenAffiche && etat !== 'vide') return;
-    moyenAffiche = moyen;
-    // Sous le booster fermé : « Clique sur le booster pour l'ouvrir. », sauf s'il n'y a plus de booster gratuit.
-    ouverture.direEnAttente(moyen === 'stock' ? '' : SANS_BOOSTER_GRATUIT);
+    changer.hidden = !parLaFenetre() || demande;
+    const propose = `${statut} ${moyen} ${demande}`;
+    if (propose === affiche && etat !== 'vide') return;
+    affiche = propose;
+    // Sous le booster fermé : « Clique sur le booster pour l'ouvrir. », ou ce qui l'en empêche.
+    let consigne = '';
+    if (demande || statut === 'attente') consigne = UN_INSTANT;
+    else if (statut === 'sans-compte') consigne = SANS_COMPTE;
+    else if (statut === 'panne') consigne = SANS_REPONSE;
+    else if (moyen !== 'stock') consigne = SANS_BOOSTER_GRATUIT;
+    ouverture.direEnAttente(consigne);
 
     const fini = etat === 'fini';
     autre.hidden = !(fini && moyen === 'stock');
-    acheter.hidden = moyen !== 'gemmes';
+    acheter.hidden = moyen !== 'gemmes' || demande;
     ecrire(texteDAchat, `Ouvrir un booster pour ${PRIX_DU_BOOSTER} gemmes`);
     if (fini) return; // les cinq cartes restent à l'écran, avec leur bilan : la note ne change pas
     if (etat === 'vide') ouverture.montrerLeBooster(sachet());
-    if (moyen === 'stock') ecrire(note, '');
+    if (statut !== 'pret' || moyen === 'stock') ecrire(note, '');
     else if (moyen === 'gemmes') ecrire(note, `Plus de booster gratuit pour l'instant. Tu peux en ouvrir un avec tes gemmes.`);
     else ecrire(note, `Plus de booster pour l'instant. Reviens un peu plus tard, ou vends tes doubles dans ta collection.`);
   }
 
-  /** Ouvre un booster : gratuit s'il en reste, sinon avec des gemmes si la personne l'a demandé. */
-  function ouvrir(avecDesGemmes) {
-    app.relireLesCartes(); // le classeur a peut-être changé dans un autre onglet
+  /**
+   * Ouvre un booster : gratuit s'il en reste, sinon avec des gemmes si la personne l'a demandé. La demande part
+   * au service des comptes, qui tire les cinq cartes ; la scène s'ouvre quand il a répondu.
+   */
+  async function ouvrir(avecDesGemmes) {
     const etat = ouverture.etat();
-    if (etat === 'ouverture' || etat === 'cartes') return;
-    const classeur = classeurDuMoment();
-    const moyen = moyenDOuvrir(classeur, Date.now());
+    if (etat === 'ouverture' || etat === 'cartes' || demande) return;
+    const { statut } = service();
+    if (statut === 'sans-compte') {
+      // Sans compte, pas de collection : la fenêtre du compte s'ouvre par-dessus la page.
+      app.ecranDuCompte.ouvrir('inscription');
+      return;
+    }
+    const moyen = statut === 'pret' ? moyenDOuvrir(app.classeur, Date.now()) : null;
     if (!moyen || (moyen === 'gemmes' && !avecDesGemmes)) {
-      // Rien à ouvrir : deux notes graves, et l'écran redit pourquoi.
+      // Rien à ouvrir : deux notes graves, et l'écran redit pourquoi. Si le service n'avait pas répondu, on redemande.
       app.sons.jouer('erreur');
-      moyenAffiche = undefined;
+      if (statut === 'panne') app.cartes.actualiser();
+      affiche = undefined;
       montrerLesAvoirs();
       montrerLesBoutons();
       return;
     }
     const booster = boosterChoisi();
-    const resultat = ouvrirUnBooster(classeur, booster.pioche, Date.now(), Math.random, booster);
-    if (!resultat) return;
-
-    // Les cartes sont à elle dès maintenant : si la page se ferme pendant l'ouverture, rien n'est perdu.
-    app.changerCartes(resultat.classeur);
+    demande = true;
     if (etat !== 'attente') ouverture.montrerLeBooster(sachet());
-    if (resultat.moyen === 'gemmes') app.sons.jouerNotes(SONS_DES_CARTES.gemmes);
+    affiche = undefined;
+    montrerLesBoutons(); // « Un instant… » sous le booster, et plus de bouton
+    autre.hidden = true;
+    reglerLesPacks(true); // pendant qu'il s'ouvre, on ne change pas de booster
+    const resultat = await app.cartes.ouvrir(booster, avecDesGemmes === true);
+    demande = false;
+    affiche = undefined;
+    // La personne a quitté l'écran pendant que le service répondait : ses cartes sont dans son classeur, elle les
+    // retrouvera dans sa collection.
+    if (app.ecran !== 'cartes') return;
+    if (!resultat.ok || ouverture.etat() !== 'attente') {
+      if (!resultat.ok) app.sons.jouer('erreur');
+      reglerLesPacks();
+      montrerLeService();
+      montrerLesAvoirs();
+      montrerLaCollection();
+      montrerLesBoutons();
+      // Pas de booster à ouvrir : l'écran vient de le redire. Une panne : on la dit.
+      if (!resultat.ok && resultat.erreur !== 'rien' && resultat.erreur !== 'sans-compte') ecrire(note, messageDesCartes(resultat.erreur));
+      return;
+    }
+
+    if (resultat.moyen === 'gemmes') jouerUnSonDesCartes(app.sons, 'gemmes');
     ecrire(note, '');
     autre.hidden = true;
     acheter.hidden = true;
@@ -400,7 +475,7 @@ export function creerCartes(app) {
     // la LR pendant qu'elle était encore dans le sachet.
     montrerLesAvoirs();
     ouverture.ouvrir(resultat.cartes, { facon });
-    reglerLesPacks(true); // pendant qu'il s'ouvre, on ne change pas de booster
+    reglerLesPacks(true);
   }
 
   // ---------- Le présentoir : choisir son booster ----------
@@ -464,7 +539,7 @@ export function creerCartes(app) {
    * Met les cases de la page à l'heure : celle du booster choisi est claire, et pendant qu'un booster s'ouvre
    * aucune ne répond (on ne change pas de booster en cours de route).
    */
-  function reglerLesPacks(occupe = ['ouverture', 'cartes'].includes(ouverture.etat())) {
+  function reglerLesPacks(occupe = demande || ['ouverture', 'cartes'].includes(ouverture.etat())) {
     const identifiant = boosterChoisi().id;
     for (const bouton of listeDesPacks.querySelectorAll('[data-booster]')) {
       bouton.disabled = occupe;
@@ -506,8 +581,7 @@ export function creerCartes(app) {
 
   function ouvrirLePresentoir() {
     const etat = ouverture.etat();
-    if (etat === 'ouverture' || etat === 'cartes') return; // on ne change pas de booster pendant qu'il s'ouvre
-    app.relireLesCartes();
+    if (etat === 'ouverture' || etat === 'cartes' || demande) return; // on ne change pas de booster pendant qu'il s'ouvre
     cases.replaceChildren(...app.boosters.map(caseDuPresentoir));
     if (!presentoir.open) {
       if (typeof presentoir.showModal === 'function') presentoir.showModal();
@@ -527,7 +601,7 @@ export function creerCartes(app) {
   function choisir(id) {
     fermerLePresentoir();
     const etat = ouverture.etat();
-    if (etat === 'ouverture' || etat === 'cartes') return;
+    if (etat === 'ouverture' || etat === 'cartes' || demande) return;
     if (!app.boosters.some((booster) => booster.id === id)) return;
     if (id === boosterChoisi().id && etat === 'attente') return; // c'est déjà lui qui attend
     choisi = id;
@@ -536,7 +610,7 @@ export function creerCartes(app) {
     montrerLaCollection(); // la LR garantie n'arrive pas au même moment d'un booster à l'autre
     reglerLesPacks();
     montrerLaSemaine();
-    moyenAffiche = undefined;
+    affiche = undefined;
     ouverture.montrerLeBooster(sachet());
     montrerLesBoutons();
   }
@@ -545,11 +619,29 @@ export function creerCartes(app) {
     // Un nouveau sachet se pose sur la scène : on clique dessus pour l'ouvrir, comme le premier.
     ecrire(note, '');
     autre.hidden = true;
-    moyenAffiche = undefined;
+    affiche = undefined;
     ouverture.montrerLeBooster(sachet());
     montrerLesBoutons();
   });
   acheter.addEventListener('click', () => ouvrir(true));
+  // Sans compte : la fenêtre du compte s'ouvre par-dessus la page. Une fois connecté, le classeur arrive tout seul.
+  document.getElementById('cartes-creer').addEventListener('click', () => app.ecranDuCompte.ouvrir('inscription'));
+  document.getElementById('cartes-connecter').addEventListener('click', () => app.ecranDuCompte.ouvrir('connexion'));
+  reessayer.addEventListener('click', () => app.cartes.actualiser());
+  // Le classeur vient de changer (il est arrivé, quelqu'un s'est connecté, un booster a été ouvert ailleurs).
+  app.cartes.ecouter(() => {
+    if (app.ecran !== 'cartes') return;
+    montrerLeService();
+    montrerLesAvoirs();
+    // Pendant qu'un booster s'ouvre, le nombre de cartes et la LR garantie attendent que ses cartes soient
+    // retournées (voir surFin).
+    const etat = ouverture.etat();
+    if (demande || etat === 'ouverture' || etat === 'cartes') return;
+    montrerLaCollection();
+    montrerLesPacks();
+    montrerLaSemaine();
+    montrerLesBoutons();
+  });
   tout.addEventListener('click', () => ouverture.toutRetourner());
   voir.addEventListener('click', () => app.aller('collection'));
   facons.addEventListener('click', (evenement) => {
@@ -580,13 +672,16 @@ export function creerCartes(app) {
   presentoir.addEventListener('close', () => cases.replaceChildren()); // fermée par la touche Échap
 
   function afficher() {
-    app.relireLesCartes();
+    app.cartes.regarder(true); // le classeur est demandé au service des comptes, s'il n'est pas déjà là
     // Les images des sachets partent se charger : elles seront là quand on changera de booster.
     for (const booster of app.boosters) {
       const { image } = sachetDUnBooster(booster);
       if (image) chargerLImage(image);
     }
+    // Les sons d'un tirage aussi : ils seront prêts au premier booster.
+    app.sons.chargerDesFichiers(FICHIERS_DES_SONS);
     ecrire(regles, phraseDesChances());
+    montrerLeService();
     montrerLesAvoirs();
     montrerLaCollection();
     montrerLesPacks();
@@ -603,6 +698,7 @@ export function creerCartes(app) {
 
   /** On quitte l'écran : la scène se vide (un film et sa musique s'éteignent), l'horloge s'arrête. */
   function reinitialiser() {
+    app.cartes.regarder(false);
     clearInterval(horloge);
     horloge = 0;
     if (arreterLesClinsDOeil) arreterLesClinsDOeil();
@@ -610,7 +706,7 @@ export function creerCartes(app) {
     fermerLePresentoir();
     ouverture.vider();
     cartesDeSemaine.replaceChildren();
-    moyenAffiche = undefined;
+    affiche = undefined;
     autre.hidden = true;
     acheter.hidden = true;
     tout.hidden = true;

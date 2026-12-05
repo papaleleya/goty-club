@@ -1,5 +1,5 @@
 {
-  "2004-2": { "film": "videos/2004-2.mp4", "debut": 15, "fin": 50, "cadrage": "entier" },
+  "2004-2": { "film": "videos/2004-2.mp4", "cadrage": "entier" },
   "2008-1": { "film": "videos/2008-1.mp4" },
   "2011-1": { "film": "videos/2011-1.mp4", "retour": 13.5 },
   "2013-2": { "film": "videos/2013-2.mp4" },

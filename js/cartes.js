@@ -84,12 +84,17 @@ export const CARTES_PAR_BOOSTER = 5;
  * Les LR y sont plus rares depuis le 3 décembre 2026 (0,05 % et 0,5 % avant) : avec un booster toutes les quinze
  * minutes, la cible est d'une ou deux LR par semaine, et c'est le Premium qui en donne le plus (voir CADENCE).
  * Les SSR et les UR, elles, y sortent plus souvent depuis le soir du même jour (avant : 3,5 % et 0,55 %, puis
- * 22 % et 5 % pour la dernière carte) : une SSR ou mieux dans près de six boosters sur dix, une UR tous les sept
- * boosters environ. Pour qu'une SR reste plus facile à avoir qu'une SSR, carte par carte, les SR sortent plus
- * souvent aussi, et les R moins.
+ * 22 % et 5 % pour la dernière carte), et plus encore depuis le 4 décembre 2026 (jusque-là : 6 % et 1,4 %, puis
+ * 33 % et 9,5 %). Ce jour-là, les raretés ont été revues, moins sévères : 501 SSR et 124 UR, au lieu de 341 et
+ * 95. Les chances devaient au moins suivre, pour qu'une SSR donnée ne devienne pas plus dure à avoir ; elles
+ * font un peu plus. Aujourd'hui : une SSR ou mieux dans trois boosters sur quatre, une UR dans un booster sur
+ * cinq ; sur dix boosters, 9,2 SSR et 2,2 UR (5,7 et 1,5 avant). Ce sont les R et les RR qui cèdent la place.
+ * Les SR en gardent une grosse : carte par carte, une SR reste plus facile à avoir qu'une SSR, et une SSR
+ * qu'une UR. C'est ce qui borne les UR : il y a quatre fois moins d'UR que de SSR, il en sort donc quatre fois
+ * moins.
  */
-export const CHANCES = [36, 30, 26.58, 6, 1.4, 0.02];
-export const CHANCES_DE_LA_DERNIERE = [0, 0, 57.25, 33, 9.5, 0.25];
+export const CHANCES = [30, 28, 27.18, 12.5, 2.3, 0.02];
+export const CHANCES_DE_LA_DERNIERE = [0, 0, 44.75, 42, 13, 0.25];
 
 /**
  * Dans le booster de tous les jeux, au plus tard au deux centième booster ouvert sans LR, la dernière carte en
@@ -112,14 +117,19 @@ export const GARANTIE = 200;
  * Pour une nouvelle semaine : changer « enAvant » (les identifiants des cartes : voir data/nommes.json).
  * Le site le compose au démarrage (js/app.js) ; un test vérifie la cible d'une ou deux LR par semaine.
  * Ses SSR et ses UR ont été montées le soir du 3 décembre 2026, avec celles du booster de tous les jeux (avant :
- * 5 % et 0,8 %, puis 28 % et 7,5 % pour la dernière carte) : une SSR ou mieux dans deux boosters sur trois, une
- * UR tous les cinq boosters environ. De R à UR, une carte plus rare y reste plus dure à avoir, carte par carte.
+ * 5 % et 0,8 %, puis 28 % et 7,5 % pour la dernière carte), puis de nouveau le 4, quand les raretés ont été
+ * revues (jusque-là : 8 % et 1,9 %, puis 40 % et 11,5 %) : une SSR ou mieux dans plus de huit boosters sur dix,
+ * une UR dans un booster sur quatre ; sur dix boosters, 11,2 SSR et 2,7 UR (7,2 et 1,9 avant). Il reste un
+ * cinquième au-dessus du booster de tous les jeux, pas plus : un booster s'ouvre tous les quarts d'heure.
+ * À partir de SR, une carte plus rare y reste plus dure à avoir, carte par carte ; et aucune R ni aucune RR n'y
+ * sort plus souvent qu'une SR donnée. (Jusqu'au 4 décembre 2026, la pyramide tenait de R à UR. Sa pioche n'a que
+ * 250 R pour 500 SSR : la tenir encore aurait gardé les SSR et les UR tout près de ce qu'elles étaient.)
  */
 export const BOOSTER_PREMIUM = 'premium';
 export const PREMIUM = {
   nom: 'Premium',
-  chances: [17.5, 37, 35.57, 8, 1.9, 0.03],
-  derniere: [0, 0, 48, 40, 11.5, 0.5],
+  chances: [14.5, 34, 32.47, 16, 3, 0.03],
+  derniere: [0, 0, 36.5, 48, 15, 0.5],
   garantie: 140,
   // Skyrim, Cyberpunk 2077, World of Warcraft, Disco Elysium, Breath of the Wild.
   enAvant: ['2011-1', '2020-13', '2004-2', '2019-4', '2017-1'],
@@ -324,6 +334,17 @@ export function boostersDe(serie, categories = [], categoriesDesJeux = null, pre
     boosters.push({ id: categorie.id, nom: categorie.nom, garder, pioche, chances: chancesDe(pioche, tous), garantie: false, enAvant: null });
   }
   return boosters;
+}
+
+/**
+ * Les boosters que le site ouvre aujourd'hui : celui de tous les jeux et le Premium de la semaine ; et un par
+ * catégorie le jour où BOOSTERS_A_THEME repasse à « true ». « categories » : la liste des catégories du site
+ * (CATEGORIES, dans js/categories.js) ; « categoriesDesJeux » : le contenu de data/categories.json. Le site
+ * (js/app.js) et l'outil qui donne les cartes au service (outils/service.js) passent tous les deux par ici : ils
+ * parlent des mêmes boosters.
+ */
+export function boostersDuSite(serie, categories = [], categoriesDesJeux = null) {
+  return boostersDe(serie, BOOSTERS_A_THEME ? categories : [], categoriesDesJeux, PREMIUM);
 }
 
 /**
@@ -806,4 +827,143 @@ export function depuisSauvegardeDesCartes(donnees, maintenant = 0) {
     classeur.recentes = donnees.recentes.filter((id) => estUnId(id) && exemplairesDe(classeur, id) > 0).slice(0, RECENTES_MAX);
   }
   return classeur;
+}
+
+// ---------- Pour le service des comptes : les règles qu'on lui donne, le classeur qu'il rend ----------
+//
+// Depuis le 4 décembre 2026, ce n'est plus le navigateur qui tire les cartes d'un booster ni qui garde la
+// collection : c'est le service des comptes (le point 11 de outils/comptes.sql), pour que personne ne puisse se
+// donner des cartes. Il applique les règles de ce fichier, mais ne les connaît pas d'avance : on les lui donne.
+
+/** Change de numéro quand la forme des règles données au service change (voir reglesPourLeService). */
+export const VERSION_DES_REGLES = 1;
+
+/**
+ * Dans le catalogue donné au service, chaque carte tient en un signe : le chiffre de sa rareté (0 pour R, 5 pour
+ * LR) pour un jeu de la réserve, une lettre pour un nommé (« a » pour R, « f » pour LR), et un tiret pour un
+ * numéro qui n'a pas de carte.
+ */
+const SIGNES_DES_NOMMES = 'abcdef';
+const SANS_CARTE = '-';
+const FORME_D_UNE_CARTE = /^((?:19|20)[0-9]{2})-([1-9][0-9]{0,2})$/;
+
+/** Un nombre de pour cent écrit sans les miettes d'un calcul (30.000000000000004). */
+const net = (nombre) => Number(Number(nombre).toFixed(6));
+
+/**
+ * Ce qu'un booster pioche, dit d'un mot au service : 'toutes' (toutes les cartes du site) ou 'nommes' (les
+ * nommés, et les LR). Le service ne connaît pas encore d'autre pioche : un booster de catégorie n'en a pas.
+ */
+function sorteDePioche(serie, booster) {
+  const dedans = new Set(booster.pioche.flat().map((carte) => carte.id));
+  const convient = (garder) => serie.cartes.every((carte) => dedans.has(carte.id) === garder(carte));
+  if (convient(() => true)) return 'toutes';
+  if (convient((carte) => carte.nomme === true || carte.rarete === LR)) return 'nommes';
+  throw new Error(`Le service des comptes ne sait pas encore tirer dans le booster « ${booster.nom} ».`);
+}
+
+/**
+ * Tout ce que le service doit savoir pour tirer comme le site, d'après la série et les boosters du site (voir
+ * creerLaSerie et boostersDe) :
+ * - cartes   : le catalogue, une ligne de signes par année ({ "2007": "fbc012…" }) : le premier signe est la
+ *              carte « 2007-1 », le deuxième « 2007-2 »… (voir SIGNES_DES_NOMMES) ;
+ * - boosters : pour chacun, sa pioche ('toutes' ou 'nommes'), ses chances réelles pour les quatre premières
+ *              cartes et pour la dernière, le seuil de sa LR garantie (0 : jamais), ses cartes en avant et leur part ;
+ * - le reste : le nombre de cartes d'un booster, le stock de boosters gratuits, le temps pour en regagner un (en
+ *              millisecondes), le prix d'un booster, la valeur d'une carte de chaque rareté, le plus long compte
+ *              de boosters sans LR, et le nombre de cartes récentes gardées.
+ * C'est « npm run service » qui en fait le texte à installer chez Supabase (outils/cartes-du-service.sql). Le
+ * faux service des tests s'en sert aussi. Plante si une carte ou un booster ne peut pas se dire ainsi.
+ */
+export function reglesPourLeService(serie, boosters) {
+  const parAnnee = new Map();
+  for (const carte of serie.cartes) {
+    const trouve = FORME_D_UNE_CARTE.exec(carte.id);
+    if (!trouve) throw new Error(`La carte « ${carte.id} » n'a pas un identifiant que le service connaît.`);
+    const signes = parAnnee.get(trouve[1]) || [];
+    const place = Number(trouve[2]) - 1;
+    if (signes[place] !== undefined) throw new Error(`La carte « ${carte.id} » est deux fois dans la série.`);
+    signes[place] = carte.nomme ? SIGNES_DES_NOMMES[carte.rarete] : String(carte.rarete);
+    parAnnee.set(trouve[1], signes);
+  }
+  const cartes = {};
+  for (const annee of Array.from(parAnnee.keys()).sort()) cartes[annee] = Array.from(parAnnee.get(annee), (signe) => signe || SANS_CARTE).join('');
+
+  return {
+    version: VERSION_DES_REGLES,
+    cartes,
+    boosters: boosters.map((booster) => ({
+      id: booster.id,
+      pioche: sorteDePioche(serie, booster),
+      chances: booster.chances.cartes.map(net),
+      derniere: booster.chances.derniere.map(net),
+      garantie: garantieDe(booster),
+      enAvant: booster.enAvant ? booster.enAvant.cartes.map((carte) => carte.id) : [],
+      part: booster.enAvant ? net(booster.enAvant.part) : 0,
+    })),
+    parBooster: CARTES_PAR_BOOSTER,
+    stock: STOCK_MAX,
+    recharge: RECHARGE,
+    prix: PRIX_DU_BOOSTER,
+    gemmes: RARETES.map((rarete) => rarete.gemmes),
+    sansLRMax: SANS_LR_MAX,
+    recentes: RECENTES_MAX,
+  };
+}
+
+/**
+ * Relit des règles données au service, pour tirer comme lui : { parId, boosters }, où « parId » range chaque
+ * carte par son identifiant ({ id, annee, numero, rarete, nomme }) et « boosters » chaque booster par le sien,
+ * avec sa pioche (six listes, de R à LR, dans l'ordre des années puis des numéros : c'est l'ordre du service) et
+ * ce qu'il faut à ouvrirUnBooster ({ chances, garantie, enAvant }). C'est ce que fait gestion.regler_les_cartes
+ * dans outils/comptes.sql ; le faux service des tests passe par ici.
+ */
+export function cartesDesRegles(regles) {
+  const parId = new Map();
+  const toutes = [];
+  for (const annee of Object.keys(regles.cartes).sort()) {
+    Array.from(regles.cartes[annee]).forEach((signe, place) => {
+      if (signe === SANS_CARTE) return;
+      const nomme = SIGNES_DES_NOMMES.includes(signe);
+      const carte = { id: `${annee}-${place + 1}`, annee: Number(annee), numero: place + 1, rarete: nomme ? SIGNES_DES_NOMMES.indexOf(signe) : Number(signe), nomme };
+      parId.set(carte.id, carte);
+      toutes.push(carte);
+    });
+  }
+  const boosters = new Map();
+  for (const booster of regles.boosters) {
+    const garder = booster.pioche === 'nommes' ? (carte) => carte.nomme || carte.rarete === LR : () => true;
+    const pioche = RARETES.map(() => []);
+    for (const carte of toutes) if (garder(carte)) pioche[carte.rarete].push(carte);
+    const devant = booster.enAvant.map((id) => parId.get(id)).filter((carte) => carte && garder(carte));
+    boosters.set(booster.id, {
+      id: booster.id,
+      pioche,
+      chances: { cartes: booster.chances, derniere: booster.derniere },
+      garantie: booster.garantie > 0 ? booster.garantie : false,
+      enAvant: devant.length > 0 && booster.part > 0 ? { cartes: devant, ids: new Set(devant.map((carte) => carte.id)), raretes: new Set(devant.map((carte) => carte.rarete)), part: booster.part } : null,
+    });
+  }
+  return { parId, boosters };
+}
+
+/**
+ * Relit le classeur que le service rend (voir classeur_de dans outils/comptes.sql) : celui d'une sauvegarde, avec
+ * en plus « maintenant », l'heure du service. Le stock y est compté à l'heure du service : on le ramène à celle
+ * de l'appareil (« maintenant », en millisecondes), pour que le compte à rebours ne dépende pas d'une horloge mal
+ * réglée. Rend null si ce n'est pas un classeur. On ne fait pas plus confiance à cette réponse qu'à une
+ * sauvegarde : ce qui est illisible est oublié.
+ */
+export function classeurLu(donnees, maintenant = 0) {
+  if (!estUnObjet(donnees) || !estUnObjet(donnees.possedees)) return null;
+  const heureDuService = Number(donnees.maintenant);
+  const decalage = Number.isFinite(heureDuService) && heureDuService > 0 && maintenant > 0 ? maintenant - heureDuService : 0;
+  const stock =
+    estUnObjet(donnees.stock) && Number.isFinite(Number(donnees.stock.repere))
+      ? { nombre: donnees.stock.nombre, repere: Number(donnees.stock.repere) + decalage }
+      : null;
+  return depuisSauvegardeDesCartes(
+    { version: VERSION_DES_CARTES, possedees: donnees.possedees, gemmes: donnees.gemmes, stock, ouverts: donnees.ouverts, sansLR: donnees.sansLR, recentes: donnees.recentes },
+    maintenant,
+  );
 }

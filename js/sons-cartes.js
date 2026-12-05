@@ -1,6 +1,9 @@
 // GOTY Club : les sons des cartes à collectionner.
-// Comme les autres sons du site (js/sons.js), aucun fichier : chaque son est une suite de notes et de souffles
-// que le navigateur fabrique lui-même. Rien n'est repris d'un jeu : ni voix, ni bruitage, ni mélodie.
+// Deux familles. Les sons enregistrés (SONS_ENREGISTRES, plus bas) : ce qu'on entend quand un booster s'ouvre,
+// quelques bruitages doux, peu nombreux. Et les sons fabriqués (SONS_DES_CARTES, AMBIANCES) : des suites de
+// notes et de souffles que le navigateur fabrique lui-même, comme les autres sons du site (js/sons.js) ; ils ne
+// servent plus qu'en secours, et pour l'ambiance d'une ouverture spéciale.
+// Rien n'est repris d'un jeu : ni voix, ni bruitage, ni mélodie.
 // Une note s'écrit comme dans js/sons.js, avec en plus les réglages décrits au-dessus de jouerPartition
 // (onde 'bruit' ou 'sawtooth', filtre, attaque, relache).
 
@@ -94,6 +97,27 @@ export const SONS_DES_CARTES = {
     { f: MI7, t: 0.6, d: 0.4, v: 0.03, onde: 'sine' },
   ],
 
+  // Avant qu'une belle carte se retourne, la lueur monte d'une couleur à la suivante : une note par palier, de
+  // plus en plus haute (voir monterEnCouleur dans js/ouverture.js).
+  palier1: clochette(SOL5, 0, 0.12, 0.05),
+  palier2: clochette(DO6, 0, 0.12, 0.055),
+  palier3: clochette(MI6, 0, 0.14, 0.06),
+  palier4: clochette(SOL6, 0, 0.16, 0.065),
+
+  // Une UR s'envole et fait le tour de l'écran : un sifflement qui monte, et un souffle à chacun de ses passages.
+  envol: [
+    { f: 196, vers: 784, t: 0, d: 1.35, v: 0.05, onde: 'triangle', attaque: 0.3, relache: 0.15 },
+    ...[0, 0.34, 0.68, 1.02].map((t, rang) => ({
+      t,
+      d: 0.32,
+      v: 0.07,
+      onde: 'bruit',
+      attaque: 0.12,
+      relache: 0.16,
+      filtre: { type: 'bandpass', f: 600 + rang * 250, vers: 2600 + rang * 500, q: 1.4 },
+    })),
+  ],
+
   // Une LR, avant qu'elle se retourne : un grondement, un souffle qui monte, des coups qui se rapprochent.
   montee: [
     { f: 55, t: 0, d: 1.35, v: 0.13, onde: 'sine', attaque: 0.9, relache: 0.1 },
@@ -121,6 +145,58 @@ export const SONS_DES_CARTES = {
   // Les doublons sont revendus : des gemmes qui tintent.
   gemmes: [...clochette(MI6, 0, 0.1, 0.07), ...clochette(SOL6, 0.06, 0.1, 0.07), ...clochette(DO7, 0.12, 0.1, 0.07), ...clochette(MI7, 0.18, 0.4, 0.06)],
 };
+
+/**
+ * Les sons enregistrés d'un tirage : pour chaque son de la scène, les fichiers à jouer à la place du son fabriqué.
+ * Une liste vide veut dire que ce moment se passe de son.
+ *
+ * La règle : peu de sons, doux, pas d'aigus, parce qu'on ouvre beaucoup de boosters à la suite. On n'entend donc
+ * que le sachet qui s'ouvre, la carte qui se retourne (tout bas), un son à partir d'une SSR (un koto, puis un
+ * gong pour une UR, un « ta-daa » pour une LR), et les gemmes. Tout le reste se tait.
+ *
+ * Une piste : { fichier, volume, duree, coupe, varie } (voir jouerEnregistrement dans js/sons.js). Les volumes sont
+ * réglés sur la force perçue de chaque son, au niveau des autres sons du site ou en dessous : ne les monte pas
+ * au jugé. « coupe » adoucit un son qui gardait de l'aigu ; « varie » change un peu la hauteur d'un son qui
+ * revient souvent, pour qu'il ne sonne pas comme une machine.
+ *
+ * Les fichiers sont dans le dossier « sons ». Ce sont des bruitages de 効果音ラボ (soundeffect-lab.info), dont
+ * les conditions permettent de s'en servir dans un jeu. Ils ne sont pas à reprendre ici : va les chercher là-bas.
+ */
+export const SONS_ENREGISTRES = {
+  charge: [],
+  dechirure: [{ fichier: 'sons/takarabako.mp3', volume: 0.44, coupe: 1800, varie: 0.03 }],
+  sortie: [],
+  retourne: [{ fichier: 'sons/peta.mp3', volume: 0.14, varie: 0.05 }],
+  r: [],
+  rr: [],
+  sr: [],
+  ssr: [{ fichier: 'sons/koto.mp3', volume: 0.22, duree: 1.4 }],
+  ur: [{ fichier: 'sons/tera-kane.mp3', volume: 0.39 }],
+  palier1: [],
+  palier2: [],
+  palier3: [],
+  palier4: [],
+  envol: [],
+  montee: [],
+  lr: [{ fichier: 'sons/jajaan.mp3', volume: 0.71, coupe: 2200 }],
+  gemmes: [{ fichier: 'sons/papa.mp3', volume: 0.15 }],
+};
+
+/** Les pistes enregistrées d'un son des cartes ; null s'il n'en a pas (on joue alors le son fabriqué). */
+export const sonEnregistre = (nom) => SONS_ENREGISTRES[nom] || null;
+
+/** Les adresses des fichiers son, sans doublon : à faire venir d'avance, pour qu'ils soient prêts au premier clic. */
+export const FICHIERS_DES_SONS = [...new Set(Object.values(SONS_ENREGISTRES).flatMap((pistes) => pistes.map((piste) => piste.fichier)))];
+
+/**
+ * Joue un son des cartes hors de la scène d'ouverture (les gemmes qu'on gagne ou qu'on dépense) : le son
+ * enregistré s'il y en a un, et rien s'il n'est pas encore arrivé ; sinon le son fabriqué.
+ */
+export function jouerUnSonDesCartes(sons, nom) {
+  const pistes = sonEnregistre(nom);
+  if (pistes && typeof sons.jouerFichiers === 'function') sons.jouerFichiers(pistes);
+  else sons.jouerNotes(SONS_DES_CARTES[nom]);
+}
 
 /**
  * Les ouvertures spéciales : une ambiance sonore à part pour quelques LR, jouée à la place de la

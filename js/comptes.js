@@ -1,7 +1,8 @@
 // GOTY Club : les comptes (hors maquette). La logique pure : elle ne touche ni à la page, ni au réseau.
 //
-// Un compte, c'est un pseudo et un mot de passe. Il garde en ligne les trois sauvegardes du site (la liste, les
-// tournois, les cartes), pour les retrouver d'un appareil à l'autre. Le service qui garde les comptes (voir
+// Un compte, c'est un pseudo et un mot de passe. Il garde en ligne les deux sauvegardes du site (la liste, les
+// tournois), pour les retrouver d'un appareil à l'autre ; et les cartes, que le service tient lui-même (voir
+// js/classeur.js) : elles ne sont pas une sauvegarde du navigateur. Le service qui garde les comptes (voir
 // js/nuage.js) ne sait connecter quelqu'un que par une adresse e-mail : on lui en fabrique une à partir du
 // pseudo, « leya@goty-club.invalid ». Cette adresse n'existe pas et ne peut pas exister (« .invalid » est
 // réservé pour ça) : personne ne la voit, et rien n'y est jamais envoyé.
@@ -25,8 +26,12 @@ export function comptesOuverts(hote, enLigne = COMPTES_EN_LIGNE) {
   return enLigne === true || chezSoi(hote);
 }
 
-/** Les trois sauvegardes qu'un compte garde, sous le nom qu'elles portent dans le compte. */
-export const SAUVEGARDES = ['liste', 'goat', 'cartes'];
+/**
+ * Les sauvegardes du navigateur qu'un compte garde, sous le nom qu'elles portent dans le compte. Jusqu'au 4
+ * décembre 2026, les cartes en étaient une troisième ; depuis, c'est le service qui les tire et qui tient la
+ * collection (voir js/classeur.js). Ce que les navigateurs avaient envoyé avant reste dans le compte, sans servir.
+ */
+export const SAUVEGARDES = ['liste', 'goat'];
 
 const estUnObjet = (valeur) => Boolean(valeur) && typeof valeur === 'object' && !Array.isArray(valeur);
 const nombreDeCles = (valeur) => (estUnObjet(valeur) ? Object.keys(valeur).length : 0);
@@ -270,8 +275,8 @@ function nombreDeSacres(sacres) {
 
 /**
  * Vrai si une sauvegarde ne contient rien que la personne ait fait : c'est celle d'un site jamais utilisé.
- * « donnees » est la sauvegarde telle que le site l'écrit (voir pourSauvegarde dans js/logique.js,
- * pourSauvegardeDuGoat dans js/tournoi.js et pourSauvegardeDesCartes dans js/cartes.js).
+ * « donnees » est la sauvegarde telle que le site l'écrit (voir pourSauvegarde dans js/logique.js et
+ * pourSauvegardeDuGoat dans js/tournoi.js).
  */
 export function sauvegardeVide(nom, donnees) {
   if (!estUnObjet(donnees)) return true;
@@ -280,7 +285,6 @@ export function sauvegardeVide(nom, donnees) {
     const historique = Array.isArray(donnees.historique) ? donnees.historique.length : 0;
     return !estUnObjet(donnees.tournoi) && nombreDeSacres(donnees.sacres) === 0 && nombreDeCles(donnees.carnet) === 0 && historique === 0;
   }
-  if (nom === 'cartes') return nombreDeCles(donnees.possedees) === 0 && !(Number(donnees.ouverts) > 0) && !(Number(donnees.gemmes) > 0);
   return true;
 }
 
@@ -291,27 +295,25 @@ function nombreDeDuels(carnet) {
 }
 
 /**
- * Ce que contiennent trois sauvegardes, en quatre nombres : les GOTY élus, les tournois terminés, les duels
- * joués, les cartes. C'est ce qu'on montre à la personne quand elle doit choisir entre deux sauvegardes.
+ * Ce que contiennent les sauvegardes, en trois nombres : les GOTY élus, les tournois terminés, les duels joués.
+ * C'est ce qu'on montre à la personne quand elle doit choisir entre deux sauvegardes.
  */
 export function resumeDesSauvegardes(sauvegardes) {
-  const { liste, goat, cartes } = estUnObjet(sauvegardes) ? sauvegardes : {};
+  const { liste, goat } = estUnObjet(sauvegardes) ? sauvegardes : {};
   return {
     goty: estUnObjet(liste) ? nombreDeCles(liste.choix) : 0,
     tournois: estUnObjet(goat) ? nombreDeSacres(goat.sacres) : 0,
     duels: estUnObjet(goat) ? nombreDeDuels(goat.carnet) : 0,
-    cartes: estUnObjet(cartes) ? nombreDeCles(cartes.possedees) : 0,
   };
 }
 
-/** Un résumé en clair : « 12 GOTY, 3 tournois terminés, 45 duels joués et 40 cartes ». On ne dit que ce qu'il y a. */
+/** Un résumé en clair : « 12 GOTY, 3 tournois terminés et 45 duels joués ». On ne dit que ce qu'il y a. */
 export function resumeEnClair(resume) {
   const pluriel = (nombre, un, plusieurs) => `${nombre} ${nombre > 1 ? plusieurs : un}`;
   const morceaux = [];
   if (resume.goty > 0) morceaux.push(`${resume.goty} GOTY`);
   if (resume.tournois > 0) morceaux.push(pluriel(resume.tournois, 'tournoi terminé', 'tournois terminés'));
   if (resume.duels > 0) morceaux.push(pluriel(resume.duels, 'duel joué', 'duels joués'));
-  if (resume.cartes > 0) morceaux.push(pluriel(resume.cartes, 'carte', 'cartes'));
   if (morceaux.length === 0) return 'Rien pour l\'instant';
   if (morceaux.length === 1) return morceaux[0];
   return `${morceaux.slice(0, -1).join(', ')} et ${morceaux[morceaux.length - 1]}`;

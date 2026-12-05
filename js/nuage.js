@@ -7,8 +7,8 @@
 // La clé écrite ici est la clé publique du projet (« publishable key ») : elle est faite pour être lue par tout
 // le monde, comme l'adresse. Ce qui protège les données, ce sont les règles des tables : chacun ne lit et
 // n'écrit que ses lignes, et quelqu'un qui n'est pas connecté ne lit rien, sauf le profil d'un joueur qui a
-// choisi de le montrer, et les avis, qui sont publics. La clé secrète du projet, elle, ne doit jamais entrer
-// dans le site.
+// choisi de le montrer, et les avis, qui sont publics. Les cartes, elles, ne s'écrivent jamais d'ici : c'est le
+// service qui les tire et qui les garde. La clé secrète du projet ne doit jamais entrer dans le site.
 //
 // Chaque demande rend { ok: true, … } ou { ok: false, erreur }, « erreur » étant l'une des pannes que
 // js/comptes.js sait dire (voir messageDErreur). Rien ici ne plante : une panne de réseau est une réponse
@@ -157,7 +157,7 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
 
     // ---------- Les sauvegardes ----------
 
-    /** Les dates des trois sauvegardes du compte : { maj_liste, maj_goat, maj_cartes }, null pour une sauvegarde jamais envoyée. */
+    /** Les dates des sauvegardes du compte : { maj_liste, maj_goat }, null pour une sauvegarde jamais envoyée. */
     async lireLesDates(connexion) {
       return ligneDe(await appel('GET', `/rest/v1/sauvegardes?select=${dates}`, { jeton: connexion.jeton }));
     },
@@ -168,7 +168,7 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       return ligneDe(await appel('GET', `/rest/v1/sauvegardes?select=${colonnes}`, { jeton: connexion.jeton }));
     },
 
-    /** Envoie des sauvegardes ({ liste, goat, cartes }, une ou plusieurs). Rend leurs nouvelles dates. */
+    /** Envoie des sauvegardes ({ liste, goat }, une ou les deux). Rend leurs nouvelles dates. */
     async envoyerLesSauvegardes(connexion, morceaux) {
       const chemin = `/rest/v1/sauvegardes?id=eq.${encodeURIComponent(connexion.id)}&select=${dates}`;
       return ligneDe(await appel('PATCH', chemin, { jeton: connexion.jeton, corps: morceaux, preference: 'return=representation' }));
@@ -298,6 +298,55 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       const chemin = `/rest/v1/avis?auteur=eq.${encodeURIComponent(connexion.id)}&jeu=eq.${encodeURIComponent(String(jeu))}`;
       const reponse = await appel('DELETE', chemin, { jeton: connexion.jeton });
       return reussie(reponse) ? { ok: true } : echec(reponse);
+    },
+
+    // ---------- Les cartes ----------
+    //
+    // C'est le service qui tire les cartes d'un booster et qui garde la collection (le point 11 de
+    // outils/comptes.sql) : le site demande, et relit ce qu'on lui rend (voir classeurLu dans js/cartes.js).
+    // Sans objet en retour, le compte n'existe plus (il a été supprimé depuis un autre appareil).
+
+    /** Le classeur de la personne connectée : { ok: true, classeur }. Il est créé à la première demande. */
+    async lireMonClasseur(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/mon_classeur', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, classeur: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Ouvre un booster (« booster » : son identifiant, 'tous' ou 'premium') : { ok: true, resultat }, où
+     * « resultat » vaut { ouvert, moyen, cartes, classeur }. « ouvert » est faux s'il n'y a ni booster gratuit ni,
+     * avec « avecDesGemmes », de quoi en acheter un. « mot » : un mot tiré au sort pour cette demande ; si elle est
+     * redite avec le même, le service rend le même booster au lieu d'en ouvrir un second.
+     */
+    async ouvrirUnBooster(connexion, booster, avecDesGemmes, mot) {
+      const corps = { le_booster: String(booster), avec_des_gemmes: avecDesGemmes === true, le_jeton: typeof mot === 'string' ? mot : null };
+      const reponse = await appel('POST', '/rest/v1/rpc/ouvrir_un_booster', { jeton: connexion.jeton, corps });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, resultat: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /** Revend des doubles d'une carte : { ok: true, resultat }, où « resultat » vaut { vendus, gemmes, classeur }. */
+    async vendreDesDoubles(connexion, carte, combien = 1) {
+      const reponse = await appel('POST', '/rest/v1/rpc/vendre_des_doubles', { jeton: connexion.jeton, corps: { la_carte: String(carte), combien } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, resultat: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /** Revend d'un coup tous les doubles de la personne : { ok: true, resultat }, comme vendreDesDoubles. */
+    async vendreMesDoubles(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/vendre_mes_doubles', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, resultat: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Les cartes que le service connaît, pour qui veut le vérifier sans être connecté : { ok: true, etat }, où
+     * « etat » vaut { empreinte, cartes, boosters }, ou null si rien n'est installé.
+     */
+    async lireLEtatDesCartes() {
+      const reponse = await appel('POST', '/rest/v1/rpc/etat_des_cartes', { corps: {} });
+      return reussie(reponse) ? { ok: true, etat: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
     },
 
     // ---------- La fin d'un compte ----------

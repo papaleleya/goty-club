@@ -33,14 +33,14 @@ export function creerFete(zone) {
   const auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)];
   const impossible = () => animationsReduites() || typeof zone.animate !== 'function';
 
-  /** Lance un confetti depuis le point (x, y) de l'écran. Durée et délai en millisecondes. */
-  function lancer(x, y, vx, vy, { gravite, duree, delai = 0, frein = 0 }) {
+  /** Lance un confetti depuis le point (x, y) de l'écran. Durée et délai en millisecondes. « couleurs » : les siennes, sinon celles du site. */
+  function lancer(x, y, vx, vy, { gravite, duree, delai = 0, frein = 0, couleurs = null }) {
     if (zone.childElementCount >= MAXIMUM) return;
     const confetti = document.createElement('i');
     confetti.className = `confetti confetti--${auHasard(FORMES)}`;
     confetti.style.left = `${Math.round(x)}px`;
     confetti.style.top = `${Math.round(y)}px`;
-    confetti.style.background = auHasard(COULEURS);
+    confetti.style.background = auHasard(Array.isArray(couleurs) && couleurs.length > 0 ? couleurs : COULEURS);
     zone.append(confetti);
 
     // Il tourne sur lui-même et se retourne en tombant, puis s'efface sur la fin.
@@ -60,17 +60,23 @@ export function creerFete(zone) {
     setTimeout(retirer, duree + delai + 1500);
   }
 
-  /** Une gerbe de confettis qui jaillit du point (x, y) de l'écran, vers le haut, puis retombe. */
-  function gerbe(x, y, nombre = 30) {
+  /**
+   * Une gerbe de confettis qui jaillit du point (x, y) de l'écran, vers le haut, puis retombe.
+   * Deux réglages, si on veut : « couleurs », une liste de couleurs à la place de celles du site (l'or d'une
+   * carte SSR, le violet d'une UR), et « tour », pour qu'ils partent dans tous les sens au lieu de jaillir vers
+   * le haut (une carte qui s'ouvre en grand au milieu de l'écran).
+   */
+  function gerbe(x, y, nombre = 30, { couleurs = null, tour = false } = {}) {
     if (impossible()) return;
     for (let k = 0; k < nombre; k += 1) {
-      const angle = (hasard(-150, -30) * Math.PI) / 180;
-      const vitesse = hasard(320, 780);
+      const angle = ((tour ? hasard(-180, 180) : hasard(-150, -30)) * Math.PI) / 180;
+      const vitesse = hasard(320, 780) * (tour ? 1.2 : 1);
       lancer(x, y, Math.cos(angle) * vitesse, Math.sin(angle) * vitesse, {
-        gravite: 1800,
+        gravite: tour ? 1100 : 1800,
         duree: hasard(900, 1300),
         delai: hasard(0, 70),
         frein: 2.2,
+        couleurs,
       });
     }
   }

@@ -1,7 +1,9 @@
 // GOTY Club : le chef d'orchestre.
-// Il charge les nommés, garde la liste, le tournoi du GOAT et les cartes en mémoire, affiche le bon écran selon
-// l'adresse (#accueil, #2007, #liste, #goat, #duel, #cartes, #collection) et passe la main au module de chaque écran.
+// Il charge les nommés, garde la liste et le tournoi du GOAT en mémoire, affiche le bon écran selon l'adresse
+// (#accueil, #2007, #liste, #goat, #duel, #cartes, #collection) et passe la main au module de chaque écran.
 // Si la personne a un compte, il le prévient à chaque changement : ses sauvegardes y sont gardées (js/compte.js).
+// Les cartes, elles, ne sont pas une sauvegarde du navigateur : c'est le service des comptes qui les tire et qui
+// garde la collection (js/classeur.js).
 
 import { VERSION_DE_SAUVEGARDE, anneesDe, listeVide } from './logique.js';
 import { creerAccueil } from './ecran-accueil.js';
@@ -15,8 +17,9 @@ import { creerGoat } from './ecran-goat.js';
 import { creerDuel } from './ecran-duel.js';
 import { creerCartes } from './ecran-cartes.js';
 import { creerCollection } from './ecran-collection.js';
-import { BOOSTERS_A_THEME, PREMIUM, VERSION_DES_CARTES, boostersDe, classeurVide, creerLaSerie } from './cartes.js';
+import { boostersDuSite, classeurVide, creerLaSerie } from './cartes.js';
 import { CATEGORIES } from './categories.js';
+import { creerClasseur } from './classeur.js';
 import { CLE_DU_COMPTE, creerCompte } from './compte.js';
 import { comptesOuverts } from './comptes.js';
 import { creerAvis } from './ecran-avis.js';
@@ -40,21 +43,7 @@ import { creerPartage } from './partage.js';
 import { creerSons } from './sons.js';
 import { VERSION_DU_GOAT, goatVide, tournoiGarde } from './tournoi.js';
 import { animer } from './dom.js';
-import {
-  CLE,
-  CLE_DES_CARTES,
-  CLE_DU_GOAT,
-  chargerGoat,
-  chargerLesCartes,
-  chargerListe,
-  enregistrerGoat,
-  enregistrerLesCartes,
-  enregistrerListe,
-  stockageDuNavigateur,
-  texteDesCartes,
-  texteDuGoat,
-  texteEnregistre,
-} from './stockage.js';
+import { CLE, CLE_DU_GOAT, chargerGoat, chargerListe, enregistrerGoat, enregistrerListe, stockageDuNavigateur, texteDuGoat, texteEnregistre } from './stockage.js';
 
 const TITRES_DE_PAGE = {
   accueil: 'GOTY Club · Accueil',
@@ -80,11 +69,13 @@ const app = {
   liste: listeVide(), // la liste de la personne : ses GOTY et ses jeux ajoutés
   goat: goatVide(), // le tournoi du GOAT en cours et les GOAT déjà sacrés (voir js/tournoi.js)
   // Les cartes à collectionner (voir js/cartes.js) : une carte par jeu du catalogue, les boosters qu'on peut
-  // ouvrir (celui de tous les jeux, puis un par catégorie), et le classeur de la personne (ses cartes, ses
-  // gemmes, son stock de boosters).
+  // ouvrir (celui de tous les jeux, le Premium de la semaine), et le classeur de la personne (ses cartes, ses
+  // gemmes, son stock de boosters). Le classeur est tenu par le service des comptes : « cartes » le lui demande
+  // et lui passe les demandes (voir js/classeur.js), et « classeur » est ce qu'il a rendu en dernier.
   serie: { cartes: [], parId: new Map() },
   boosters: [],
   classeur: classeurVide(),
+  cartes: null,
   cinematiques: {}, // le contenu de data/cinematiques.json : les cartes qui ont un film (voir js/ouverture.js)
   ecran: 'accueil', // 'accueil', 'creation', 'liste', 'profil', 'joueur' (le profil qu'un joueur montre aux autres),
   // 'goat' (le hall du tournoi), 'duel' (le tournoi), 'cartes' (les boosters) ou 'collection' (les cartes gagnées)
@@ -104,8 +95,6 @@ const app = {
   relireLaListe,
   changerGoat,
   relireLeGoat,
-  changerCartes,
-  relireLesCartes,
   mesurerLaBarre,
 };
 
@@ -141,7 +130,6 @@ let ecrans = null;
 let dejaAffiche = false;
 let texteConnu = null; // ce que contenait le stockage du navigateur la dernière fois qu'on l'a lu ou écrit
 let texteDuGoatConnu = null; // la même chose pour le tournoi du GOAT
-let texteDesCartesConnu = null; // et pour les cartes
 let sauvegardeEnPanne = false; // vrai tant que le dernier choix n'a pas pu être enregistré
 
 // ---------- Adresses : une par écran, pour que « Retour » et le rechargement fonctionnent ----------
@@ -383,37 +371,11 @@ function relireLeGoat() {
   return true;
 }
 
-// ---------- Les cartes à collectionner ----------
-
-/** Chaque booster ouvert, chaque carte vendue passe par ici : le classeur est enregistré tout de suite. */
-function changerCartes(classeur) {
-  app.classeur = classeur;
-  const stockage = stockageDuNavigateur();
-  if (enregistrerLesCartes(classeur, stockage)) {
-    texteDesCartesConnu = texteDesCartes(stockage);
-    app.compte.aChange('cartes');
-  }
-}
-
-/**
- * Relit le classeur s'il a changé ailleurs (dans un autre onglet, par exemple). Appelée avant chaque booster
- * et chaque vente. Renvoie true si le classeur en mémoire a été remplacé.
- */
-function relireLesCartes() {
-  const stockage = stockageDuNavigateur();
-  const texte = texteDesCartes(stockage);
-  if (texte === texteDesCartesConnu) return false;
-  texteDesCartesConnu = texte;
-  app.classeur = chargerLesCartes(stockage, Date.now());
-  return true;
-}
-
-/** Si la liste, le tournoi ou les cartes ont changé ailleurs, on les relit et on met l'écran à jour. */
+/** Si la liste ou le tournoi ont changé ailleurs, on les relit et on met l'écran à jour. */
 function resynchroniser() {
   const listeChangee = relireLaListe();
   const goatChange = relireLeGoat();
-  const cartesChangees = relireLesCartes();
-  if (!listeChangee && !goatChange && !cartesChangees) return;
+  if (!listeChangee && !goatChange) return;
   // Le tournoi affiché a disparu (remis à zéro ailleurs) : retour au hall du GOAT.
   // Un tournoi qu'on revoit a peut-être changé de place dans l'historique : on relit l'adresse.
   if (app.revu) appliquerLAdresse();
@@ -512,9 +474,7 @@ async function demarrer() {
   // Deux boosters : celui de tous les jeux, et le Premium de la semaine (voir PREMIUM dans js/cartes.js). Les
   // boosters par catégorie, eux, sont rangés (voir BOOSTERS_A_THEME) ; sans le fichier des catégories non plus,
   // il n'y en aurait pas.
-  app.boosters = boostersDe(app.serie, BOOSTERS_A_THEME ? CATEGORIES : [], app.categories, PREMIUM);
-  texteDesCartesConnu = texteDesCartes(stockage);
-  app.classeur = chargerLesCartes(stockage, Date.now());
+  app.boosters = boostersDuSite(app.serie, CATEGORIES, app.categories);
   if (!stockage) {
     sauvegardeEnPanne = true;
     signalerLaSauvegarde(false);
@@ -526,10 +486,18 @@ async function demarrer() {
   app.compte = creerCompte({
     nuage: creerNuage(),
     stockage,
-    cles: { liste: CLE, goat: CLE_DU_GOAT, cartes: CLE_DES_CARTES },
-    versions: { liste: VERSION_DE_SAUVEGARDE, goat: VERSION_DU_GOAT, cartes: VERSION_DES_CARTES },
+    cles: { liste: CLE, goat: CLE_DU_GOAT },
+    versions: { liste: VERSION_DE_SAUVEGARDE, goat: VERSION_DU_GOAT },
     ouvert: comptesOuverts(location.hostname),
     surReception: resynchroniser,
+  });
+  // Le classeur de la personne : ses cartes, ses gemmes, son stock de boosters. C'est le service des comptes
+  // qui le garde et qui tire les cartes : il faut être connecté. Il n'est demandé que lorsqu'un écran des cartes
+  // s'affiche. (Dans l'essai des LR, les cartes sont tirées ici, pour voir, et ne sont gardées nulle part.)
+  app.cartes = creerClasseur({ compte: app.compte, serie: app.serie, boosters: app.boosters, essaiDesLR: app.essaiDesLR });
+  app.classeur = app.cartes.etat().classeur;
+  app.cartes.ecouter((etat) => {
+    app.classeur = etat.classeur;
   });
 
   app.partage = creerPartage(app);
@@ -564,7 +532,7 @@ async function demarrer() {
   // La liste peut changer dans un autre onglet : on la relit dès qu'on l'apprend, et quand la page revient à l'écran.
   window.addEventListener('storage', (evenement) => {
     if (evenement.key === CLE_DU_COMPTE || evenement.key === null) app.compte.relire(); // connexion ou déconnexion dans un autre onglet
-    if (evenement.key === CLE || evenement.key === CLE_DU_GOAT || evenement.key === CLE_DES_CARTES || evenement.key === null) resynchroniser();
+    if (evenement.key === CLE || evenement.key === CLE_DU_GOAT || evenement.key === null) resynchroniser();
   });
   window.addEventListener('pageshow', (evenement) => {
     if (evenement.persisted) resynchroniser();
@@ -573,6 +541,7 @@ async function demarrer() {
     if (document.visibilityState !== 'visible') return;
     resynchroniser();
     app.compte.visiter(); // un autre appareil a peut-être changé quelque chose dans le compte
+    app.cartes.revenir(); // ou ouvert des boosters
   });
   appliquerLAdresse();
   app.compte.demarrer();

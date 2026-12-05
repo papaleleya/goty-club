@@ -1033,14 +1033,10 @@
   transition: transform 0.55s var(--glisse), opacity 0.3s ease;
 }
 
-/* La carte d'un grand moment (une Légendaire) grossit un peu, le temps de se retourner. */
-.ouverture__place {
-  scale: 1;
-  transition: transform 0.55s var(--glisse), opacity 0.3s ease, scale 0.9s var(--glisse);
-}
-
-.ouverture__place--vedette {
-  scale: 1.1;
+/* Une carte qui quitte sa place pour s'ouvrir en grand au milieu de l'écran (une UR qui s'envole, une LR qui
+   monte) passe devant tout le reste de la scène. C'est js/ouverture.js qui la mène, par une animation. */
+.ouverture__place--envol {
+  z-index: 30;
 }
 
 /* Les cartes qu'on peut retourner d'un clic le montrent. */
@@ -1130,12 +1126,54 @@
   --teinte: #BFE3FF;
 }
 
-/* Un éclair blanc, le temps d'un battement. */
+/* Un éclair blanc, le temps d'un battement. Il se pose là où une carte s'ouvre en grand (« --milieu-x » et
+   « --milieu-y », donnés par js/ouverture.js : le milieu de l'écran, mesuré depuis le centre de la scène). */
 .ouverture__flash {
   position: absolute;
   inset: -10%;
   z-index: 6;
+  translate: var(--milieu-x, 0px) var(--milieu-y, 0px);
   background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.5) 22%, transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* L'éclair d'une UR est de sa couleur. */
+.ouverture__flash[data-rarete] {
+  background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.95) 0%, color-mix(in srgb, var(--teinte, #FFFFFF) 64%, transparent) 24%, transparent 62%);
+}
+
+/* Le halo : des rayons de la couleur de la carte, qui jaillissent derrière elle quand elle s'ouvre en grand au
+   milieu de l'écran. Ils tournent un peu, puis s'effacent (voir rayonner dans js/ouverture.js). */
+.ouverture__halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: calc(var(--carte, 240px) * 4.4);
+  height: calc(var(--carte, 240px) * 4.4);
+  margin: calc(var(--carte, 240px) * -2.2) 0 0 calc(var(--carte, 240px) * -2.2);
+  translate: var(--milieu-x, 0px) var(--milieu-y, 0px);
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.5) 0%, color-mix(in srgb, var(--teinte, #B4A6FF) 70%, transparent) 20%, transparent 62%),
+    repeating-conic-gradient(from 0deg, transparent 0deg 9deg, color-mix(in srgb, var(--teinte, #B4A6FF) 44%, transparent) 9deg 15deg, transparent 15deg 24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 16%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 16%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Une étincelle, semée derrière une carte qui vole : elle s'allume à son passage, puis s'éteint. */
+.ouverture__etincelle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 29;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 0%, var(--teinte-claire, #E9E2FF) 22%, color-mix(in srgb, var(--teinte, #B4A6FF) 70%, transparent) 44%, transparent 70%);
   opacity: 0;
   pointer-events: none;
 }
@@ -1176,7 +1214,7 @@
   z-index: 0;
   width: min(100%, 780px);
   aspect-ratio: 1;
-  translate: -50% -50%;
+  translate: calc(-50% + var(--milieu-x, 0px)) calc(-50% + var(--milieu-y, 0px));
   background: conic-gradient(
     from 0deg,
     transparent 0deg 8deg, rgba(255, 98, 176, 0.3) 8deg 15deg, transparent 15deg 38deg, rgba(255, 200, 87, 0.3) 38deg 45deg,
@@ -1212,6 +1250,39 @@
 /* Les rayons ne tournent que pendant le grand moment : le reste du temps, on ne les voit pas. */
 .ouverture--grand-moment .ouverture__rayons {
   animation: rayons-tournent 30s linear infinite;
+}
+
+/* L'envol d'une UR : la page s'assombrit, dans un violet de la couleur de la carte, et la scène passe devant le
+   reste de la page, comme pendant le grand moment. La teinte tient à « data-voile », que le code retire une fois
+   le voile effacé : sinon, sa couleur changerait pendant qu'il s'éteint. */
+.ouverture--envol {
+  z-index: 25;
+}
+
+.ouverture--envol .ouverture__nuit {
+  opacity: 1;
+}
+
+.ouverture[data-voile='ur'] .ouverture__nuit {
+  background: radial-gradient(circle at 50% 46%, rgba(58, 34, 124, 0.42) 0%, rgba(11, 5, 30, 0.9) 72%);
+}
+
+/* Tant qu'une carte est montrée en grand, au milieu de l'écran, ce qui est écrit sous la scène (le nom de la
+   carte, la consigne) s'efface : la carte passerait devant, et c'est elle qu'on regarde. Le texte revient quand
+   elle regagne sa place. (« !important » : pendant le retour d'un film, une animation mène cette opacité.) */
+:is(.ouverture--envol, .ouverture--grand-moment) .ouverture__scene {
+  z-index: 2;
+}
+
+.ouverture--en-grand :is(.ouverture__annonce, .ouverture__consigne) {
+  opacity: 0 !important;
+}
+
+/* La carte regagne sa place : le voile et les rayons s'effacent déjà, mais la scène reste devant la page
+   jusqu'à ce qu'elle soit rentrée. (Si un film reste en fond, c'est le code qui mène son voile : rien ne change.) */
+.ouverture--se-range .ouverture__nuit,
+.ouverture--se-range .ouverture__rayons {
+  opacity: 0;
 }
 
 /* L'ambiance « nordique » : la lumière passe au bleu glacé. */
@@ -1450,6 +1521,7 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   min-height: 56px;
   margin: 0;
   text-align: center;
+  transition: opacity 0.25s ease;
 }
 
 .ouverture__annonce-rarete {
@@ -1479,6 +1551,7 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   margin: 0;
   color: var(--doux);
   text-align: center;
+  transition: opacity 0.25s ease;
 }
 
 .ouverture__actions {
@@ -1539,8 +1612,10 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
 }
 
 /* La version d'essai : une ligne qui ne se montre que sur un appareil entré par le lien caché de l'essai
-   (« data-goaty-essai », posé par js/app.js ; le lien est réglé dans js/menu.js, MOT_DE_L_ESSAI). */
-.essai {
+   (« data-goaty-essai », posé par js/app.js ; le lien est réglé dans js/menu.js, MOT_DE_L_ESSAI).
+   Elle ne s'appelle pas « essai » tout court : c'est la classe de la page d'essai des cartes
+   (essais/cartes.html), que cette règle cachait en entier. */
+.ligne-essai {
   display: none;
   max-width: 680px;
   margin: 0;
@@ -1553,18 +1628,18 @@ body:has(.ouverture__cine--visible) .carte-jeu *::after {
   color: var(--doux);
 }
 
-html[data-goaty-essai] .essai {
+html[data-goaty-essai] .ligne-essai {
   display: block;
 }
 
 /* L'essai des LR (« data-goaty-lr », voir MOT_DES_LR dans js/menu.js) : sa ligne prend la place de l'autre,
    pour qui a suivi ce lien-là ; les autres ne la voient jamais. */
-html:not([data-goaty-lr]) .essai--lr,
-html[data-goaty-lr] .essai:not(.essai--lr) {
+html:not([data-goaty-lr]) .ligne-essai--lr,
+html[data-goaty-lr] .ligne-essai:not(.ligne-essai--lr) {
   display: none;
 }
 
-.essai__nom {
+.ligne-essai__nom {
   display: inline-block;
   margin-right: 8px;
   font-weight: 700;
@@ -1626,6 +1701,50 @@ html[data-goaty-lr] .essai:not(.essai--lr) {
   font-size: 14px;
   line-height: 20px;
   color: var(--doux);
+}
+
+/* Sans compte, pas de collection : une invitation prend la place des trois cases (et, dans « Ma collection »,
+   se pose au-dessus des cartes). Le même bloc dit que le service des comptes ne répond pas. Le texte à gauche,
+   les boutons à droite ; sur un écran étroit, les boutons passent dessous. */
+.invite-cartes {
+  padding: 18px 20px;
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-tuile);
+  box-shadow: var(--reflet);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.invite-cartes__texte {
+  flex: 1 1 320px;
+  max-width: 68ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--doux);
+}
+
+.invite-cartes__texte strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--clair);
+}
+
+.invite-cartes__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.invite-cartes__boutons .bouton-orange,
+.invite-cartes__boutons .modifier {
+  min-height: 48px;
 }
 
 /* La scène et ses boutons : un bloc de verre. Pas d'animation d'arrivée sur ce bloc : pendant le grand moment
@@ -2462,6 +2581,7 @@ html[data-goaty-lr] .essai:not(.essai--lr) {
   }
 
   .ouverture__rayons,
+  .ouverture__halo,
   .ouverture__nuit {
     display: none;
   }
@@ -2588,4 +2708,17 @@ html[data-monde='goaty'] .fiche__defile > .fiche__video {
   html[data-monde='goaty'] .fiche__defile > .fiche__video:hover {
     background: var(--clair);
   }
+}
+
+/* La fenêtre du compte, qu'on ouvre maintenant depuis les écrans des cartes (« Il faut un compte pour
+   collectionner. ») : elle prend le fond des fenêtres de l'habit, comme le présentoir, à la place du bleu nuit que
+   la feuille principale écrit en toutes lettres. */
+html[data-monde='goaty'] .partage {
+  background: linear-gradient(180deg, #2C0A10 0%, #160507 100%);
+  box-shadow: 0 30px 80px rgba(24, 2, 5, 0.7), var(--reflet);
+}
+
+/* (Une couleur écrite en toutes lettres : le voile d'une fenêtre ne lit pas toujours les réglages de la page.) */
+html[data-monde='goaty'] .partage::backdrop {
+  background: rgba(24, 2, 5, 0.76);
 }

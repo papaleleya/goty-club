@@ -114,7 +114,10 @@ export function creerEcranDuCompte(app) {
     element('compte-gestion-garde'),
     `Ton pseudo, ton mot de passe sous une forme que personne ne peut relire, ${ceQuIlGarde}, les avis que tu donnes, ce que tu mets sur ton profil (ta photo, ta bannière, ton statut, ta biographie, sa couleur, tes jeux préférés), et ton adresse e-mail si tu la donnes. Rien d'autre : ni publicité, ni mouchard. Ces données sont gardées en France, chez Supabase, le service qui fait marcher les comptes.`,
   );
-  ecrire(element('compte-suppression-aide'), `Ton compte est effacé pour de bon, avec tout ce qu'il garde en ligne, tes avis et ta photo compris. ${enTete} restent sur cet appareil.`);
+  // Ce qui reste après une suppression : la liste et les tournois, qui sont aussi dans le navigateur. Les cartes,
+  // elles, ne sont que dans le compte (voir js/classeur.js) : elles partent avec lui.
+  const ceQuiPart = avecLesCartes ? 'tes avis, ta photo et tes cartes compris' : 'tes avis et ta photo compris';
+  ecrire(element('compte-suppression-aide'), `Ton compte est effacé pour de bon, avec tout ce qu'il garde en ligne, ${ceQuiPart}. Ta liste et tes tournois restent sur cet appareil.`);
 
   // ---------- Le bloc du profil ----------
 

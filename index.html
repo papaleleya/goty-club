@@ -792,7 +792,8 @@
      Deux boosters cette semaine : celui de tous les jeux, et le Premium (voir PREMIUM dans js/cartes.js). On les
      choisit dans la page, au-dessus de la scène. Les boosters par catégorie sont rangés, voir BOOSTERS_A_THEME
      dans js/cartes.js : avec eux reviendraient le bouton « Changer de booster » et sa fenêtre.
-     Les nombres (boosters, gemmes, cartes, chances) sont écrits par js/ecran-cartes.js. -->
+     Les nombres (boosters, gemmes, cartes, chances) sont écrits par js/ecran-cartes.js. C'est le service des
+     comptes qui tire les cartes et qui garde la collection (voir js/classeur.js) : il faut un compte. -->
 <main id="ecran-cartes" hidden>
   <section class="boosters">
     <div class="boosters__entete">
@@ -807,14 +808,32 @@
       <!-- La version d'essai (hors maquette) : cette ligne ne se montre que sur un appareil entré par le lien caché
            de l'essai. C'est js/app.js qui le dit à la feuille de style (« data-goaty-essai ») ; le lien est réglé
            dans js/menu.js (MOT_DE_L_ESSAI). -->
-      <p class="essai"><strong class="essai__nom">Version d'essai</strong> Les cartes que tu gagnes ici seront remises à zéro quand les boosters ouvriront à tout le monde. Quelque chose cloche&nbsp;? Dis-le à la personne qui t'a donné le lien.</p>
+      <p class="ligne-essai"><strong class="ligne-essai__nom">Version d'essai</strong> Les cartes que tu gagnes ici seront remises à zéro quand les boosters ouvriront à tout le monde. Quelque chose cloche&nbsp;? Dis-le à la personne qui t'a donné le lien.</p>
       <!-- L'essai des LR (hors maquette) : cette ligne prend la place de la précédente sur un appareil entré par
            le lien de l'essai des LR (« data-goaty-lr », posé par js/app.js ; MOT_DES_LR dans js/menu.js). -->
-      <p class="essai essai--lr"><strong class="essai__nom">Test des LR</strong> Ici, chaque booster est gratuit et contient une LR. Ces cartes seront remises à zéro, comme les autres. Pour retrouver les vraies chances, rouvre le lien de l'essai.</p>
+      <p class="ligne-essai ligne-essai--lr"><strong class="ligne-essai__nom">Test des LR</strong> Ici, chaque booster est gratuit et contient une LR. C'est seulement pour voir&nbsp;: ces cartes ne sont pas gardées. Pour retrouver les vraies chances, rouvre le lien de l'essai.</p>
+    </div>
+
+    <!-- Sans compte, pas de collection (hors maquette) : c'est le service des comptes qui tire les cartes et qui
+         les garde, pour que personne ne puisse s'en donner (voir js/classeur.js). Ce bloc prend alors la place
+         des trois cases ; la fenêtre du compte s'ouvre par-dessus la page. -->
+    <div class="invite-cartes" id="cartes-invite" hidden>
+      <p class="invite-cartes__texte"><strong>Il faut un compte pour collectionner.</strong> Tes boosters, tes gemmes et tes cartes sont gardés dans ton compte&nbsp;: tu les retrouves sur tous tes appareils.</p>
+      <div class="invite-cartes__boutons">
+        <button type="button" class="bouton-orange" id="cartes-creer"><span>Créer un compte</span></button>
+        <button type="button" class="modifier" id="cartes-connecter">Se connecter</button>
+      </div>
+    </div>
+    <!-- Le service ne répond pas, ou cette page est restée ouverte pendant une mise à jour du site. -->
+    <div class="invite-cartes" id="cartes-alerte" hidden>
+      <p class="invite-cartes__texte" id="cartes-alerte-texte" role="status"></p>
+      <div class="invite-cartes__boutons">
+        <button type="button" class="modifier" id="cartes-reessayer">Réessayer</button>
+      </div>
     </div>
 
     <!-- Ce que la personne a : ses boosters, ses gemmes, ses cartes. -->
-    <ul class="avoirs">
+    <ul class="avoirs" id="cartes-avoirs">
       <li class="avoir">
         <span class="avoir__nom">Boosters</span>
         <strong class="avoir__nombre" id="cartes-stock"></strong>
@@ -899,6 +918,15 @@
     </div>
 
     <p class="copie-ok" id="collection-message" role="status" hidden></p>
+
+    <!-- Sans compte, pas de collection : voir l'écran des boosters. On peut quand même feuilleter les cartes. -->
+    <div class="invite-cartes" id="collection-invite" hidden>
+      <p class="invite-cartes__texte"><strong>Il faut un compte pour collectionner.</strong> Crée le tien, ou connecte-toi, pour retrouver tes cartes. En attendant, tu peux regarder toutes les cartes du site.</p>
+      <div class="invite-cartes__boutons">
+        <button type="button" class="bouton-orange" id="collection-creer"><span>Créer un compte</span></button>
+        <button type="button" class="modifier" id="collection-connecter">Se connecter</button>
+      </div>
+    </div>
 
     <!-- Ce qu'on regarde : ses cartes ou celles qui manquent, et la recherche. Sur un grand écran comme sur
          téléphone, le libellé de la recherche est écrit dans le champ. -->

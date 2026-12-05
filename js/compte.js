@@ -1,6 +1,7 @@
 // GOTY Club : le compte de la personne (hors maquette).
-// Il tient la connexion, et garde d'accord les trois sauvegardes de l'appareil (la liste, les tournois, les
-// cartes) et celles du compte. Il ne touche pas à la page : son écran est dans js/ecran-compte.js. Les règles
+// Il tient la connexion, et garde d'accord les deux sauvegardes de l'appareil (la liste, les tournois) et celles
+// du compte. Il passe aussi au service les demandes qui ne valent que pour la personne connectée : ses avis, sa
+// présentation, ses cartes. Il ne touche pas à la page : son écran est dans js/ecran-compte.js. Les règles
 // sont dans js/comptes.js (voir quoiFaire), les demandes au service dans js/nuage.js.
 //
 // Comment les sauvegardes voyagent. Le site continue d'enregistrer dans le navigateur, comme toujours : le
@@ -41,9 +42,9 @@ const PAUSE_ENTRE_DEUX_VISITES = 20000;
  * Prépare le compte.
  * - nuage        : de quoi parler au service (voir creerNuage dans js/nuage.js) ;
  * - stockage     : le stockage du navigateur, ou null s'il est interdit ;
- * - cles         : le nom de chaque sauvegarde dans le navigateur, { liste, goat, cartes } ;
+ * - cles         : le nom de chaque sauvegarde dans le navigateur, { liste, goat } ;
  * - ouvert       : faux tant que les comptes ne sont pas ouverts ici : rien n'est alors demandé à personne ;
- * - versions     : le numéro de version que ce site sait lire pour chaque sauvegarde, { liste, goat, cartes }.
+ * - versions     : le numéro de version que ce site sait lire pour chaque sauvegarde, { liste, goat }.
  *                  Une sauvegarde du compte écrite par un site plus récent (une page restée ouverte pendant
  *                  une mise à jour) n'est ni reçue ni remplacée : on demande de recharger la page ;
  * - horloge, plusTard, annuler : l'heure et les minuteries, remplaçables pour les essais ;
@@ -250,7 +251,8 @@ export function creerCompte({
 
   /**
    * Déconnecte cet appareil. Ce qui n'était pas encore parti part d'abord, si le service répond. Les
-   * sauvegardes restent dans le navigateur : la personne garde sa liste, ses tournois et ses cartes ici.
+   * sauvegardes restent dans le navigateur : la personne garde sa liste et ses tournois ici. Ses cartes, elles,
+   * sont dans son compte : elle les retrouve en se reconnectant.
    */
   async function deconnecter() {
     if (!compte.connexion) return;
@@ -485,7 +487,7 @@ export function creerCompte({
     return travail;
   }
 
-  /** Une sauvegarde vient de changer sur l'appareil (« nom » : 'liste', 'goat' ou 'cartes') : elle partira dans un instant. */
+  /** Une sauvegarde vient de changer sur l'appareil (« nom » : 'liste' ou 'goat') : elle partira dans un instant. */
   function aChange(nom) {
     if (!actif || !compte.connexion || !SAUVEGARDES.includes(nom)) return;
     changer((c) => {
@@ -652,7 +654,7 @@ export function creerCompte({
     return nuage.lireLesAvisDUnJeu(jeu, null);
   }
 
-  /** Une demande qui ne vaut que pour la personne connectée : ses avis à lire, à publier, à effacer. */
+  /** Une demande qui ne vaut que pour la personne connectée : ses avis à lire, à publier, à effacer ; ses cartes. */
   async function avecMaConnexion(demande) {
     if (!compte.connexion) return { ok: false, erreur: 'session' };
     if (!(await connexionPrete())) return { ok: false, erreur: panne || 'session' };
@@ -672,6 +674,31 @@ export function creerCompte({
   /** Efface l'avis de la personne connectée sur un jeu. */
   function effacerUnAvis(jeu) {
     return avecMaConnexion((connexion) => nuage.effacerUnAvis(connexion, jeu));
+  }
+
+  // ---------- Les cartes ----------
+  //
+  // Le classeur de la personne (ses cartes, ses gemmes, son stock de boosters) n'est pas une sauvegarde du
+  // navigateur : c'est le service qui le tient, et qui tire les cartes (voir js/classeur.js).
+
+  /** Le classeur de la personne connectée : { ok: true, classeur }. */
+  function lireMonClasseur() {
+    return avecMaConnexion((connexion) => nuage.lireMonClasseur(connexion));
+  }
+
+  /** Ouvre un booster pour la personne connectée : { ok: true, resultat } (voir ouvrirUnBooster dans js/nuage.js). */
+  function ouvrirUnBooster(booster, avecDesGemmes, mot) {
+    return avecMaConnexion((connexion) => nuage.ouvrirUnBooster(connexion, booster, avecDesGemmes, mot));
+  }
+
+  /** Revend des doubles d'une carte de la personne connectée : { ok: true, resultat }. */
+  function vendreDesDoubles(carte, combien) {
+    return avecMaConnexion((connexion) => nuage.vendreDesDoubles(connexion, carte, combien));
+  }
+
+  /** Revend tous les doubles de la personne connectée : { ok: true, resultat }. */
+  function vendreMesDoubles() {
+    return avecMaConnexion((connexion) => nuage.vendreMesDoubles(connexion));
   }
 
   // ---------- Le mot de passe ----------
@@ -753,6 +780,10 @@ export function creerCompte({
     lireMesAvis,
     publierUnAvis,
     effacerUnAvis,
+    lireMonClasseur,
+    ouvrirUnBooster,
+    vendreDesDoubles,
+    vendreMesDoubles,
     changerLeMotDePasse,
   };
 }

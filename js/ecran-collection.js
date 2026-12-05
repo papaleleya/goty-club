@@ -2,11 +2,14 @@
 // Les cartes gagnées dans les boosters, de la plus rare à la plus courante, ou celles qui manquent encore : le
 // compteur, les doubles à vendre contre des gemmes, une recherche, une pastille par rareté pour ne voir que
 // celle-là, et chaque carte en grand quand on clique dessus. Les règles (ce que vaut une carte, ce qu'est un
-// double, de quel booster elle sort) sont dans js/cartes.js.
+// double, de quel booster elle sort) sont dans js/cartes.js. La collection, elle, est gardée par le service des
+// comptes, et c'est lui qui fait les ventes (voir js/classeur.js) : sans compte, on feuillette les cartes du
+// site, sans en avoir.
 
-import { RARETES, bilanDuClasseur, boostersDUneCarte, exemplairesDe, valeurDe, vendre, vendreLesDoublons } from './cartes.js';
+import { RARETES, bilanDuClasseur, boostersDUneCarte, exemplairesDe, valeurDe } from './cartes.js';
+import { messageDesCartes } from './classeur.js';
 import { creerCarteJeu, enMilliers, eveiller, faireBrillerLesCartes, pencherLesCartes } from './carte-jeu.js';
-import { SONS_DES_CARTES } from './sons-cartes.js';
+import { FICHIERS_DES_SONS, jouerUnSonDesCartes } from './sons-cartes.js';
 import { normaliser } from './logique.js';
 import { attribut, creer, ecrire, reglerJauge } from './dom.js';
 
@@ -109,6 +112,7 @@ export function creerCollection(app) {
   const vendreTout = document.getElementById('collection-vendre');
   const texteDeLaVente = document.getElementById('collection-vendre-texte');
   const message = document.getElementById('collection-message');
+  const invite = document.getElementById('collection-invite');
   const champ = document.getElementById('collection-cherche');
   const vues = document.getElementById('collection-vues');
   const nombreDesMiennes = document.getElementById('collection-miennes');
@@ -137,15 +141,30 @@ export function creerCollection(app) {
   let carteOuverte = null; // la carte montrée en grand
   let arreterLesClinsDOeil = null;
   let attente = 0; // le minuteur de la recherche
+  let vente = false; // vrai pendant qu'une vente attend la réponse du service
+  let vu = null; // le classeur que la grille montre, et le statut qu'il avait : pour ne la refaire que s'il a changé
+  let statutVu = '';
+
+  /** Où en est le classeur de la personne (voir creerClasseur dans js/classeur.js) : son statut, et ce qui ne va pas. */
+  const service = () => app.cartes.etat();
 
   // ---------- Le haut de l'écran ----------
 
   function montrerLeBilan() {
+    const { statut, erreur } = service();
     const bilan = bilanDuClasseur(app.serie, app.classeur);
     ecrire(compte, `${tantDeCartes(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
-    ecrire(indice, indiceDeLaCollection(bilan));
+    // Tant que le classeur n'est pas arrivé, on ne dit pas « Ouvre ton premier booster » à quelqu'un qui en a ouvert cent.
+    let texte = indiceDeLaCollection(bilan);
+    // Sans compte, l'invitation posée juste dessous dit déjà tout : pas de phrase ici, ni le point qui la précède.
+    if (statut === 'sans-compte') texte = '';
+    else if (statut === 'attente') texte = 'Un instant…';
+    else if (statut === 'panne') texte = messageDesCartes(erreur);
+    ecrire(indice, texte);
+    if (indice.previousElementSibling) indice.previousElementSibling.hidden = texte === '';
+    invite.hidden = statut !== 'sans-compte';
     reglerJauge(jauge, bilan.uniques, bilan.total, `${tantDeCartes(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
-    vendreTout.hidden = bilan.doublons === 0;
+    vendreTout.hidden = bilan.doublons === 0 || statut !== 'pret';
     // La gemme est dessinée juste après le nombre, dans la page.
     ecrire(texteDeLaVente, `Vendre mes ${tantDeDoubles(bilan.doublons)} : +${enMilliers(bilan.gemmesDesDoublons)}`);
     return bilan;
@@ -210,20 +229,52 @@ export function creerCollection(app) {
     ecrire(suite, `Afficher ${tantDeCartes(Math.min(PAR_PAGE, restantes))} de plus`);
 
     vide.hidden = cartes.length > 0;
-    if (cartes.length === 0) ecrire(vide, messageSansCarte({ manquantes, rarete, recherche }));
+    if (cartes.length === 0) ecrire(vide, texteSansCarte());
     return cartes.length;
   }
 
-  function afficher() {
-    app.relireLesCartes();
+  /**
+   * Ce que la grille dit quand elle est vide. Tant que le classeur n'est pas là (personne n'est connecté, le
+   * service n'a pas encore répondu, ou il ne répond pas), « Mes cartes » ne dit pas qu'on n'a pas de carte.
+   */
+  function texteSansCarte() {
+    const { statut, erreur } = service();
+    if (!manquantes && statut === 'sans-compte') return 'Tes cartes apparaîtront ici.';
+    if (!manquantes && statut === 'attente') return 'Un instant…';
+    if (!manquantes && statut === 'panne') return messageDesCartes(erreur);
+    return messageSansCarte({ manquantes, rarete, recherche });
+  }
+
+  /** Tout ce qui dépend du classeur : le bilan, les pastilles, la grille, et la carte ouverte en grand. */
+  function montrerLeClasseur() {
+    vu = app.classeur;
+    statutVu = service().statut;
     const bilan = montrerLeBilan();
     montrerLesPastilles(bilan);
     montrerLaGrille();
+    if (carteOuverte) montrerLaCarte();
+  }
+
+  function afficher() {
+    app.cartes.regarder(true); // le classeur est demandé au service des comptes, s'il n'est pas déjà là
+    app.sons.chargerDesFichiers(FICHIERS_DES_SONS); // le son des gemmes sera prêt à la première vente
+    montrerLeClasseur();
     // De temps en temps, une carte rare brille toute seule (voir faireBrillerLesCartes).
     if (!arreterLesClinsDOeil) arreterLesClinsDOeil = faireBrillerLesCartes(grille);
   }
 
+  // Le classeur vient de changer (il est arrivé, quelqu'un s'est connecté, une vente est faite) : l'écran suit.
+  app.cartes.ecouter(() => {
+    if (app.ecran !== 'collection') return;
+    if (app.classeur === vu && service().statut === statutVu) montrerLeBilan();
+    else montrerLeClasseur();
+  });
+  // Sans compte : la fenêtre du compte s'ouvre par-dessus la page. Une fois connecté, le classeur arrive tout seul.
+  document.getElementById('collection-creer').addEventListener('click', () => app.ecranDuCompte.ouvrir('inscription'));
+  document.getElementById('collection-connecter').addEventListener('click', () => app.ecranDuCompte.ouvrir('connexion'));
+
   function reinitialiser() {
+    app.cartes.regarder(false);
     if (arreterLesClinsDOeil) arreterLesClinsDOeil();
     arreterLesClinsDOeil = null;
     clearTimeout(attente);
@@ -243,19 +294,36 @@ export function creerCollection(app) {
   // ---------- Vendre ses doubles ----------
 
   function direLaVente(vendues, gagnees) {
-    app.sons.jouerNotes(SONS_DES_CARTES.gemmes);
+    jouerUnSonDesCartes(app.sons, 'gemmes');
     // Le texte n'est écrit qu'au moment de l'afficher, pour que les lecteurs d'écran l'annoncent.
     message.hidden = false;
     ecrire(message, `${tantDeDoubles(vendues)} ${vendues > 1 ? 'vendus' : 'vendu'} : +${tantDeGemmes(gagnees)}. Tu as maintenant ${tantDeGemmes(app.classeur.gemmes)}.`);
   }
 
-  vendreTout.addEventListener('click', () => {
-    app.relireLesCartes();
-    const vente = vendreLesDoublons(app.serie, app.classeur);
-    if (vente.vendues === 0) return;
-    app.changerCartes(vente.classeur);
-    afficher();
-    direLaVente(vente.vendues, vente.gemmes);
+  /**
+   * Demande une vente au service des comptes, et attend sa réponse : le bouton ne répond plus d'ici là. L'écran
+   * suit tout seul (voir l'écouteur du classeur, plus haut). Rend ce qui a été vendu, ou null si rien ne l'a été.
+   */
+  async function vendreParLeService(demander, bouton) {
+    if (vente) return null;
+    vente = true;
+    bouton.disabled = true;
+    const resultat = await demander();
+    vente = false;
+    bouton.disabled = false;
+    if (app.ecran !== 'collection') return null;
+    if (!resultat.ok) {
+      app.sons.jouer('erreur');
+      message.hidden = false;
+      ecrire(message, messageDesCartes(resultat.erreur));
+      return null;
+    }
+    return resultat.vendus > 0 ? resultat : null;
+  }
+
+  vendreTout.addEventListener('click', async () => {
+    const vendu = await vendreParLeService(() => app.cartes.vendreLesDoubles(), vendreTout);
+    if (vendu) direLaVente(vendu.vendus, vendu.gemmes);
   });
 
   // ---------- La recherche, les pastilles, la suite, l'autre écran ----------
@@ -308,7 +376,7 @@ export function creerCollection(app) {
     const aDire = exemplaires === 0 && app.boosters.length > 1;
     boostersDeLaCarte.hidden = !aDire;
     ecrire(boostersDeLaCarte, aDire ? texteDesBoosters(boostersDUneCarte(app.boosters, carte).map((booster) => booster.nom)) : '');
-    vendreUne.hidden = exemplaires < 2;
+    vendreUne.hidden = exemplaires < 2 || service().statut !== 'pret';
     ecrire(texteDeLaVenteDUne, `Vendre un double : +${enMilliers(valeurDe(carte))}`);
   }
 
@@ -358,16 +426,11 @@ export function creerCollection(app) {
   resume.addEventListener('click', () => {
     if (carteOuverte && app.fiche) app.fiche.ouvrir(carteOuverte.id);
   });
-  vendreUne.addEventListener('click', () => {
+  vendreUne.addEventListener('click', async () => {
     if (!carteOuverte) return;
-    app.relireLesCartes();
-    const avant = app.classeur.gemmes;
-    const apres = vendre(app.serie, app.classeur, carteOuverte.id, 1);
-    if (apres === app.classeur) return;
-    app.changerCartes(apres);
-    afficher(); // la grille et le compteur suivent
-    montrerLaCarte();
-    direLaVente(1, apres.gemmes - avant);
+    const id = carteOuverte.id;
+    const vendu = await vendreParLeService(() => app.cartes.vendreDesDoubles(id, 1), vendreUne);
+    if (vendu) direLaVente(vendu.vendus, vendu.gemmes); // la grille, le compteur et la carte en grand ont suivi
   });
 
   return { afficher, reinitialiser };

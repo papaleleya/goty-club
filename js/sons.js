@@ -1,5 +1,7 @@
 // GOTY Club : les petits sons du site.
-// Il n'y a aucun fichier son : chaque son est une courte suite de notes que le navigateur fabrique lui-même.
+// Presque aucun fichier son : chaque son est une courte suite de notes que le navigateur fabrique lui-même.
+// Seule exception : les cartes à collectionner, dont l'ouverture d'un booster joue quelques sons enregistrés
+// (voir jouerFichiers, plus bas, et SONS_ENREGISTRES dans js/sons-cartes.js).
 // Le bouton de l'en-tête les coupe ou les remet, et ce choix est gardé d'une visite à l'autre.
 
 /** Sous quel nom le réglage du son est gardé dans le navigateur. */
@@ -170,6 +172,53 @@ export function jouerPartition(contexte, sortie, notes, depart) {
   }
 }
 
+/**
+ * Joue un son enregistré, déjà décodé (« tampon »), à partir de l'instant « depart ». « piste » :
+ * { t: son départ en secondes, volume: sa force (1 : telle qu'elle est dans le fichier),
+ *   vitesse: 1 pour sa hauteur d'origine (1,5 : plus haut, et plus court),
+ *   debut, duree: pour n'en jouer qu'un morceau, en secondes du fichier,
+ *   entree: le temps qu'il met à arriver, pour un morceau pris au milieu d'un son,
+ *   coupe: la fréquence, en hertz, au-dessus de laquelle le son est adouci (ses aigus s'effacent),
+ *   varie: de combien sa hauteur change au hasard d'une fois à l'autre (0,05 : de 5 % au plus), pour qu'un son
+ *          qui revient souvent ne sonne pas comme une machine }.
+ * Un morceau coupé avant la fin du fichier s'éteint en fondu, sans claquement.
+ */
+export function jouerEnregistrement(contexte, sortie, tampon, piste, depart) {
+  const source = contexte.createBufferSource();
+  source.buffer = tampon;
+  const ecart = piste.varie > 0 ? 1 + (Math.random() * 2 - 1) * piste.varie : 1;
+  const vitesse = (piste.vitesse > 0 ? piste.vitesse : 1) * ecart;
+  source.playbackRate.value = vitesse;
+  const force = piste.volume === undefined ? 1 : piste.volume;
+  const debut = depart + (piste.t || 0);
+  const entree = piste.entree > 0 ? piste.entree : 0;
+  const volume = contexte.createGain();
+  volume.gain.value = entree > 0 ? 0.0001 : force;
+  volume.gain.setValueAtTime(entree > 0 ? 0.0001 : force, debut);
+  if (entree > 0) volume.gain.linearRampToValueAtTime(force, debut + entree);
+  let suite = source;
+  if (piste.coupe > 0) {
+    const filtre = contexte.createBiquadFilter();
+    filtre.type = 'lowpass';
+    filtre.frequency.value = piste.coupe;
+    // Pour ce filtre, le navigateur compte « Q » en décibels : -3 donne la coupure la plus douce, sans bosse.
+    filtre.Q.value = -3;
+    source.connect(filtre);
+    suite = filtre;
+  }
+  suite.connect(volume);
+  volume.connect(sortie);
+  if (piste.duree > 0) {
+    const fin = debut + piste.duree / vitesse;
+    const fondu = Math.min(0.15, piste.duree / vitesse / 3);
+    volume.gain.setValueAtTime(force, Math.max(debut + entree, fin - fondu));
+    volume.gain.linearRampToValueAtTime(0.0001, fin);
+    source.start(debut, piste.debut || 0, piste.duree + 0.05);
+  } else {
+    source.start(debut, piste.debut || 0);
+  }
+}
+
 /** Lit le réglage gardé dans le navigateur. Le son est allumé tant qu'on ne l'a pas coupé. */
 export function lireLeReglage(stockage) {
   try {
@@ -218,11 +267,8 @@ export function creerSons(stockage) {
     jouerNotes(PARTITIONS[nom]);
   }
 
-  /** Joue une suite de notes écrite ailleurs que dans PARTITIONS (les sons des cartes, par exemple). */
-  function jouerNotes(notes) {
-    unSonPendantCeClic = true;
-    if (!actif || !Array.isArray(notes) || notes.length === 0 || !preparer()) return;
-    const lancer = () => jouerPartition(contexte, sortie, notes, contexte.currentTime + 0.01);
+  /** Lance un son tout de suite si le navigateur est prêt à en jouer, sinon dès qu'il se réveille. */
+  function quandLeSonEstPret(lancer) {
     if (contexte.state === 'running') {
       lancer();
       return;
@@ -238,16 +284,116 @@ export function creerSons(stockage) {
     );
   }
 
+  /** Joue une suite de notes écrite ailleurs que dans PARTITIONS (les sons des cartes, par exemple). */
+  function jouerNotes(notes) {
+    unSonPendantCeClic = true;
+    if (!actif || !Array.isArray(notes) || notes.length === 0 || !preparer()) return;
+    quandLeSonEstPret(() => jouerPartition(contexte, sortie, notes, contexte.currentTime + 0.01));
+  }
+
+  const fichiers = new Map(); // adresse d'un fichier son → la promesse de son contenu décodé
+  const tampons = new Map(); // adresse → son contenu décodé, une fois arrivé
+  const demandes = new Set(); // les fichiers demandés d'avance pendant que le son était coupé : ils viendront s'il revient
+  let decodeur = null; // de quoi décoder un fichier sans attendre un clic (voir moteurDeDecodage)
+
+  /**
+   * Le moteur qui décode les fichiers son. De préférence un moteur « hors ligne », qui ne joue rien : le navigateur
+   * le laisse naître avant le premier clic, et les sons sont donc prêts quand on en a besoin. À défaut, le moteur
+   * qui joue.
+   */
+  function moteurDeDecodage() {
+    if (decodeur) return decodeur;
+    const Fabrique = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (Fabrique) {
+      try {
+        decodeur = new Fabrique(1, 1, 44100);
+        return decodeur;
+      } catch {
+        // Ce navigateur n'en veut pas : on se rabat sur le moteur qui joue.
+      }
+    }
+    return preparer() ? contexte : null;
+  }
+
+  /** Va chercher un fichier son et le décode, une seule fois. Rend la promesse de son contenu, ou de null. */
+  function chargerLeFichier(adresse) {
+    if (!fichiers.has(adresse)) {
+      const moteur = moteurDeDecodage();
+      if (!moteur) return Promise.resolve(null);
+      fichiers.set(
+        adresse,
+        fetch(adresse)
+          .then((reponse) => (reponse.ok ? reponse.arrayBuffer() : Promise.reject(new Error('son absent'))))
+          .then(
+            (octets) =>
+              new Promise((oui, non) => {
+                // Un vieux Safari ne rend pas de promesse ici : on lui donne aussi les deux fonctions.
+                const promesse = moteur.decodeAudioData(octets, oui, non);
+                if (promesse && typeof promesse.then === 'function') promesse.then(oui, non);
+              }),
+          )
+          .then((tampon) => {
+            tampons.set(adresse, tampon);
+            return tampon;
+          })
+          .catch(() => {
+            fichiers.delete(adresse);
+            return null;
+          }),
+      );
+    }
+    return fichiers.get(adresse);
+  }
+
+  /**
+   * Joue des sons enregistrés, ensemble : [{ fichier: son adresse, t, volume, vitesse, debut, duree, entree,
+   * coupe, varie }] (voir jouerEnregistrement). Rend true si c'est fait, ou si le son est coupé. Rend false si
+   * l'un des fichiers n'est pas encore arrivé (il part alors se charger) : à celui qui appelle de jouer autre
+   * chose en attendant. Une liste vide veut dire « ce moment se passe de son » : rien ne joue, c'est voulu, et
+   * le petit « toc » du bouton se tait aussi.
+   */
+  function jouerFichiers(pistes) {
+    if (!Array.isArray(pistes)) return false;
+    unSonPendantCeClic = true;
+    if (pistes.length === 0 || !actif) return true;
+    if (!preparer()) return false;
+    const prets = pistes.map((piste) => tampons.get(piste.fichier));
+    if (prets.some((tampon) => !tampon)) {
+      for (const piste of pistes) chargerLeFichier(piste.fichier);
+      return false;
+    }
+    quandLeSonEstPret(() => {
+      const depart = contexte.currentTime + 0.01;
+      pistes.forEach((piste, rang) => jouerEnregistrement(contexte, sortie, prets[rang], piste, depart));
+    });
+    return true;
+  }
+
   return {
     jouer,
     jouerNotes,
+    jouerFichiers,
+    /**
+     * Va chercher d'avance des fichiers son : ils seront prêts quand on voudra les jouer. Si le son est coupé,
+     * rien ne vient : les fichiers sont seulement retenus, et viendront si la personne remet le son.
+     */
+    chargerDesFichiers(adresses) {
+      for (const adresse of adresses) {
+        if (actif) chargerLeFichier(adresse);
+        else demandes.add(adresse);
+      }
+    },
     estActif: () => actif,
 
     /** Coupe le son, ou le remet. Renvoie le nouvel état. */
     basculer() {
       actif = !actif;
       ecrireLeReglage(stockage, actif);
-      if (actif) jouer('son');
+      if (actif) {
+        jouer('son');
+        for (const adresse of demandes) chargerLeFichier(adresse);
+        demandes.clear();
+      }
       return actif;
     },
 
