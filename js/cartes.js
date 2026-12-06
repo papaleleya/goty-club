@@ -92,9 +92,15 @@ export const CARTES_PAR_BOOSTER = 5;
  * Les SR en gardent une grosse : carte par carte, une SR reste plus facile à avoir qu'une SSR, et une SSR
  * qu'une UR. C'est ce qui borne les UR : il y a quatre fois moins d'UR que de SSR, il en sort donc quatre fois
  * moins.
+ * Le 6 décembre 2026, elles ont été un peu baissées, avec celles du Premium, qui doit rester au-dessus (voir
+ * PREMIUM) : sur dix boosters, 8,1 SSR et 1,95 UR, une UR dans un booster sur cinq et demi (jusque-là : R 30 %,
+ * RR 28 %, SR 27,18 %, SSR 12,5 % et UR 2,3 %, puis SR 44,75 %, SSR 42 % et UR 13 % pour la dernière carte). Ce
+ * que les SSR et les UR ont perdu est allé aux R, aux RR et aux SR, à proportion de leurs chances : une SR ne
+ * passe pas devant une RR, et un booster sans SSR, sans UR ni LR garde exactement les mêmes chances. Ce booster
+ * est fermé pour l'instant (voir BOOSTERS_FERMES) : ces chances valent le jour où il rouvre.
  */
-export const CHANCES = [30, 28, 27.18, 12.5, 2.3, 0.02];
-export const CHANCES_DE_LA_DERNIERE = [0, 0, 44.75, 42, 13, 0.25];
+export const CHANCES = [30.63, 28.59, 27.76, 11, 2, 0.02];
+export const CHANCES_DE_LA_DERNIERE = [0, 0, 51.25, 37, 11.5, 0.25];
 
 /**
  * Dans le booster de tous les jeux, au plus tard au deux centième booster ouvert sans LR, la dernière carte en
@@ -119,8 +125,14 @@ export const GARANTIE = 200;
  * Ses SSR et ses UR ont été montées le soir du 3 décembre 2026, avec celles du booster de tous les jeux (avant :
  * 5 % et 0,8 %, puis 28 % et 7,5 % pour la dernière carte), puis de nouveau le 4, quand les raretés ont été
  * revues (jusque-là : 8 % et 1,9 %, puis 40 % et 11,5 %) : une SSR ou mieux dans plus de huit boosters sur dix,
- * une UR dans un booster sur quatre ; sur dix boosters, 11,2 SSR et 2,7 UR (7,2 et 1,9 avant). Il reste un
+ * une UR dans un booster sur quatre ; sur dix boosters, 11,2 SSR et 2,7 UR (7,2 et 1,9 avant). Il restait un
  * cinquième au-dessus du booster de tous les jeux, pas plus : un booster s'ouvre tous les quarts d'heure.
+ * Le 6 décembre 2026, elles ont été jugées un peu trop fréquentes (« baisse très légèrement le taux d'UR », et les
+ * SSR à proportion, puis « baisse un peu plus ») : sur dix boosters, 9,1 SSR et 2,16 UR, une UR dans un booster
+ * sur cinq (jusque-là : 16 % et 3 %, puis 48 % et 15 % pour la dernière carte) ; ce que les SSR et les UR ont
+ * perdu est allé aux SR. Les chances du booster de tous les jeux ont baissé avec elles, pour que le Premium reste
+ * un dixième au-dessus. C'est le plus bas sans toucher aux LR : à 2,4 % et 12 %, une UR donnée est tout juste
+ * plus facile à avoir qu'une LR en avant.
  * À partir de SR, une carte plus rare y reste plus dure à avoir, carte par carte ; et aucune R ni aucune RR n'y
  * sort plus souvent qu'une SR donnée. (Jusqu'au 4 décembre 2026, la pyramide tenait de R à UR. Sa pioche n'a que
  * 250 R pour 500 SSR : la tenir encore aurait gardé les SSR et les UR tout près de ce qu'elles étaient.)
@@ -128,8 +140,8 @@ export const GARANTIE = 200;
 export const BOOSTER_PREMIUM = 'premium';
 export const PREMIUM = {
   nom: 'Premium',
-  chances: [14.5, 34, 32.47, 16, 3, 0.03],
-  derniere: [0, 0, 36.5, 48, 15, 0.5],
+  chances: [14.5, 34, 36.07, 13, 2.4, 0.03],
+  derniere: [0, 0, 48.5, 39, 12, 0.5],
   garantie: 140,
   // Skyrim, Cyberpunk 2077, World of Warcraft, Disco Elysium, Breath of the Wild.
   enAvant: ['2011-1', '2020-13', '2004-2', '2019-4', '2017-1'],
