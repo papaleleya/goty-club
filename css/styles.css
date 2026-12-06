@@ -752,6 +752,19 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   }
 }
 
+/* Juste au-dessus du seuil, les rubriques se serrent un peu : avec ses cinq rubriques (depuis « Aventure »), le nom
+   « Goaty Games » passerait sinon sur deux lignes. */
+@media (min-width: 1120px) and (max-width: 1239px) {
+  .mondes__lien {
+    padding: 0 10px;
+    letter-spacing: 0.08em;
+  }
+
+  .mondes__porte {
+    margin-left: 8px;
+  }
+}
+
 /* --- Le passage d'un monde à l'autre : un voile de la couleur du monde où l'on va, le temps que la page
        change d'habit (js/menu.js le ferme, change d'écran, puis le rouvre) --- */
 

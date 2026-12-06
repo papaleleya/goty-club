@@ -679,6 +679,18 @@ export function creerCompte({
     return avecMaConnexion((connexion) => nuage.choisirMesCartesPreferees(connexion, cartes));
   }
 
+  // ---------- Les combats de l'aventure ----------
+
+  /** Où en est la personne connectée dans l'aventure : { ok: true, aventure } (voir js/aventure.js). */
+  function lireMonAventure() {
+    return avecMaConnexion((connexion) => nuage.lireMonAventure(connexion));
+  }
+
+  /** Envoie une victoire au service, qui rejoue le combat avant de la compter : { ok: true, reponse }. */
+  function terminerUnCombat(combat, equipe, actions) {
+    return avecMaConnexion((connexion) => nuage.terminerUnCombat(connexion, combat, equipe, actions));
+  }
+
   // ---------- Les amis ----------
   //
   // Ses amis et les demandes qui attendent sont gardés en mémoire tant que la page reste ouverte (etat().amis) :
@@ -879,6 +891,9 @@ export function creerCompte({
     },
     lireMesCartesPreferees,
     choisirMesCartesPreferees,
+    // Les combats de l'aventure : il faut être connecté.
+    lireMonAventure,
+    terminerUnCombat,
     // La communauté : trois demandes ouvertes à tout le monde, connecté ou non.
     chercherDesJoueurs(debut) {
       return ouvert && nuage ? nuage.chercherDesJoueurs(debut) : Promise.resolve({ ok: false, erreur: 'panne' });

@@ -60,6 +60,7 @@
       <div class="mondes__rubriques" data-du-monde="goaty">
         <button type="button" class="mondes__lien" data-ecran="collection">Collection</button>
         <button type="button" class="mondes__lien" data-ecran="cartes">Boosters</button>
+        <button type="button" class="mondes__lien" data-ecran="aventure">Aventure</button>
         <button type="button" class="mondes__lien" data-ecran="classement">Classement</button>
         <button type="button" class="mondes__lien" data-ecran="echanges">Échanges</button>
       </div>
@@ -100,6 +101,7 @@
     <h2 class="tiroir__nom"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11L22 9 12 21 2 9z" fill="currentColor"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.1" stroke-linejoin="round"></path></svg>Goaty Games</h2>
     <button type="button" class="tiroir__lien" data-ecran="collection"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="11" height="15" rx="2"></rect><path d="M5 7.5V18a2 2 0 002 2h7.5"></path></svg>Collection</button>
     <button type="button" class="tiroir__lien" data-ecran="cartes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17h-11z"></path><path d="M6.5 7h11M6.5 17.5h11"></path><path d="M12 9.8l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"></path></svg>Boosters</button>
+    <button type="button" class="tiroir__lien" data-ecran="aventure"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4.5h12.5l-2.2 3.7 2.2 3.8H5"></path></svg>Aventure</button>
     <button type="button" class="tiroir__lien" data-ecran="classement"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5v-9h6v9M3 20.5v-5.5h6M15 20.5v-7.5h6v7.5M2 20.5h20"></path><path d="M12 4.2l.8 1.6 1.8.3-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.3z" fill="currentColor" stroke="none"></path></svg>Classement</button>
     <button type="button" class="tiroir__lien" data-ecran="echanges"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"></path></svg>Échanges</button>
   </section>
@@ -1175,6 +1177,118 @@
   </section>
 </main>
 
+<!-- L'aventure (hors maquette), à l'adresse « #aventure » : on joue avec ses cartes contre l'ordinateur, au tour
+     par tour, trois cartes contre trois. Un chapitre par année, cinq combats par chapitre, le jeu de l'année pour
+     boss. Deux vues, une seule affichée à la fois : le hall (où on en est, son équipe, les chapitres, les règles)
+     et le combat (« #aventure-2007-3 »). Tout est écrit par js/ecran-aventure.js ; les règles sont dans
+     js/combat.js, et le service des comptes rejoue chaque victoire avant de la compter (le point 18 de
+     outils/comptes.sql). -->
+<main id="ecran-aventure" hidden>
+  <section class="goat aventure" id="aventure-hall">
+    <div class="goat__entete">
+      <h1 class="hero__titre" tabindex="-1" data-titre-ecran>
+        <span>Partir à</span>
+        <span class="contour">l'aventure</span>
+      </h1>
+      <p class="hero__chapo">Trois de tes cartes contre trois, au tour par tour. Un chapitre par année, et le jeu de l'année pour boss.</p>
+    </div>
+
+    <div class="tournois">
+      <section class="tournoi tournoi--large aventure__accueil" aria-labelledby="ga-accueil">
+        <h2 class="visuellement-cache" id="ga-accueil">Où tu en es</h2>
+        <div class="aventure__invite" id="aventure-invite" hidden>
+          <p class="tournoi__aide">Il faut un compte pour partir à l'aventure&nbsp;: tes victoires et tes étoiles y sont gardées.</p>
+          <button type="button" class="bouton-orange" id="aventure-creer"><span>Créer un compte</span></button>
+          <button type="button" class="modifier" id="aventure-connecter">Se connecter</button>
+        </div>
+        <p class="tournoi__aide" id="aventure-etat" hidden></p>
+        <div class="tournoi__actions" id="aventure-reessayer-zone" hidden>
+          <button type="button" class="modifier" id="aventure-reessayer">Réessayer</button>
+        </div>
+        <div class="aventure__invite" id="aventure-sans-cartes" hidden>
+          <p class="tournoi__aide">Il te faut trois cartes pour combattre. Ouvre un booster&nbsp;: il y en a cinq dedans.</p>
+          <button type="button" class="bouton-orange" id="aventure-boosters"><span>Ouvrir des boosters</span></button>
+        </div>
+        <div class="aventure__bilan" id="aventure-bilan" hidden>
+          <p class="aventure__chiffre"><strong id="aventure-etoiles">0</strong><span id="aventure-etoiles-sur"></span></p>
+          <p class="aventure__chiffre"><strong id="aventure-chapitre">1</strong><span id="aventure-chapitre-sur"></span></p>
+          <div class="aventure__suite">
+            <p class="aventure__prochain" id="aventure-prochain"></p>
+            <button type="button" class="bouton-orange" id="aventure-continuer"><span>Combattre</span></button>
+          </div>
+        </div>
+        <p class="aventure__message" id="aventure-message" tabindex="-1"></p>
+      </section>
+
+      <section class="tournoi tournoi--large" id="aventure-troupe-bloc" aria-labelledby="ga-troupe" hidden>
+        <h2 class="tournoi__titre" id="ga-troupe">Ton équipe</h2>
+        <p class="tournoi__aide">Trois cartes de ta collection. Elles jouent de gauche à droite.</p>
+        <ol class="troupe" id="aventure-troupe"></ol>
+        <ul class="troupe__liens" id="aventure-liens"></ul>
+        <div class="tournoi__actions">
+          <button type="button" class="modifier" id="aventure-conseil">Équipe conseillée</button>
+        </div>
+      </section>
+
+      <section class="tournoi tournoi--large" id="aventure-chapitres-bloc" aria-labelledby="ga-chapitres" hidden>
+        <h2 class="tournoi__titre" id="ga-chapitres">Les chapitres</h2>
+        <p class="tournoi__aide">Gagne un combat pour ouvrir le suivant. Le boss d'une année ouvre l'année d'après.</p>
+        <div class="chapitres" id="aventure-chapitres" role="group" aria-label="Les chapitres, année par année"></div>
+        <h3 class="chapitre__titre" id="aventure-chapitre-titre"></h3>
+        <ol class="chapitre" id="aventure-rencontres"></ol>
+      </section>
+
+      <section class="tournoi tournoi--large" aria-labelledby="ga-regles">
+        <h2 class="tournoi__titre" id="ga-regles">Comment on se bat</h2>
+        <div class="aventure__regles" id="aventure-regles"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Le combat. Les cartes adverses en haut, les siennes en bas ; on touche sa cible, puis on choisit une action
+       pour la carte dont c'est le tour. À la fin : les étoiles, ce que la victoire rapporte, et la suite. -->
+  <section class="goat bataille" id="aventure-bataille" hidden>
+    <div class="bataille__tete">
+      <h1 class="bataille__titre" id="bataille-titre" tabindex="-1" data-titre-ecran></h1>
+      <p class="bataille__tour" id="bataille-tour"></p>
+    </div>
+    <!-- Sur un grand écran, le terrain est à gauche et le panneau (le récit, les actions, la fin) à droite : tout
+         tient dans la fenêtre. Sur un écran plus étroit, tout se suit de haut en bas : les cartes adverses, le
+         récit, ses cartes, et les trois actions, qui restent collées en bas de l'écran. -->
+    <div class="tournoi tournoi--large bataille__scene">
+      <div class="bataille__terrain">
+        <p class="bataille__camp">Les cartes adverses</p>
+        <div class="bataille__rangee" id="bataille-autres"></div>
+        <p class="bataille__contre" aria-hidden="true">contre</p>
+        <p class="bataille__camp bataille__camp--siens">Tes cartes</p>
+        <div class="bataille__rangee bataille__rangee--siens" id="bataille-siens"></div>
+      </div>
+      <div class="bataille__panneau">
+      <p class="bataille__message" id="bataille-message" aria-live="polite"></p>
+      <div class="bataille__actions" id="bataille-actions">
+        <button type="button" class="bataille__action bataille__action--attaquer" id="bataille-attaquer"><span>Attaquer</span><small id="bataille-attaquer-effet"></small></button>
+        <button type="button" class="bataille__action" id="bataille-proteger"><span>Se protéger</span><small>Dégâts reçus ÷ 2</small></button>
+        <button type="button" class="bataille__action bataille__action--special" id="bataille-special"><span id="bataille-special-nom">Coup spécial</span><small id="bataille-special-effet"></small></button>
+      </div>
+      <div class="bataille__fin" id="bataille-fin" hidden>
+        <p class="bataille__issue" id="bataille-issue" tabindex="-1"></p>
+        <ul class="bataille__objectifs" id="bataille-objectifs"></ul>
+        <p class="bataille__gain" id="bataille-gain" role="status"></p>
+        <div class="bataille__boutons">
+          <button type="button" class="bouton-orange" id="bataille-suivant"><span>Combat suivant</span></button>
+          <button type="button" class="modifier" id="bataille-renvoyer">Réessayer</button>
+          <button type="button" class="modifier" id="bataille-rejouer">Rejouer ce combat</button>
+          <button type="button" class="modifier" id="bataille-retour">Retour à l'aventure</button>
+        </div>
+      </div>
+      <div class="bataille__pied" id="bataille-pied">
+        <button type="button" class="modifier" id="bataille-abandonner">Abandonner</button>
+      </div>
+      </div>
+    </div>
+  </section>
+</main>
+
 <!-- Si les nommés n'arrivent pas (fichier introuvable, réseau coupé). -->
 <main id="ecran-panne" hidden>
   <div class="panne">
@@ -1389,6 +1503,33 @@
   </div>
   <p class="presentoir__aide">Chaque catégorie a son booster, qui ne contient que ses cartes. La LR garantie ne sort pas d'un booster de catégorie. Dans chaque case&nbsp;: les cartes que tu as déjà, et les cartes les plus rares du booster.</p>
   <ul class="presentoir__liste" id="presentoir-liste"></ul>
+</dialog>
+
+<!-- La fenêtre où l'on choisit une carte pour son équipe de l'aventure (hors maquette) : ses cartes, les plus
+     rares d'abord, qu'on peut filtrer par type et chercher par leur nom. Elle reprend l'allure de la fenêtre où
+     l'on choisit un booster. Tout est écrit par js/ecran-aventure.js. -->
+<dialog class="presentoir choix-carte" id="choix-carte" aria-labelledby="choix-carte-titre">
+  <div class="presentoir__entete">
+    <h2 class="presentoir__titre" id="choix-carte-titre" tabindex="-1">Choisir une carte</h2>
+    <button type="button" class="partage__fermer" id="choix-carte-fermer" aria-label="Fermer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+    </button>
+  </div>
+  <p class="presentoir__aide" id="choix-carte-aide"></p>
+  <div class="choix-carte__filtres">
+    <div class="recherche" role="search">
+      <label class="recherche__label visuellement-cache" for="choix-carte-cherche">Chercher une carte</label>
+      <div class="recherche__champ">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M20 20l-4.6-4.6"></path></svg>
+        <input class="recherche__entree" id="choix-carte-cherche" type="search" placeholder="Chercher une carte" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="classeur__vues" id="choix-carte-types" role="group" aria-label="Les types montrés"></div>
+  </div>
+  <p class="visuellement-cache" id="choix-carte-annonce" role="status"></p>
+  <ul class="classeur__grille choix-carte__grille" id="choix-carte-grille"></ul>
+  <p class="presentoir__aide" id="choix-carte-vide" hidden></p>
+  <button type="button" class="modifier choix-carte__plus" id="choix-carte-plus" hidden>Afficher plus de cartes</button>
 </dialog>
 
 <!-- La fenêtre du compte (hors maquette). Elle a trois visages, un seul affiché à la fois : le formulaire

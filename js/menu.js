@@ -157,6 +157,7 @@ export function lieuDe(ecran) {
   if (ecran === 'collection') return { monde: 'goaty', rubrique: 'collection' };
   if (ecran === 'classement') return { monde: 'goaty', rubrique: 'classement' };
   if (ecran === 'echanges') return { monde: 'goaty', rubrique: 'echanges' };
+  if (ecran === 'aventure') return { monde: 'goaty', rubrique: 'aventure' };
   if (ecran === 'profil' || ecran === 'profil-prive') return { monde: 'goty', rubrique: 'profil' };
   if (ecran === 'liste' || ecran === 'creation') return { monde: 'goty', rubrique: 'liste' };
   if (ecran === 'goat' || ecran === 'duel') return { monde: 'goty', rubrique: 'goat' };

@@ -460,6 +460,39 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
     },
 
+    // ---------- Les combats de l'aventure (le point 18 de outils/comptes.sql) ----------
+    //
+    // C'est le navigateur qui joue un combat (voir js/combat.js). À la victoire, il envoie au service son équipe
+    // et la suite de ses actions : le service rejoue le combat, et ne compte la victoire que s'il la retrouve.
+
+    /** Où en est la personne connectée dans l'aventure : { ok: true, aventure }, à relire (voir aventureLue dans js/combat.js). */
+    async lireMonAventure(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/mon_aventure', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, aventure: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Envoie une victoire au service : le combat (son identifiant, « 2007-3 »), l'équipe (ses trois cartes, dans
+     * l'ordre) et la suite des actions jouées. Rend { ok: true, reponse }, où « reponse » est ce que le service en
+     * dit, à relire (voir victoireLue dans js/combat.js) : la victoire comptée et ce qu'elle rapporte, ou son refus.
+     */
+    async terminerUnCombat(connexion, combat, equipe, actions) {
+      const corps = { le_combat: String(combat), l_equipe: Array.isArray(equipe) ? equipe.map(String) : [], les_actions: String(actions) };
+      const reponse = await appel('POST', '/rest/v1/rpc/terminer_un_combat', { jeton: connexion.jeton, corps });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Les combats que le service connaît, pour qui veut le vérifier sans être connecté : { ok: true, etat }, où
+     * « etat » vaut { empreinte, combats }, ou null si rien n'est installé.
+     */
+    async lireLEtatDesCombats() {
+      const reponse = await appel('POST', '/rest/v1/rpc/etat_des_combats', { corps: {} });
+      return reussie(reponse) ? { ok: true, etat: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
     /**
      * Le classement des collections (voir classement_des_collections dans outils/comptes.sql) : { ok: true,
      * joueurs }, la liste que rend le service, telle quelle (le site la relit : voir classementLu dans

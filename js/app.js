@@ -20,6 +20,8 @@ import { creerCartes } from './ecran-cartes.js';
 import { creerCollection } from './ecran-collection.js';
 import { creerClassement } from './ecran-classement.js';
 import { creerEchanges } from './ecran-echanges.js';
+import { creerEcranAventure } from './ecran-aventure.js';
+import { creerAventure } from './aventure.js';
 import { adresseDeLaCollection, joueurDeLaCollection } from './classement.js';
 import { boostersDuSite, classeurVide, creerLaSerie } from './cartes.js';
 import { CATEGORIES } from './categories.js';
@@ -63,6 +65,7 @@ const TITRES_DE_PAGE = {
   collection: 'Goaty Games · Ma collection', // celle d'un autre joueur : l'écran y met son pseudo (voir js/ecran-collection.js)
   classement: 'Goaty Games · Classement',
   echanges: 'Goaty Games · Échanges',
+  aventure: 'Goaty Games · Aventure',
 };
 
 // Tout ce que les écrans ont besoin de connaître.
@@ -123,6 +126,7 @@ const zones = {
   collection: document.getElementById('ecran-collection'),
   classement: document.getElementById('ecran-classement'),
   echanges: document.getElementById('ecran-echanges'),
+  aventure: document.getElementById('ecran-aventure'),
 };
 let menu = null; // le menu du site (voir js/menu.js), branché au démarrage
 // Goaty Games (les cartes) est ouvert à tout le monde depuis le 5 décembre 2026 (voir GOATY_GAMES_EN_LIGNE dans
@@ -165,6 +169,7 @@ function adresseDe(ecran, annee) {
   if (ecran === 'collection') return annee ? adresseDeLaCollection(annee) : '#collection'; // celle d'un autre joueur, par son pseudo
   if (ecran === 'classement') return '#classement';
   if (ecran === 'echanges') return '#echanges';
+  if (ecran === 'aventure') return annee ? `#aventure-${annee}` : '#aventure'; // un combat, par son identifiant : « #aventure-2007-3 »
   return '#accueil';
 }
 
@@ -234,6 +239,13 @@ function lireLAdresse() {
   if (texte === 'classement' && goatyOuvert && comptesOuverts(location.hostname)) return { ecran: 'classement', annee: null };
   // Les échanges : là où les cartes et les comptes sont ouverts, eux aussi.
   if (texte === 'echanges' && goatyOuvert && comptesOuverts(location.hostname)) return { ecran: 'echanges', annee: null };
+  // L'aventure, et l'un de ses combats (« #aventure-2007-3 ») : là où les cartes et les comptes sont ouverts, encore.
+  // Un combat ne se lance que depuis l'aventure : l'écran ramène au hall une adresse de combat venue d'ailleurs.
+  if (goatyOuvert && comptesOuverts(location.hostname)) {
+    if (texte === 'aventure') return { ecran: 'aventure', annee: null };
+    const combat = /^aventure-((?:19|20)[0-9]{2}-[1-9])$/.exec(texte);
+    if (combat) return { ecran: 'aventure', annee: null, combat: combat[1] };
+  }
   if (texte.startsWith('collection-') && goatyOuvert && comptesOuverts(location.hostname)) {
     const joueur = joueurDeLaCollection(texte);
     if (joueur === '') return { ecran: 'classement', annee: null, adresse: '#classement' };
@@ -279,6 +291,7 @@ function appliquerLAdresse() {
   app.revu = destination.revu || null;
   app.joueur = destination.joueur || '';
   app.collectionDe = destination.collectionDe || '';
+  app.combat = destination.combat || '';
   // Son propre profil, demandé par son adresse de joueur : l'adresse devient « #profil ».
   if (destination.adresse && location.hash !== destination.adresse) history.replaceState(null, '', destination.adresse);
   if (destination.ecran === 'creation') {
@@ -577,6 +590,9 @@ async function demarrer() {
   app.cartes.ecouter((etat) => {
     app.classeur = etat.classeur;
   });
+  // L'aventure de la personne : ses victoires et ses étoiles. C'est le service des comptes qui les garde, et qui
+  // rejoue chaque combat gagné avant de le compter. Elle n'est demandée que lorsque l'écran de l'aventure s'affiche.
+  app.aventure = creerAventure({ compte: app.compte, serie: app.serie, categories: app.categories, classeur: app.cartes });
 
   app.partage = creerPartage(app);
   app.avis = creerAvis(app); // avant la fiche, qui montre les avis du jeu, et avant les profils, qui en listent
@@ -604,6 +620,7 @@ async function demarrer() {
     collection: creerCollection(app),
     classement: creerClassement(app),
     echanges: creerEchanges(app),
+    aventure: creerEcranAventure(app),
   };
   brancherLEntete();
   window.addEventListener('hashchange', () => {
@@ -631,6 +648,7 @@ async function demarrer() {
     resynchroniser();
     app.compte.visiter(); // un autre appareil a peut-être changé quelque chose dans le compte
     app.cartes.revenir(); // ou ouvert des boosters
+    app.aventure.revenir(); // ou gagné un combat
   });
   // Les amis : le menu montre combien de demandes attendent la réponse de la personne (une pastille sur
   // « Profil »). On les demande au compte une fois par connexion, puis quand la page revient à l'écran. Pareil pour
