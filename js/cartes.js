@@ -112,6 +112,15 @@ export const CHANCES_DE_LA_DERNIERE = [0, 0, 51.25, 37, 11.5, 0.25];
 export const GARANTIE = 200;
 
 /**
+ * La LR garantie (la « pity ») est retirée depuis le 7 décembre 2026 : plus aucun booster du site n'en donne. Une
+ * LR ne sort plus que par chance. Elle est rangée, pas jetée : le seuil de chaque booster est toujours écrit
+ * (GARANTIE, PREMIUM.garantie), le tirage et le service des comptes savent toujours l'appliquer, et le compte
+ * des boosters ouverts sans LR continue. Pour la remettre : écrire « true » ici, puis donner les nouvelles
+ * règles au service (« npm run service ») avant de mettre en ligne.
+ */
+export const LR_GARANTIE = false;
+
+/**
  * Le booster Premium : le booster « à taux augmentés » de la semaine (3 décembre 2026).
  * - Sa pioche est plus petite : les nommés (les 70 jeux de chaque année), soit moins de la moitié des cartes du
  *   site, mais toutes les UR et presque toutes les SSR ; et toutes les LR, même celle qui ne serait pas un nommé.
@@ -157,6 +166,13 @@ export const PREMIUM = {
  * garanties tiennent encore la cible le jour où l'on y touche.
  */
 export const CADENCE = { boostersParJour: 20, lrParSemaine: [1, 1.5] };
+
+/**
+ * La même chose sans la LR garantie (voir LR_GARANTIE), pour le même joueur : ce que la seule chance donne par
+ * semaine, au moins et au plus. Aujourd'hui, un peu moins d'une LR par semaine avec le Premium (une tous les 161
+ * boosters), et une tous les quinze jours avec le booster de tous les jeux (une tous les 303).
+ */
+export const CADENCE_SANS_GARANTIE = { lrParSemaine: [0.4, 1] };
 
 /**
  * Dans un booster de catégorie, une carte rare ne doit pas devenir facile à avoir parce que sa catégorie a peu
@@ -338,7 +354,8 @@ export const BOOSTER_DE_TOUS = 'tous';
  * - chances  : les chances de chaque rareté, pour les quatre premières cartes et pour la dernière (voir
  *              chancesDe). Dans un booster de catégorie, les raretés limitées sont plafonnées (AVANTAGE_MAX) ;
  * - garantie : au bout de combien de boosters sans LR celui-ci en donne une à coup sûr (voir garantieDe) ; false
- *              s'il ne la donne jamais, comme un booster de catégorie ;
+ *              s'il ne la donne jamais, comme un booster de catégorie, et comme tous les boosters du site tant
+ *              que la LR garantie est retirée (voir LR_GARANTIE) ;
  * - enAvant  : ses cartes en avant, { cartes, ids, raretes, part } (voir PREMIUM), ou null.
  * « categories » est la liste des catégories du site ([{ id, nom }], voir js/categories.js), « categoriesDesJeux »
  * le contenu de data/categories.json. Une catégorie qui n'a pas de quoi remplir un booster n'a pas le sien. Sans
@@ -347,7 +364,7 @@ export const BOOSTER_DE_TOUS = 'tous';
  */
 export function boostersDe(serie, categories = [], categoriesDesJeux = null, premium = null) {
   const tous = piocheDe(serie);
-  const boosters = [{ id: BOOSTER_DE_TOUS, nom: 'Tous les jeux', garder: null, pioche: tous, chances: chancesDe(tous), garantie: GARANTIE, enAvant: null }];
+  const boosters = [{ id: BOOSTER_DE_TOUS, nom: 'Tous les jeux', garder: null, pioche: tous, chances: chancesDe(tous), garantie: LR_GARANTIE ? GARANTIE : false, enAvant: null }];
   const lePremium = premium ? boosterPremium(serie, premium) : null;
   if (lePremium) boosters.push(lePremium);
   if (!estUnObjet(categoriesDesJeux)) return boosters;
@@ -404,7 +421,7 @@ function boosterPremium(serie, reglages) {
     garder,
     pioche,
     chances: chancesDe(pioche, null, { cartes: reglages.chances, derniere: reglages.derniere }),
-    garantie: garantieDe({ garantie: reglages.garantie }) || false,
+    garantie: (LR_GARANTIE && garantieDe({ garantie: reglages.garantie })) || false,
     enAvant:
       cartes.length > 0 && part > 0
         ? { cartes, ids: new Set(cartes.map((carte) => carte.id)), raretes: new Set(cartes.map((carte) => carte.rarete)), part }

@@ -493,6 +493,51 @@ export function creerNuage({ adresse = ADRESSE_DU_NUAGE, cle = CLE_PUBLIQUE, dem
       return reussie(reponse) ? { ok: true, etat: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
     },
 
+    // ---------- La campagne de l'aventure, le jeu de cartes (le point 19 de outils/comptes.sql) ----------
+    //
+    // C'est le navigateur qui joue un combat de cartes (voir aventure/moteur.js). Avant, il demande au service de
+    // le lancer : le service vérifie le deck et l'ordre des combats, et rend la graine du hasard et un jeton. À la
+    // fin, il lui dit comment le combat a fini, avec ce jeton et le journal de ses gestes : le service compte la
+    // victoire, une seule fois, et donne ce qu'elle rapporte.
+
+    /** Où en est la personne connectée dans la campagne : { ok: true, campagne }, à relire (voir campagneLue dans aventure/campagne.js). */
+    async lireMaCampagne(connexion) {
+      const reponse = await appel('POST', '/rest/v1/rpc/ma_campagne', { jeton: connexion.jeton, corps: {} });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, campagne: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Lance un combat de la campagne (son identifiant, « 2007-3 ») avec ce deck ({ jeux, actions, energies }).
+     * Rend { ok: true, reponse }, où « reponse » est ce que le service en dit, à relire (voir departLu dans
+     * aventure/campagne.js) : la graine du hasard et un jeton, ou son refus.
+     */
+    async commencerUnDuel(connexion, combat, deck) {
+      const reponse = await appel('POST', '/rest/v1/rpc/commencer_un_duel', { jeton: connexion.jeton, corps: { le_combat: String(combat), le_deck: estUnObjet(deck) ? deck : {} } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * Dit au service comment le combat lancé a fini : le jeton reçu au départ, et le résultat ({ gagne: false }
+     * pour une défaite ou un abandon ; { gagne: true, objectifs, gestes } pour une victoire). Rend { ok: true,
+     * reponse }, à relire (voir finLue dans aventure/campagne.js).
+     */
+    async terminerUnDuel(connexion, jeton, resultat) {
+      const reponse = await appel('POST', '/rest/v1/rpc/terminer_un_duel', { jeton: connexion.jeton, corps: { le_jeton: String(jeton), le_resultat: estUnObjet(resultat) ? resultat : {} } });
+      if (!reussie(reponse)) return echec(reponse);
+      return estUnObjet(reponse.donnees) ? { ok: true, reponse: reponse.donnees } : { ok: false, erreur: 'disparu' };
+    },
+
+    /**
+     * La campagne que le service connaît, pour qui veut le vérifier sans être connecté : { ok: true, etat }, où
+     * « etat » vaut { empreinte, combats }, ou null si rien n'est installé.
+     */
+    async lireLEtatDeLaCampagne() {
+      const reponse = await appel('POST', '/rest/v1/rpc/etat_de_la_campagne', { corps: {} });
+      return reussie(reponse) ? { ok: true, etat: estUnObjet(reponse.donnees) ? reponse.donnees : null } : echec(reponse);
+    },
+
     /**
      * Le classement des collections (voir classement_des_collections dans outils/comptes.sql) : { ok: true,
      * joueurs }, la liste que rend le service, telle quelle (le site la relit : voir classementLu dans

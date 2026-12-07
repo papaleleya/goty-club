@@ -252,7 +252,8 @@ export function creerClasseur({ compte, serie, boosters, essaiDesLR = false, hor
     if (booster.ferme) return { ok: false, erreur: 'ferme' };
     if (bacASable) {
       if (occupe) return { ok: false, erreur: 'occupe' };
-      const resultat = ouvrirUnBooster(pretPourUneLR(classeur, horloge()), booster.pioche, horloge(), hasard, booster);
+      // Dans l'essai des LR, chaque booster en contient une : on lui donne un seuil d'un booster, quoi qu'en disent ses règles.
+      const resultat = ouvrirUnBooster(pretPourUneLR(classeur, horloge()), booster.pioche, horloge(), hasard, { ...booster, garantie: 1 });
       if (!resultat) return { ok: false, erreur: 'rien' };
       classeur = resultat.classeur;
       prevenir();

@@ -691,6 +691,23 @@ export function creerCompte({
     return avecMaConnexion((connexion) => nuage.terminerUnCombat(connexion, combat, equipe, actions));
   }
 
+  // ---------- La campagne de l'aventure, le jeu de cartes ----------
+
+  /** Où en est la personne connectée dans la campagne : { ok: true, campagne } (voir aventure/partie.js). */
+  function lireMaCampagne() {
+    return avecMaConnexion((connexion) => nuage.lireMaCampagne(connexion));
+  }
+
+  /** Lance un combat de la campagne avec ce deck : { ok: true, reponse } (la graine et un jeton, ou un refus). */
+  function commencerUnDuel(combat, deck) {
+    return avecMaConnexion((connexion) => nuage.commencerUnDuel(connexion, combat, deck));
+  }
+
+  /** Dit au service comment le combat lancé a fini : { ok: true, reponse }. */
+  function terminerUnDuel(jeton, resultat) {
+    return avecMaConnexion((connexion) => nuage.terminerUnDuel(connexion, jeton, resultat));
+  }
+
   // ---------- Les amis ----------
   //
   // Ses amis et les demandes qui attendent sont gardés en mémoire tant que la page reste ouverte (etat().amis) :
@@ -894,6 +911,10 @@ export function creerCompte({
     // Les combats de l'aventure : il faut être connecté.
     lireMonAventure,
     terminerUnCombat,
+    // La campagne de l'aventure, le jeu de cartes : il faut être connecté.
+    lireMaCampagne,
+    commencerUnDuel,
+    terminerUnDuel,
     // La communauté : trois demandes ouvertes à tout le monde, connecté ou non.
     chercherDesJoueurs(debut) {
       return ouvert && nuage ? nuage.chercherDesJoueurs(debut) : Promise.resolve({ ok: false, erreur: 'panne' });

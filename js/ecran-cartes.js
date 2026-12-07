@@ -140,6 +140,9 @@ export function texteDesChances(booster = null, reference = '', nommer = true) {
   return phrase;
 }
 
+/** Ce que la case « Ma collection » dit sous son compte quand aucun booster ne donne de LR garantie. */
+export const NOTE_DE_LA_COLLECTION = 'Chaque carte compte une fois.';
+
 /**
  * Ce que l'écran dit de la LR garantie : le nombre de boosters qu'il reste avant elle. « ailleurs » est le nom du
  * booster d'où elle sort, quand ce n'est pas du booster choisi : un booster de catégorie ne la donne pas.
@@ -398,7 +401,9 @@ export function creerCartes(app) {
     }
     const bilan = bilanDuClasseur(app.serie, app.classeur);
     ecrire(compte, `${enMilliers(bilan.uniques)} sur ${enMilliers(bilan.total)}`);
-    ecrire(garantie, texteDeLaGarantie(avantLaGarantie(app.classeur, boosterGaranti()), nomDuGaranti()));
+    // Sans booster qui la donne (la LR garantie est retirée : voir LR_GARANTIE dans js/cartes.js), on n'en dit rien.
+    const garanti = boosterGaranti();
+    ecrire(garantie, garanti ? texteDeLaGarantie(avantLaGarantie(app.classeur, garanti), nomDuGaranti()) : NOTE_DE_LA_COLLECTION);
   }
 
   /**
