@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr" data-monde="goaty">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Goaty Games · Aventure</title>
+<!-- L'aventure : le jeu de cartes de Goaty Games. Une page à part du reste du site (« Aventure », dans le menu, y
+     mène) : ses écrans sont ceux d'un jeu, sans défilement. On y compose un deck de 20 cartes avec sa collection,
+     puis on affronte l'ordinateur, chapitre après chapitre : un deck qu'on mélange, une main, la pioche, une carte
+     active et un banc, une énergie par tour, des cartes d'action, et les suites (un jeu posé sur un jeu plus ancien
+     de sa licence). Les écrans sont dessinés par scene.js ; les règles du combat sont dans moteur.js. -->
+<meta name="theme-color" content="#0b0203">
+<link rel="icon" href="../icones/favicon.png" type="image/png" sizes="64x64">
+<link rel="icon" href="../icones/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="../css/cartes.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="dx">
+<div class="dx-jeu" id="jeu" data-scene="porte">
+  <div class="dx-ecran" id="ecran">
+
+    <!-- La porte : ce qu'on dit à qui ne peut pas encore jouer (pas de compte, pas de carte, le service qui ne répond pas) -->
+    <section class="dx-scene dx-porte" aria-label="L'aventure">
+      <div class="dx-banniere dx-banniere--porte">
+        <div class="dx-banniere__haut">
+          <a class="dx-rond" href="../#cartes" aria-label="Retour au site" id="porte-retour"></a>
+        </div>
+        <p class="dx-banniere__sur">Goaty Games</p>
+        <h1 class="dx-banniere__titre dx-banniere__titre--petit">Aventure</h1>
+      </div>
+      <div class="dx-porte__corps">
+        <p class="dx-porte__texte" id="porte-texte" aria-live="polite">Un instant…</p>
+        <a class="dx-btn dx-btn--or" id="porte-lien" href="../#cartes" hidden></a>
+        <button type="button" class="dx-btn dx-btn--or" id="porte-bouton" hidden></button>
+      </div>
+    </section>
+
+    <!-- 1. Les chapitres : un par année, rangés par époque -->
+    <section class="dx-scene dx-mondescene" aria-label="Les chapitres de l'aventure">
+      <div class="dx-banniere dx-banniere--monde">
+        <div class="dx-banniere__haut">
+          <a class="dx-rond" href="../#cartes" aria-label="Retour au site" id="monde-retour"></a>
+          <span class="dx-jeton" id="monde-etoiles"></span>
+          <span class="dx-jeton" id="monde-gemmes"></span>
+        </div>
+        <p class="dx-banniere__sur">Goaty Games</p>
+        <h1 class="dx-banniere__titre dx-banniere__titre--petit">Aventure</h1>
+        <p class="dx-banniere__sous" id="monde-sous"></p>
+      </div>
+      <div class="dx-chapitres" id="chapitres"></div>
+      <div class="dx-bas">
+        <button type="button" class="dx-btn dx-btn--or" id="monde-continuer">Continuer</button>
+      </div>
+    </section>
+
+    <!-- 2. Le parcours d'un chapitre -->
+    <section class="dx-scene dx-parcours" aria-label="Le parcours du chapitre">
+      <div class="dx-banniere dx-banniere--chapitre">
+        <div class="dx-banniere__haut">
+          <button type="button" class="dx-rond" aria-label="Retour aux chapitres" id="parcours-avant"></button>
+          <span class="dx-jeton" id="parcours-etoiles"></span>
+          <span class="dx-jeton" id="parcours-gemmes"></span>
+        </div>
+        <p class="dx-banniere__sur" id="parcours-sur"></p>
+        <h1 class="dx-banniere__titre" id="parcours-titre"></h1>
+        <p class="dx-banniere__sous" id="parcours-boss"></p>
+      </div>
+      <div class="dx-chemin" id="chemin"></div>
+      <p class="dx-credit">Jaquettes : IGDB</p>
+      <p class="dx-aide dx-aide--parcours" id="parcours-aide" aria-live="polite"></p>
+      <div class="dx-bas">
+        <button type="button" class="dx-btn dx-btn--verre" id="vers-deck">Deck</button>
+        <button type="button" class="dx-btn dx-btn--or" id="vers-duel">Combattre</button>
+      </div>
+    </section>
+
+    <!-- 3. Le deck : vingt cartes -->
+    <section class="dx-scene dx-deckscene" aria-label="Ton deck">
+      <div class="dx-banniere dx-banniere--equipe">
+        <div class="dx-banniere__haut">
+          <button type="button" class="dx-rond" aria-label="Retour au parcours" id="deck-retour"></button>
+        </div>
+        <h1 class="dx-banniere__titre dx-banniere__titre--petit">Ton deck</h1>
+        <p class="dx-banniere__sous" id="deck-sous"></p>
+        <div class="dx-enface" id="enface" aria-label="Le deck adverse"></div>
+      </div>
+      <div class="dx-deck-tete">
+        <span class="dx-deck-compte" id="deck-compte"></span>
+        <div class="dx-energies">
+          <span class="dx-energies__mot">Énergies<br>du deck</span>
+          <span id="deck-energies" style="display: inline-flex; gap: 6px;"></span>
+        </div>
+      </div>
+      <div class="dx-deck" id="deck" aria-label="Les cartes de ton deck"></div>
+      <div class="dx-liens" id="liens" aria-label="Les liens du deck"></div>
+      <p class="dx-aide" id="deck-aide"></p>
+      <div class="dx-onglets">
+        <button type="button" class="dx-onglet" id="onglet-jeux" aria-pressed="true">Tes jeux</button>
+        <button type="button" class="dx-onglet" id="onglet-actions" aria-pressed="false">Cartes d'action</button>
+      </div>
+      <div class="dx-filtres" id="deck-filtres" aria-label="Les jeux à montrer"></div>
+      <div class="dx-reserve" id="reserve" aria-label="Les cartes à ajouter"></div>
+      <div class="dx-bas">
+        <button type="button" class="dx-btn dx-btn--verre" id="deck-conseil">Deck conseillé</button>
+        <button type="button" class="dx-btn dx-btn--or" id="deck-go">Au combat</button>
+      </div>
+    </section>
+
+    <!-- 4. Le combat -->
+    <section class="dx-scene dx-duel" id="scene-duel" aria-label="Le combat">
+      <div class="dx-tapis" aria-hidden="true"></div>
+      <div class="dx-terrain" id="terrain" aria-hidden="true"></div>
+      <header class="dx-hud">
+        <button type="button" class="dx-rond" aria-label="Quitter le combat" id="duel-quitter"></button>
+        <span class="dx-jeton dx-hud__tour" id="duel-tour">Tour 1</span>
+        <button type="button" class="dx-rond dx-hud__journal" aria-label="Lire le fil du combat" id="duel-journal"></button>
+        <span class="dx-jeton" id="duel-nom"></span>
+      </header>
+      <div class="dx-rangee dx-rangee--banc-eux">
+        <div class="dx-gauche"><div class="dx-eventail" id="main-1"></div></div>
+        <div class="dx-zone dx-banc--eux" id="banc-1"></div>
+        <div class="dx-droite"><div class="dx-pile" id="pile-1"></div></div>
+      </div>
+      <div class="dx-rangee dx-rangee--active-eux">
+        <div class="dx-gauche"></div>
+        <div class="dx-zone" id="front-1"></div>
+        <div class="dx-droite"></div>
+      </div>
+      <div class="dx-milieu">
+        <div class="dx-score dx-score--moi"><span class="dx-points" id="score-0"></span><span>Toi</span></div>
+        <p class="dx-recit" id="recit" aria-live="polite"></p>
+        <div class="dx-score dx-score--eux"><span class="dx-points" id="score-1"></span><span>Adversaire</span></div>
+      </div>
+      <div class="dx-rangee dx-rangee--active-moi">
+        <div class="dx-gauche">
+          <button type="button" class="dx-orbe" id="orbe"></button>
+          <span class="dx-suivante" id="suivante"></span>
+        </div>
+        <div class="dx-zone" id="front-0"></div>
+        <div class="dx-droite">
+          <button type="button" class="dx-att" id="att-0"></button>
+          <button type="button" class="dx-att dx-att--special" id="att-1"></button>
+          <button type="button" class="dx-petit dx-petit--fin dx-commencer" id="mise-go">Commencer</button>
+          <button type="button" class="dx-petit dx-commencer" id="mise-reprendre">Reprendre</button>
+        </div>
+      </div>
+      <div class="dx-rangee dx-rangee--banc-moi">
+        <div class="dx-gauche"><div class="dx-pile" id="pile-0"></div><span class="dx-pile__mot">Deck</span></div>
+        <div class="dx-zone dx-banc--moi" id="banc-0"></div>
+        <div class="dx-droite">
+          <button type="button" class="dx-petit" id="retraite"></button>
+          <button type="button" class="dx-petit dx-petit--fin" id="fin-du-tour"></button>
+        </div>
+      </div>
+      <p class="dx-conseil" id="conseil"></p>
+      <div class="dx-main" id="main-0" aria-label="Ta main"></div>
+      <div class="dx-annonce" id="annonce"><span></span></div>
+      <div class="dx-arrivee" id="arrivee" hidden></div>
+      <div class="dx-fx" id="fx" aria-hidden="true"></div>
+      <div class="dx-coupe" id="coupe" aria-hidden="true"><div class="dx-coupe__bande"><i class="dx-coupe__portrait"></i><span></span></div></div>
+      <div class="dx-piece" id="piece" aria-hidden="true"><div class="dx-piece__corps"><div class="dx-piece__face" id="piece-face"></div><div class="dx-piece__face dx-piece__face--dos" id="piece-dos"></div></div></div>
+      <div class="dx-apercu" id="apercu" hidden></div>
+      <div class="dx-versus" id="versus">
+        <div class="dx-versus__camp dx-versus__camp--eux" id="versus-1"></div>
+        <div class="dx-versus__camp dx-versus__camp--moi" id="versus-0"></div>
+        <div class="dx-versus__vs" aria-hidden="true"><span>VS</span></div>
+      </div>
+      <div class="dx-fin" id="fin">
+        <h2 class="dx-fin__titre" id="fin-titre"></h2>
+        <div class="dx-fin__etoiles" id="fin-etoiles" aria-hidden="true"></div>
+        <div class="dx-fin__score"><span class="dx-points" id="fin-0"></span><span id="fin-points"></span><span class="dx-points" id="fin-1"></span></div>
+        <p class="dx-fin__mot" id="fin-mot"></p>
+        <ul class="dx-fin__objectifs" id="fin-objectifs"></ul>
+        <p class="dx-fin__gemmes" id="fin-gemmes" aria-live="polite"></p>
+        <p class="dx-fin__compte" id="fin-compte" aria-live="polite" hidden></p>
+        <button type="button" class="dx-mini" id="fin-reessayer" hidden>Réessayer</button>
+        <p class="dx-fin__conseil" id="fin-conseil">Regarde les types d'en face, et compose ton deck pour les battre.</p>
+        <div class="dx-fin__boutons">
+          <button type="button" class="dx-btn dx-btn--verre" id="fin-deck">Changer de deck</button>
+          <button type="button" class="dx-btn dx-btn--or" id="fin-rejouer">Rejouer</button>
+          <button type="button" class="dx-btn dx-btn--or" id="fin-continuer">Continuer</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="dx-voile" id="voile">
+      <div class="dx-fiche" id="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-titre"></div>
+    </div>
+  </div>
+</div>
+
+
+<script type="module" src="scene.js"></script>
+</body>
+</html>

@@ -605,6 +605,12 @@ html:not([data-goaty-ouvert]) :is(.tiroir__groupe, .mondes__porte)[data-monde='g
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+/* « Aventure » est un lien vers une page à part (le jeu de cartes, aventure/), pas un écran du site. */
+a.tiroir__lien,
+a.mondes__lien {
+  text-decoration: none;
+}
+
 .tiroir__lien svg {
   flex: none;
   color: var(--bleu);
